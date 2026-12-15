@@ -1,33 +1,93 @@
-import { getAdapters } from "./adapters/registry";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { getAllAdapters, type RegisteredAdapter } from "./adapters/registry";
+import { kvDelete, kvGet, kvSet } from "./cache";
+import { getDb } from "./db/client";
+import { media } from "./db/schema";
+import { episodeRows } from "./episodes";
+import { isProviderEnabled } from "./providers/state";
 import { proxyPath } from "./proxy/sign";
+import { HOUR } from "./time";
+
+/** TTL resolve (SPEC §8). */
+export const RESOLVE_TTL = HOUR;
+
+const ResolveSchema = z.object({
+  m3u8: z.url(),
+  subs: z.array(z.object({ lang: z.string(), label: z.string(), url: z.url() })),
+});
+type Resolved = z.infer<typeof ResolveSchema>;
 
 export type Playback =
   | { ok: true; provider: string; src: string; subs: { lang: string; label: string; src: string }[] }
   | { ok: false; reason: string };
 
-/**
- * Risoluzione minima per lo scaffold: prova gli adapter in ordine, fallback al
- * successivo a ogni errore. Restituisce solo path firmati verso /api/proxy.
- */
-export async function resolvePlayback(anilistId: number, episode: number): Promise<Playback> {
-  const adapters = getAdapters();
-  if (adapters.length === 0) return { ok: false, reason: "Nessuna sorgente configurata." };
+const resolveKey = (provider: string, epId: string) => `resolve:${provider}:${epId}`;
 
-  for (const adapter of adapters) {
+/** Righe di quell'episodio, in ordine di priorità, solo provider attivi con adapter. */
+function candidates(mediaId: number, episode: number, registered: RegisteredAdapter[]) {
+  const adapters = new Map(registered.map((r) => [r.adapter.name, r]));
+  return episodeRows(mediaId, episode)
+    .flatMap((row) => {
+      const reg = adapters.get(row.provider);
+      return reg && isProviderEnabled(row.provider) ? [{ row, reg }] : [];
+    })
+    .sort((a, b) => a.reg.priority - b.reg.priority);
+}
+
+/**
+ * SPEC §3.5: prova i provider che hanno l'episodio, in ordine di priorità,
+ * con fallback sul successivo a ogni errore. Restituisce solo path /api/proxy firmati.
+ */
+export async function resolvePlayback(
+  mediaId: number,
+  episode: number,
+  options: { refresh?: boolean; adapters?: RegisteredAdapter[] } = {},
+): Promise<Playback> {
+  const list = candidates(mediaId, episode, options.adapters ?? getAllAdapters());
+  if (list.length === 0) return { ok: false, reason: "Nessuna sorgente per questo episodio." };
+
+  for (const { row, reg } of list) {
+    const key = resolveKey(row.provider, row.epId);
+    if (options.refresh) kvDelete(key);
     try {
-      const eps = await adapter.episodes(anilistId);
-      const ep = eps.find((e) => e.number === episode);
-      if (!ep) continue;
-      const { m3u8, subs } = await adapter.resolve(ep.id);
+      let resolved = kvGet<Resolved>(key);
+      if (!resolved) {
+        resolved = ResolveSchema.parse(await reg.adapter.resolve(row.epId));
+        kvSet(key, resolved, RESOLVE_TTL);
+      }
+      getDb().update(media).set({ lastWinningProvider: row.provider }).where(eq(media.id, mediaId)).run();
       return {
         ok: true,
-        provider: adapter.name,
-        src: proxyPath(m3u8),
-        subs: subs.map((s) => ({ lang: s.lang, label: s.label, src: proxyPath(s.url) })),
+        provider: row.provider,
+        src: proxyPath(resolved.m3u8),
+        subs: resolved.subs.map((s) => ({ lang: s.lang, label: s.label, src: proxyPath(s.url) })),
       };
     } catch {
       continue;
     }
   }
-  return { ok: false, reason: "Episodio non disponibile." };
+  return { ok: false, reason: "Tutte le sorgenti hanno fallito." };
+}
+
+type PrefetchHolder = { __anistreamPrefetch?: string | null };
+
+/**
+ * Prefetch del resolve dell'episodio successivo (SPEC §8: mai più di uno alla volta).
+ * Restituisce false se un altro prefetch è già in corso.
+ */
+export async function prefetchEpisode(
+  mediaId: number,
+  episode: number,
+  adapters?: RegisteredAdapter[],
+): Promise<boolean> {
+  const holder = globalThis as typeof globalThis & PrefetchHolder;
+  if (holder.__anistreamPrefetch) return false;
+  holder.__anistreamPrefetch = `${mediaId}:${episode}`;
+  try {
+    await resolvePlayback(mediaId, episode, { adapters });
+    return true;
+  } finally {
+    holder.__anistreamPrefetch = null;
+  }
 }

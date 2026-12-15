@@ -1,8 +1,11 @@
 import type { Adapter, EpisodeRef } from "./types";
 
-/** Stream HLS pubblico di test (non è un provider). Usato solo con ANISTREAM_MOCK=1. */
-export const MOCK_HLS_URL = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8";
+/**
+ * Adapter finto (ANISTREAM_MOCK=1). Lo stream è una copia locale di 20 s di
+ * Big Buck Bunny in `fixtures/hls/`, servita da `/api/mock/hls/*`: nessuna rete.
+ */
 export const MOCK_EPISODE_COUNT = 3;
+export const MOCK_PROVIDER = "mock";
 
 const EP_ID = /^(\d+):(\d+)$/;
 
@@ -31,14 +34,14 @@ export function mockSrt(epId: string): string {
 }
 
 export const mockAdapter: Adapter = {
-  name: "mock",
+  name: MOCK_PROVIDER,
   async episodes(anilistId) {
     return mockEpisodes(anilistId);
   },
   async resolve(epId) {
     if (!EP_ID.test(epId)) throw new Error(`epId mock non valido: ${epId}`);
     return {
-      m3u8: MOCK_HLS_URL,
+      m3u8: `${mockOrigin()}/api/mock/hls/master.m3u8`,
       subs: [
         {
           lang: "it",
