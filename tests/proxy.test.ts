@@ -1,3 +1,4 @@
+import { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { Response as UResponse } from "undici";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FetchLike } from "@/server/http";
@@ -90,5 +91,17 @@ describe("/api/proxy", () => {
     const res = await handleProxyRequest(req(u, signUrl(u, TEST_SECRET)), { fetchImpl });
     expect(res.headers.get("content-type")).toContain("text/vtt");
     expect(await res.text()).toContain("00:00:01.000 --> 00:00:02.000");
+  });
+
+  it("playlist il cui body non arriva entro il timeout → 504", async () => {
+    const u = "https://a.test/slow.m3u8";
+    const fetchImpl = vi.fn<FetchLike>(
+      async () =>
+        new UResponse(new NodeReadableStream<Uint8Array>({ start() {} }), {
+          headers: { "content-type": "application/vnd.apple.mpegurl" },
+        }),
+    );
+    const res = await handleProxyRequest(req(u, signUrl(u, TEST_SECRET)), { fetchImpl, timeoutMs: 30 });
+    expect(res.status).toBe(504);
   });
 });

@@ -1,6 +1,12 @@
 import type { Response as UpstreamResponse } from "undici";
 import { EnvError, getEnv } from "../env";
-import { buildHeaders, fetchWithRetry, UpstreamError, type RetryOptions } from "../http";
+import {
+  buildHeaders,
+  DEFAULT_TIMEOUT_MS,
+  fetchWithRetry,
+  UpstreamError,
+  type RetryOptions,
+} from "../http";
 import { isPlaylist, rewritePlaylist } from "./playlist";
 import { proxyPath, verifyUrl } from "./sign";
 import { isSrt, isVtt, srtToVtt } from "./subtitles";
@@ -19,6 +25,22 @@ function textResponse(status: number, message: string): Response {
     status,
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
+}
+
+/** Legge un body testuale (playlist, sottotitoli) entro il timeout: oltre, annulla lo stream. */
+async function readTextWithTimeout(response: UpstreamResponse, timeoutMs: number): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      response.body?.cancel().catch(() => undefined);
+      reject(new UpstreamError("timeout", `lettura oltre ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([response.text(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 type FollowResult = { response: UpstreamResponse; finalUrl: URL };
@@ -98,6 +120,7 @@ export async function handleProxyRequest(
   }
 
   const { response, finalUrl } = result;
+  const bodyTimeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const contentType = response.headers.get("content-type");
 
   if (!response.ok) {
@@ -107,7 +130,7 @@ export async function handleProxyRequest(
 
   try {
     if (isPlaylist(finalUrl, contentType)) {
-      const text = await response.text();
+      const text = await readTextWithTimeout(response, bodyTimeoutMs);
       const rewritten = rewritePlaylist(text, finalUrl, (abs) => proxyPath(abs, secret));
       return new Response(rewritten, {
         status: 200,
@@ -119,14 +142,17 @@ export async function handleProxyRequest(
     }
 
     if (isSrt(finalUrl, contentType) || isVtt(finalUrl, contentType)) {
-      const text = await response.text();
+      const text = await readTextWithTimeout(response, bodyTimeoutMs);
       const vtt = isVtt(finalUrl, contentType) ? text : srtToVtt(text);
       return new Response(vtt, {
         status: 200,
         headers: { "Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "no-store" },
       });
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof UpstreamError && error.kind === "timeout") {
+      return textResponse(504, error.message);
+    }
     return textResponse(502, "lettura upstream fallita");
   }
 
