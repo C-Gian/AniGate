@@ -1,0 +1,190 @@
+import dns from "node:dns";
+import type { LookupFunction } from "node:net";
+import {
+  Agent,
+  ProxyAgent,
+  fetch as undiciFetch,
+  type Dispatcher,
+  type RequestInit,
+  type Response,
+} from "undici";
+import type { z } from "zod";
+import { getEnv } from "./env";
+
+/** SPEC §6: timeout 8s, retry max 2, backoff esponenziale con jitter. */
+export const DEFAULT_TIMEOUT_MS = 8_000;
+export const DEFAULT_RETRIES = 2;
+const BASE_DELAY_MS = 300;
+const MAX_DELAY_MS = 3_000;
+
+export type UpstreamErrorKind = "timeout" | "network" | "status" | "invalid";
+
+export class UpstreamError extends Error {
+  readonly kind: UpstreamErrorKind;
+  readonly status?: number;
+
+  constructor(kind: UpstreamErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = "UpstreamError";
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+/**
+ * Header in uscita per una richiesta verso `url`.
+ * Implementazione minima: solo User-Agent fisso da `OUTBOUND_UA`.
+ */
+export function buildHeaders(url: string | URL): Record<string, string> {
+  const target = typeof url === "string" ? new URL(url) : url;
+  if (target.protocol !== "http:" && target.protocol !== "https:") {
+    throw new UpstreamError("invalid", `protocollo non supportato: ${target.protocol}`);
+  }
+  return { "User-Agent": getEnv().OUTBOUND_UA };
+}
+
+export type DispatcherOptions = {
+  /** Risoluzione DNS iniettabile. Default: resolver di sistema. */
+  lookup?: LookupFunction;
+  /** Se impostato, tutto il traffico esce da questo proxy. */
+  proxyUrl?: string;
+};
+
+export function createDispatcher(options: DispatcherOptions = {}): Dispatcher {
+  if (options.proxyUrl) {
+    return new ProxyAgent(options.proxyUrl);
+  }
+  return new Agent({ connect: { lookup: options.lookup ?? dns.lookup } });
+}
+
+type DispatcherHolder = { __anistreamDispatcher?: Dispatcher };
+
+/** Dispatcher condiviso, costruito da `OUTBOUND_PROXY` al primo uso. */
+export function getDispatcher(): Dispatcher {
+  const holder = globalThis as typeof globalThis & DispatcherHolder;
+  if (!holder.__anistreamDispatcher) {
+    holder.__anistreamDispatcher = createDispatcher({
+      proxyUrl: getEnv().OUTBOUND_PROXY,
+    });
+  }
+  return holder.__anistreamDispatcher;
+}
+
+export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+export type RetryOptions = {
+  timeoutMs?: number;
+  retries?: number;
+  /**
+   * "full": il timeout copre anche la lettura del body (JSON, playlist).
+   * "headers": il timeout copre solo l'arrivo degli header (stream video).
+   */
+  timeoutScope?: "full" | "headers";
+  dispatcher?: Dispatcher;
+  fetchImpl?: FetchLike;
+  random?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+const defaultSleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Backoff esponenziale con full jitter: [0, min(max, base * 2^attempt)). */
+export function backoffDelay(attempt: number, random: () => number = Math.random): number {
+  const cap = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt);
+  return Math.floor(random() * cap);
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+/**
+ * fetch server-side con timeout esplicito, retry e jitter.
+ * Ritenta su errori di rete, timeout, 429 e 5xx. Non ritenta su 4xx.
+ */
+export async function fetchWithRetry(
+  url: string,
+  init: RequestInit = {},
+  options: RetryOptions = {},
+): Promise<Response> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const retries = options.retries ?? DEFAULT_RETRIES;
+  const scope = options.timeoutScope ?? "full";
+  const random = options.random ?? Math.random;
+  const sleep = options.sleep ?? defaultSleep;
+  const doFetch: FetchLike =
+    options.fetchImpl ??
+    ((u, i) => undiciFetch(u, { ...i, dispatcher: options.dispatcher ?? getDispatcher() }));
+
+  let lastError: UpstreamError = new UpstreamError("network", "nessun tentativo eseguito");
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    timer.unref?.();
+
+    try {
+      const response = await doFetch(url, { ...init, signal: controller.signal });
+      if (scope === "headers") clearTimeout(timer);
+
+      if (isRetryableStatus(response.status) && attempt < retries) {
+        clearTimeout(timer);
+        await response.body?.cancel().catch(() => undefined);
+        lastError = new UpstreamError("status", `HTTP ${response.status}`, response.status);
+        await sleep(backoffDelay(attempt, random));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      clearTimeout(timer);
+      lastError = timedOut
+        ? new UpstreamError("timeout", `timeout dopo ${timeoutMs}ms`)
+        : new UpstreamError(
+            "network",
+            error instanceof Error ? error.message : "errore di rete",
+          );
+      if (attempt < retries) {
+        await sleep(backoffDelay(attempt, random));
+      }
+    }
+  }
+  throw lastError;
+}
+
+/** GET JSON validato con Zod. Forma non valida = UpstreamError, mai crash. */
+export async function fetchJson<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  options: RetryOptions = {},
+): Promise<T> {
+  const response = await fetchWithRetry(
+    url,
+    { headers: { ...buildHeaders(url), Accept: "application/json" } },
+    options,
+  );
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new UpstreamError("status", `HTTP ${response.status}`, response.status);
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new UpstreamError("invalid", "risposta non JSON");
+  }
+
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new UpstreamError(
+      "invalid",
+      `forma non valida: ${parsed.error.issues.map((i) => i.path.join(".") || "(root)").join(", ")}`,
+    );
+  }
+  return parsed.data;
+}

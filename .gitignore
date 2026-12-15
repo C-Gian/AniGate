@@ -21,7 +21,8 @@ dist/
 *.db-journal
 *.db-wal
 *.db-shm
-data/
+data/*
+!data/.gitkeep
 
 # cache locale
 .cache/
