@@ -30,7 +30,9 @@ Regole per l'agente.
 
 ## Stile
 
-- Un commit per task, messaggio `task-NNN: <cosa>`.
+- Si lavora sempre direttamente su `main` (niente branch di feature né PR),
+  poi push.
+- Commit piccoli e chiari, tutti con prefisso `task-NNN: <cosa>`.
 - Niente refactor fuori dal perimetro del task.
 - Se un criterio di accettazione non è verificabile, dillo prima di
   iniziare.
