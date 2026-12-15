@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RegisteredAdapter } from "@/server/adapters/registry";
 import type { Adapter } from "@/server/adapters/types";
+import { kvSet } from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import { media } from "@/server/db/schema";
 import { ensureEpisodes, retryEpisodes } from "@/server/episodes";
@@ -93,6 +94,19 @@ describe("resolve (SPEC §3.5, §8)", () => {
   it("episodio senza sorgenti → errore gestito", async () => {
     const id = addMedia(5);
     expect(await resolvePlayback(id, 99, { adapters: [] })).toMatchObject({ ok: false });
+  });
+
+  it("scarta risultati del provider e cache incompatibili con il proxy", async () => {
+    const id = addMedia(5);
+    const bad = fake("p1", { resolve: vi.fn(async () => ({ m3u8: "file:///video.m3u8", subs: [] })) });
+    const good = fake("p2");
+    const adapters = [reg(bad, 1), reg(good, 2)];
+    await ensureEpisodes(id, adapters);
+    kvSet("resolve:p1:p1-5-1", { m3u8: "ftp://cdn.test/video.m3u8", subs: [] }, 60_000);
+
+    expect(await resolvePlayback(id, 1, { adapters })).toMatchObject({ ok: true, provider: "p2" });
+    expect(bad.resolve).toHaveBeenCalledOnce();
+    expect(good.resolve).toHaveBeenCalledOnce();
   });
 
   it("mai più di un prefetch alla volta", async () => {

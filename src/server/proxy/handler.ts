@@ -1,4 +1,5 @@
 import type { Response as UpstreamResponse } from "undici";
+import { z } from "zod";
 import { EnvError, getEnv } from "../env";
 import {
   buildHeaders,
@@ -13,6 +14,9 @@ import { isSrt, isVtt, srtToVtt } from "./subtitles";
 
 export const MAX_REDIRECTS = 5;
 
+const PlaylistBody = z.string().regex(/^\uFEFF?#EXTM3U(?:\r?\n|$)/);
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const FORWARDED_REQUEST_HEADERS = ["Range", "Content-Type"] as const;
 const PASSTHROUGH_RESPONSE_HEADERS = [
   "content-type",
   "content-length",
@@ -21,7 +25,7 @@ const PASSTHROUGH_RESPONSE_HEADERS = [
 ] as const;
 
 function textResponse(status: number, message: string): Response {
-  return new Response(message, {
+  return new Response(status === 304 ? null : message, {
     status,
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
@@ -51,14 +55,17 @@ type FollowResult = { response: UpstreamResponse; finalUrl: URL };
  */
 async function fetchFollowingRedirects(
   start: URL,
-  range: string | null,
+  requestHeaders: Headers,
   options: RetryOptions,
 ): Promise<FollowResult> {
+  const headers = buildHeaders(start);
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = requestHeaders.get(name);
+    if (value) headers[name] = value;
+  }
+
   let current = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const headers: Record<string, string> = { ...buildHeaders(current) };
-    if (range) headers.Range = range;
-
     const response = await fetchWithRetry(
       current.href,
       { method: "GET", headers, redirect: "manual" },
@@ -66,7 +73,7 @@ async function fetchFollowingRedirects(
     );
 
     const location = response.headers.get("location");
-    if (response.status >= 300 && response.status < 400 && location) {
+    if (REDIRECT_STATUSES.has(response.status) && location) {
       await response.body?.cancel().catch(() => undefined);
       current = new URL(location, current);
       if (current.protocol !== "http:" && current.protocol !== "https:") {
@@ -111,10 +118,10 @@ export async function handleProxyRequest(
 
   let result: FollowResult;
   try {
-    result = await fetchFollowingRedirects(target, request.headers.get("range"), options);
+    result = await fetchFollowingRedirects(target, request.headers, options);
   } catch (error) {
-    if (error instanceof UpstreamError) {
-      return textResponse(error.kind === "timeout" ? 504 : 502, error.message);
+    if (error instanceof UpstreamError && error.kind === "timeout") {
+      return textResponse(504, "timeout upstream");
     }
     return textResponse(502, "errore upstream");
   }
@@ -130,8 +137,9 @@ export async function handleProxyRequest(
 
   try {
     if (isPlaylist(finalUrl, contentType)) {
-      const text = await readTextWithTimeout(response, bodyTimeoutMs);
-      const rewritten = rewritePlaylist(text, finalUrl, (abs) => proxyPath(abs, secret));
+      const playlist = PlaylistBody.safeParse(await readTextWithTimeout(response, bodyTimeoutMs));
+      if (!playlist.success) return textResponse(502, "playlist HLS non valida");
+      const rewritten = rewritePlaylist(playlist.data, finalUrl, (abs) => proxyPath(abs, secret));
       return new Response(rewritten, {
         status: 200,
         headers: {

@@ -12,11 +12,11 @@ import { HOUR } from "./time";
 /** TTL resolve (SPEC §8). */
 export const RESOLVE_TTL = HOUR;
 
+const HttpUrl = z.url({ protocol: /^https?$/ });
 const ResolveSchema = z.object({
-  m3u8: z.url(),
-  subs: z.array(z.object({ lang: z.string(), label: z.string(), url: z.url() })),
+  m3u8: HttpUrl,
+  subs: z.array(z.object({ lang: z.string(), label: z.string(), url: HttpUrl })),
 });
-type Resolved = z.infer<typeof ResolveSchema>;
 
 export type Playback =
   | { ok: true; provider: string; src: string; subs: { lang: string; label: string; src: string }[] }
@@ -51,7 +51,7 @@ export async function resolvePlayback(
     const key = resolveKey(row.provider, row.epId);
     if (options.refresh) kvDelete(key);
     try {
-      let resolved = kvGet<Resolved>(key);
+      let resolved = ResolveSchema.safeParse(kvGet<unknown>(key)).data;
       if (!resolved) {
         resolved = ResolveSchema.parse(await reg.adapter.resolve(row.epId));
         kvSet(key, resolved, RESOLVE_TTL);
