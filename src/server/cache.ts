@@ -1,0 +1,53 @@
+import { eq, lt, sql } from "drizzle-orm";
+import { getDb } from "./db/client";
+import { kvCache } from "./db/schema";
+import { isoIn, nowIso } from "./time";
+
+/**
+ * Cache chiave/valore in `kv_cache` (SPEC §8). Ogni entry ha sempre una
+ * scadenza; le entry scadute non vengono mai restituite.
+ */
+export function kvGet<T>(key: string): T | undefined {
+  const row = getDb().select().from(kvCache).where(eq(kvCache.key, key)).get();
+  if (!row) return undefined;
+  if (row.expiresAt <= nowIso()) {
+    getDb().delete(kvCache).where(eq(kvCache.key, key)).run();
+    return undefined;
+  }
+  try {
+    return JSON.parse(row.value) as T;
+  } catch {
+    getDb().delete(kvCache).where(eq(kvCache.key, key)).run();
+    return undefined;
+  }
+}
+
+export function kvSet(key: string, value: unknown, ttlMs: number): void {
+  if (!(ttlMs > 0)) throw new Error("kv_cache: TTL obbligatorio e positivo");
+  const row = { key, value: JSON.stringify(value), expiresAt: isoIn(ttlMs) };
+  getDb()
+    .insert(kvCache)
+    .values(row)
+    .onConflictDoUpdate({ target: kvCache.key, set: { value: row.value, expiresAt: row.expiresAt } })
+    .run();
+}
+
+export function kvDelete(key: string): void {
+  getDb().delete(kvCache).where(eq(kvCache.key, key)).run();
+}
+
+export function kvDeletePrefix(prefix: string): number {
+  return getDb()
+    .delete(kvCache)
+    .where(sql`substr(${kvCache.key}, 1, ${prefix.length}) = ${prefix}`)
+    .run().changes;
+}
+
+/** Svuota tutta la cache. Restituisce quante entry sono state rimosse. */
+export function kvClear(): number {
+  return getDb().delete(kvCache).run().changes;
+}
+
+export function kvPurgeExpired(): number {
+  return getDb().delete(kvCache).where(lt(kvCache.expiresAt, nowIso())).run().changes;
+}

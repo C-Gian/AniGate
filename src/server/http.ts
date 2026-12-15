@@ -157,14 +157,32 @@ export async function fetchWithRetry(
 }
 
 /** GET JSON validato con Zod. Forma non valida = UpstreamError, mai crash. */
+export type JsonRequest = {
+  method?: "GET" | "POST";
+  /** Serializzato come JSON se presente (implica POST se method manca). */
+  body?: unknown;
+  headers?: Record<string, string>;
+};
+
 export async function fetchJson<T>(
   url: string,
   schema: z.ZodType<T>,
   options: RetryOptions = {},
+  request: JsonRequest = {},
 ): Promise<T> {
+  const hasBody = request.body !== undefined;
   const response = await fetchWithRetry(
     url,
-    { headers: { ...buildHeaders(url), Accept: "application/json" } },
+    {
+      method: request.method ?? (hasBody ? "POST" : "GET"),
+      headers: {
+        ...buildHeaders(url),
+        Accept: "application/json",
+        ...(hasBody ? { "Content-Type": "application/json" } : {}),
+        ...request.headers,
+      },
+      body: hasBody ? JSON.stringify(request.body) : undefined,
+    },
     options,
   );
   if (!response.ok) {

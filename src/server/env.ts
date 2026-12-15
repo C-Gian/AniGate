@@ -3,6 +3,8 @@ import { z } from "zod";
 const emptyToUndefined = (v: unknown) =>
   typeof v === "string" && v.trim() === "" ? undefined : v;
 
+const flag = z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional());
+
 const EnvSchema = z.object({
   PROXY_SIGNING_SECRET: z
     .string({ error: "PROXY_SIGNING_SECRET mancante" })
@@ -11,7 +13,11 @@ const EnvSchema = z.object({
     .string({ error: "OUTBOUND_UA mancante" })
     .min(1, "OUTBOUND_UA mancante"),
   OUTBOUND_PROXY: z.preprocess(emptyToUndefined, z.url().optional()),
-  ANISTREAM_MOCK: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
+  ANISTREAM_MOCK: flag,
+  ANILIST_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
+  ANILIST_FIXTURES: flag,
+  ANILIST_RECORD: flag,
+  NTFY_URL: z.preprocess(emptyToUndefined, z.url().optional()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -34,4 +40,14 @@ export function getEnv(): Env {
 
 export function isMockMode(): boolean {
   return process.env.ANISTREAM_MOCK === "1";
+}
+
+/** AniList servito da fixture su disco: nessuna chiamata di rete (test e CI). */
+export function isAniListFixtureMode(): boolean {
+  return process.env.ANILIST_FIXTURES === "1";
+}
+
+/** Registra su disco le risposte AniList reali come fixture (`pnpm fixtures:record`). */
+export function isAniListRecordMode(): boolean {
+  return process.env.ANILIST_RECORD === "1" && !isAniListFixtureMode();
 }
