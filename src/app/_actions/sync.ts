@@ -41,8 +41,12 @@ export async function cancelPairingCodeAction(): Promise<void> {
   revalidatePath("/settings");
 }
 
+/**
+ * Inserire il codice di un altro dispositivo non richiede login: su un PC nuovo
+ * l'account arriva proprio da quel dispositivo (pagina /pair). Mostrare il
+ * codice di QUESTO dispositivo invece sì (generatePairingCodeAction).
+ */
 export async function pairAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser();
   const input = z
     .object({ target: z.string().max(100), address: z.string().max(100), code: z.string().max(20) })
     .safeParse({ target: formData.get("target") ?? "", address: formData.get("address") ?? "", code: formData.get("code") ?? "" });

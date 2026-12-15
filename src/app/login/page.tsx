@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/account/AuthForm";
 import { getCurrentUser } from "@/server/account/current";
@@ -16,6 +17,13 @@ export default async function LoginPage() {
           : "Nessun account su questo dispositivo: registrati, oppure entra con un account creato su un dispositivo associato."}
       </p>
       <AuthForm mode="login" action={loginAction} />
+      <p className="text-sm text-muted-foreground">
+        Hai già un account su un altro PC della rete di casa?{" "}
+        <Link href="/pair" className="underline">
+          Associa questo dispositivo
+        </Link>{" "}
+        e poi entra con lo stesso account.
+      </p>
     </div>
   );
 }
