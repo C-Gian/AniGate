@@ -6,22 +6,36 @@ interno. Gira solo su `http://localhost:3000`. Le regole complete stanno in
 
 ## Avvio (un comando)
 
-Serve solo **Node.js 24** (https://nodejs.org/). Il resto lo fa lo script:
-pnpm, dipendenze, `.env` con segreti casuali, DB, build e apertura del
-browser.
+**Requisiti: solo git** (oppure scarica lo ZIP della repo da GitHub con
+"Code → Download ZIP" ed estrailo). Node.js non serve: se manca, o se non è
+della serie 24, lo script scarica la versione esatta di `.node-version` da
+nodejs.org, la verifica con l'elenco ufficiale `SHASUMS256.txt` e la mette
+in `.runtime/node/`, solo per questa app (niente permessi di amministratore,
+PATH di sistema intatto). Se hai già Node 24 usa quello. Il resto lo fa lo
+script: pnpm, dipendenze, `.env` con segreti casuali, DB, build e apertura
+del browser. Il primo avvio richiede internet e qualche minuto.
 
 | Sistema | Comando |
 |---|---|
 | Windows | doppio clic su `start.cmd` (oppure `.\start.ps1` da PowerShell) |
-| macOS, Linux | `./start.sh` |
-| Con pnpm già installato | `pnpm bootstrap` |
+| macOS, Linux | `./start.sh` (dallo ZIP, se non è eseguibile: `sh start.sh`) |
+| Con Node 24 e pnpm già installati | `pnpm bootstrap` |
 
-Gli avvii successivi sono rapidi: lo script reinstalla solo se il lockfile
-cambia e rifà la build solo se cambiano i sorgenti. Un `.env` esistente non
+Su macOS e Linux lo script usa `curl` (o `wget`), `shasum`/`sha256sum` e
+`tar` con supporto xz, presenti di norma. Linux con musl (Alpine) e i sistemi
+a 32 bit non hanno una build ufficiale di Node: lì va installato Node 24 a
+mano.
+
+Gli avvii successivi sono rapidi: Node non si riscarica, lo script
+reinstalla solo se il lockfile cambia e rifà la build solo se cambiano i
+sorgenti. Per togliere il Node portabile basta cancellare `.runtime/`. Un `.env` esistente non
 viene mai modificato. `Ctrl+C` ferma il server.
 
 Opzioni: `ANISTREAM_NO_BROWSER=1` (non apre il browser), `PORT=3001` (altra
-porta), `node scripts/bootstrap.mjs --no-start` (prepara senza avviare).
+porta), `--no-start` dopo lo script (prepara senza avviare),
+`ANISTREAM_NODE_MIRROR=<url>` (scarica Node da un mirror di
+`nodejs.org/dist`; il file viene comunque verificato con lo
+`SHASUMS256.txt` del mirror).
 
 Al primo accesso crea un account (Registrati). Gli account sono locali e
 privati.
@@ -48,7 +62,8 @@ firmate e cifrate. L'app web resta su localhost.
 ### Firewall
 
 - **Windows**: la prima volta che AniStream si avvia, Windows Defender
-  Firewall chiede se consentire a "Node.js JavaScript Runtime" di comunicare.
+  Firewall chiede se consentire a "Node.js JavaScript Runtime" di comunicare
+  (con il Node portabile il programma è `.runtime\node\node.exe`).
   Spunta **Reti private** (non serve "Reti pubbliche") e conferma. Windows
   può chiedere la password di un amministratore. Se hai chiuso la finestra
   senza consentire: Pannello di controllo → Windows Defender Firewall →

@@ -451,7 +451,8 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   `node:crypto` (scrypt, X25519, HKDF, HMAC, AES-GCM).
 - Nessun font da Google: `next/font/google` scaricherebbe dalla rete in
   build. Si usa lo stack di font di sistema.
-- Node 24: `.nvmrc` = `24`, `engines.node` = `>=24 <25`.
+- Node 24: `.nvmrc` = `24`, `engines.node` = `>=24 <25`; versione esatta
+  per il download automatico in `.node-version` (`24.24.0`, task 004).
 - pnpm è fissato dal campo `packageManager` di `package.json`; gli script di
   avvio lo rendono disponibile da soli (§17). `pnpm-workspace.yaml` ha `shellEmulator: true`,
   così gli script `VAR=x comando` funzionano anche su Windows.
@@ -481,6 +482,12 @@ spostato nella sezione giusta.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
 
+Risolte nel task 004 (2026-12-15):
+
+- "Versione giusta" di Node: un Node di sistema va bene se è della serie
+  di `.nvmrc` (24); la versione esatta di `.node-version` vale per il Node
+  scaricato (§17).
+
 Risolte nel task 003 (2026-12-15):
 
 - Account locali e privati: approvati dal prof (§2, §14, §18).
@@ -500,17 +507,52 @@ Risolte nel task 002 (2026-12-15):
 Chi clona la repo su Windows, macOS o Linux avvia l'app con un comando,
 senza preparare nulla a mano. Niente è legato al PC di sviluppo.
 
+- Requisiti: solo git (oppure lo ZIP della repo). Node non va installato
+  a mano.
 - Avvio: `start.cmd` (Windows, doppio clic), `start.ps1` (PowerShell),
-  `./start.sh` (macOS, Linux), `pnpm bootstrap` (chi ha già pnpm; `pnpm
-  setup` non si può usare perché è un comando di pnpm). Gli script
-  controllano solo che Node ci sia e sia della versione giusta, poi
-  delegano tutto a `scripts/bootstrap.mjs` (solo moduli di Node):
-  1. versione di Node da `.nvmrc` ed `engines`; se è sbagliata, spiega
-     come installare quella giusta (nodejs.org, nvm, nvm-windows, fnm);
+  `./start.sh` (macOS, Linux; in Git Bash/MSYS/Cygwin su Windows passa a
+  `start.ps1`), `pnpm bootstrap` (chi ha già Node 24 e pnpm; `pnpm setup`
+  non si può usare perché è un comando di pnpm).
+- **Node portabile (task 004).** Gli script `start.*` scelgono Node così:
+  1. Node di sistema, se c'è ed è della serie di `.nvmrc` (24): lo usano
+     e `.runtime/` non viene creata;
+  2. altrimenti `.runtime/node/`, se contiene esattamente la versione di
+     `.node-version`: nessun download;
+  3. altrimenti scaricano la build ufficiale di quella versione da
+     `https://nodejs.org/dist/v<versione>/` (`ANISTREAM_NODE_MIRROR` cambia
+     la base): `node-v<versione>-win-<arch>.zip` su Windows,
+     `node-v<versione>-<darwin|linux>-<arch>.tar.xz` su macOS e Linux, con
+     `arch` = `x64` o `arm64` (su un Mac Apple Silicon anche da terminale
+     Rosetta). Scaricano anche `SHASUMS256.txt` (HTTPS) e confrontano lo
+     SHA-256 del file: se non corrisponde, cancellano tutto e si fermano.
+     La firma GPG di `SHASUMS256.txt` non si verifica (servirebbe gpg).
+     Estraggono in una cartella temporanea dentro `.runtime/` e la
+     spostano in `.runtime/node/` solo a estrazione riuscita; controllano
+     che `node -v` risponda con la versione attesa. Una versione diversa
+     in `.runtime/node/` (es. `.node-version` aggiornato) viene sostituita.
+  - Solo strumenti del sistema, nessuna dipendenza: su Windows PowerShell
+    5.1 (`Invoke-WebRequest`, `Get-FileHash`, `System.IO.Compression`);
+    su macOS e Linux `curl` o `wget`, `sha256sum` o `shasum -a 256`,
+    `tar -xJf`. Timeout espliciti sui download.
+  - Niente permessi di amministratore, PATH di sistema intatto: il PATH
+    con `.runtime/node` vale solo per il processo dello script e i suoi
+    figli (pnpm, next). `.runtime/` è ignorata da git, ESLint e TypeScript.
+  - Messaggi in italiano per ogni passo (cerco, scarico, verifico,
+    estraggo) e per gli errori: niente rete, risposta HTTP di errore,
+    checksum diverso, spazio su disco (controllo di 300 MB liberi prima
+    del download ed errore di disco pieno durante download ed
+    estrazione), strumenti mancanti, sistema senza build ufficiale (Linux
+    musl, 32 bit): lì si installa Node 24 a mano.
+- Poi gli script delegano tutto a `scripts/bootstrap.mjs` (solo moduli di
+  Node):
+  1. versione di Node da `.nvmrc` ed `engines`; se è sbagliata (solo con
+     `pnpm bootstrap` lanciato a mano), spiega come rimediare (script di
+     avvio, nodejs.org, nvm, nvm-windows, fnm);
   2. pnpm della versione di `packageManager`, senza permessi di
      amministratore: quello nel PATH se è la versione giusta, altrimenti
-     `corepack pnpm@<versione>`, altrimenti `npx pnpm@<versione>`;
-     se nessuno funziona, messaggio chiaro;
+     `corepack pnpm@<versione>`, altrimenti `npx pnpm@<versione>`
+     (anche con il Node portabile, che include corepack e npm); se nessuno
+     funziona, messaggio chiaro;
   3. `pnpm install --frozen-lockfile` se `node_modules` manca o se lockfile,
      `package.json` o versione di Node sono cambiati (impronta in
      `node_modules/.anistream-install`);
