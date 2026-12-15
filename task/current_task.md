@@ -9,8 +9,11 @@ Obiettivo: progetto che compila, gira in mock e non fa uscire il browser.
 3. Drizzle + schema completo della SPEC §5.
 4. `src/config/providers.ts` con 4 slot `base: ""`.
 5. `server/http.ts`: fetch con timeout 8s, retry+jitter, `OUTBOUND_UA`,
-   `Referer`/`Origin`, resolver DoH da `DOH_URL`, `OUTBOUND_PROXY` se
-   impostato.
+   `OUTBOUND_PROXY` se impostato. Predisposti con implementazione minima:
+   `buildHeaders(url)` (solo `User-Agent`) e dispatcher undici con
+   `lookup` iniettabile (default: resolver di sistema).
+   *Decisione 2026-12-15:* DoH e `Referer`/`Origin` esclusi dallo
+   scaffold, rimandati a un task successivo.
 6. Adapter mock gated da `ANISTREAM_MOCK=1`, route `/api/mock/*`, stream
    HLS pubblico di test.
 7. Proxy `/api/proxy`: HMAC, riscrittura playlist, redirect follow max 5,

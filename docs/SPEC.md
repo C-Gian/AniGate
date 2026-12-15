@@ -43,8 +43,8 @@ esclusivamente con localhost.
    hanno quell'episodio, in ordine di priorità, con fallback sul
    successivo a ogni errore.
 6. **Proxy** → `/api/proxy` firmato → HLS → player.
-7. **Progresso** → minuto salvato ogni 5s in `progress`, ripresa
-   automatica.
+7. **Progresso** → posizione in secondi (`position_seconds`) salvata ogni
+   5s in `progress`, ripresa automatica.
 
 ## 4. Provider e adapter
 
