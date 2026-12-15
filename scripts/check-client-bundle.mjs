@@ -1,4 +1,4 @@
-// Verifica che nessun dominio provider (né lo stream mock) finisca nel bundle client.
+// Verifica che nessun dominio provider, né l'endpoint AniList, finisca nel bundle client.
 // Uso: pnpm build && pnpm check:bundle
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +26,7 @@ const hostsFrom = (file, pattern) => {
 
 const forbidden = [
   ...hostsFrom("src/config/providers.ts", /base:\s*"([^"]*)"/g),
-  ...hostsFrom("src/server/adapters/mock.ts", /MOCK_HLS_URL\s*=\s*"([^"]+)"/g),
+  ...hostsFrom("src/config/anilist.ts", /ANILIST_ENDPOINT\s*=\s*"([^"]+)"/g),
 ];
 
 const files = [];
@@ -51,4 +51,4 @@ if (hits.length > 0) {
   console.error(`Domini vietati nel bundle client:\n${hits.join("\n")}`);
   process.exit(1);
 }
-process.stdout.write(`OK: ${files.length} file client controllati, ${forbidden.length} domini vietati, nessuna occorrenza.` + "\n");
+process.stdout.write(`OK: ${files.length} file client controllati, ${forbidden.length} domini vietati, nessuna occorrenza.\n`);

@@ -5,7 +5,7 @@ import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3"
 import * as schema from "./schema";
 
 /** File del DB. DATABASE_PATH serve ai test e2e per non toccare il DB di uso quotidiano. */
-export const DB_FILE = path.resolve(process.cwd(), process.env.DATABASE_PATH || path.join("data", "anistream.db"));
+export const DB_FILE = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.DATABASE_PATH || path.join("data", "anistream.db"));
 
 export type Db = BetterSQLite3Database<typeof schema>;
 type DbHolder = { __anistreamDb?: Db };
