@@ -1,0 +1,28 @@
+import { ErrorState } from "@/components/states/StateBlocks";
+import { WatchlistTable } from "@/components/watchlist/WatchlistTable";
+import { WatchlistTabs } from "@/components/watchlist/WatchlistTabs";
+import { attempt } from "@/server/attempt";
+import { isWatchlistState, listWatchlist } from "@/server/watchlist";
+
+type Props = { searchParams: Promise<{ state?: string }> };
+
+export default async function WatchlistPage({ searchParams }: Props) {
+  const { state: raw } = await searchParams;
+  const state = isWatchlistState(raw) ? raw : null;
+  const r = await attempt(() => listWatchlist());
+  const counts: Record<string, number> = {};
+  if (r.ok) for (const e of r.value) counts[e.state] = (counts[e.state] ?? 0) + 1;
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Watchlist</h1>
+      {r.ok ? (
+        <>
+          <WatchlistTabs current={state} counts={counts} />
+          <WatchlistTable items={state ? r.value.filter((e) => e.state === state) : r.value} />
+        </>
+      ) : (
+        <ErrorState detail={r.error} />
+      )}
+    </div>
+  );
+}

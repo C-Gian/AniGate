@@ -1,26 +1,31 @@
-import Image from "next/image";
-import Link from "next/link";
-import { isMockMode } from "@/server/env";
-
-export const dynamic = "force-dynamic";
+import { Suspense } from "react";
+import { Section } from "@/components/media/Section";
+import { LoadingState } from "@/components/states/StateBlocks";
+import {
+  ContinueWatchingSection,
+  PopularSection,
+  SeasonalSection,
+  TrendingSection,
+  UpcomingSection,
+} from "./_sections/home";
 
 export default function HomePage() {
-  const mock = isMockMode();
+  const sections = [
+    { id: "continue", title: "Continua a guardare", Body: ContinueWatchingSection },
+    { id: "trending", title: "Trending", Body: TrendingSection },
+    { id: "seasonal", title: "Stagionali", Body: SeasonalSection },
+    { id: "popular", title: "Più popolari", Body: PopularSection },
+    { id: "upcoming", title: "In uscita", Body: UpcomingSection },
+  ];
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-16 text-center">
-      <Image src="/logo.svg" alt="AniStream" width={64} height={64} priority />
-      <h1 className="text-2xl font-semibold tracking-tight">AniStream</h1>
-      <p className="text-sm text-mute">Catalogo e player locale. Gira solo su localhost.</p>
-      {mock ? (
-        <Link
-          href="/watch/1/1"
-          className="rounded bg-accent px-4 py-2 text-sm font-medium text-bg hover:opacity-90"
-        >
-          Apri episodio mock
-        </Link>
-      ) : (
-        <p className="text-xs text-mute">Modalità mock disattivata.</p>
-      )}
-    </section>
+    <div className="space-y-8">
+      {sections.map(({ id, title, Body }) => (
+        <Section key={id} id={`h-${id}`} title={title}>
+          <Suspense fallback={<LoadingState />}>
+            <Body />
+          </Suspense>
+        </Section>
+      ))}
+    </div>
   );
 }
