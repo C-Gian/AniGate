@@ -1,11 +1,48 @@
-import { getDb } from "@/server/db/client";
-import { episodes, kvCache, media, notifications, progress, providerState, watchlist } from "@/server/db/schema";
+import { getDb, type Db } from "@/server/db/client";
+import {
+  episodes,
+  kvCache,
+  legacyNotifications,
+  legacyProgress,
+  legacyWatchlist,
+  media,
+  notifications,
+  progress,
+  providerState,
+  sessions,
+  syncPeers,
+  userSettings,
+  users,
+  watchlist,
+} from "@/server/db/schema";
 import type { MediaCardData } from "@/server/anilist/types";
+import { userIdFor } from "@/server/ids";
 import { upsertMedia } from "@/server/media";
+import { stamp } from "@/server/sync/meta";
+import { nowIso } from "@/server/time";
 
 export function resetDb(): void {
-  const db = getDb();
-  for (const table of [notifications, progress, watchlist, episodes, kvCache, providerState, media]) {
+  clearDb(getDb());
+}
+
+/** Svuota un DB qualsiasi (i test di sync ne usano due). */
+export function clearDb(db: Db): void {
+  for (const table of [
+    notifications,
+    progress,
+    watchlist,
+    userSettings,
+    sessions,
+    syncPeers,
+    users,
+    legacyNotifications,
+    legacyProgress,
+    legacyWatchlist,
+    episodes,
+    kvCache,
+    providerState,
+    media,
+  ]) {
     db.delete(table).run();
   }
 }
@@ -27,3 +64,11 @@ export function card(anilistId: number, title = `Anime ${anilistId}`): MediaCard
 }
 
 export const addMedia = (anilistId: number, title?: string) => upsertMedia(card(anilistId, title));
+
+/** Utente di test senza scrypt (più veloce): l'hash non è verificabile. */
+export function addUser(username = "tester", db: Db = getDb()): string {
+  const id = userIdFor(username);
+  const now = nowIso();
+  db.insert(users).values({ id, username, passwordHash: "test", createdAt: now, ...stamp(db, now) }).run();
+  return id;
+}

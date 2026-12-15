@@ -1,3 +1,4 @@
+import { purgeExpiredSessions } from "./account/sessions";
 import { kvPurgeExpired } from "./cache";
 import { runHealthCheck } from "./health";
 import { checkNewEpisodes } from "./notifications";
@@ -23,6 +24,7 @@ export function startBackgroundJobs(): void {
 
   const airing = safely("uscite", async () => {
     kvPurgeExpired();
+    purgeExpiredSessions();
     await checkNewEpisodes();
   });
   const health = safely("health", () => runHealthCheck());
