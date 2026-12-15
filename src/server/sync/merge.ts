@@ -4,6 +4,7 @@ import { media, notifications, progress, userSettings, users, watchlist } from "
 import { notificationIdFor, progressIdFor, settingIdFor, userIdFor, watchlistIdFor, normalizeUsername } from "../ids";
 import { ensureMediaFromSnapshot, mediaSnapshot, type MediaRow } from "../media";
 import { bumpRemoteVersion, currentRev, nextRev } from "./meta";
+import { normalizeWatchlistState } from "../watchlist";
 import { MAX_ROWS_PER_MESSAGE, MediaSnapshotSchema, type WireRow } from "./wire";
 
 /**
@@ -27,6 +28,13 @@ export function isNewer(a: Versioned, b: Versioned): boolean {
 }
 
 type WithRev = { rev: number; row: WireRow };
+
+/** La data ISO più vecchia tra due (null se nessuna). */
+function earliest(a: string | null, b: string | null): string | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a < b ? a : b;
+}
 
 function snap(m: MediaRow) {
   return MediaSnapshotSchema.parse(mediaSnapshot(m));
@@ -69,7 +77,7 @@ function changedRows(db: Db, since: number, limit: number): WithRev[] {
     const { w } = r;
     out.push({
       rev: w.rev,
-      row: { table: "watchlist", id: w.id, userId: w.userId, media: snap(r.m), state: w.state as WireRowState, createdAt: w.createdAt, updatedAt: w.updatedAt, deviceId: w.deviceId, deletedAt: w.deletedAt },
+      row: { table: "watchlist", id: w.id, userId: w.userId, media: snap(r.m), state: normalizeWatchlistState(w.state) ?? "watching", createdAt: w.createdAt, updatedAt: w.updatedAt, deviceId: w.deviceId, deletedAt: w.deletedAt },
     });
   }
   for (const r of db
@@ -83,7 +91,7 @@ function changedRows(db: Db, since: number, limit: number): WithRev[] {
     const { p } = r;
     out.push({
       rev: p.rev,
-      row: { table: "progress", id: p.id, userId: p.userId, media: snap(r.m), episodeNumber: p.episodeNumber, positionSeconds: p.positionSeconds, updatedAt: p.updatedAt, deviceId: p.deviceId, deletedAt: p.deletedAt },
+      row: { table: "progress", id: p.id, userId: p.userId, media: snap(r.m), episodeNumber: p.episodeNumber, positionSeconds: p.positionSeconds, durationSeconds: p.durationSeconds, watchedAt: p.watchedAt, updatedAt: p.updatedAt, deviceId: p.deviceId, deletedAt: p.deletedAt },
     });
   }
   for (const r of db
@@ -108,8 +116,6 @@ function changedRows(db: Db, since: number, limit: number): WithRev[] {
   }
   return out.sort((a, b) => a.rev - b.rev);
 }
-
-type WireRowState = Extract<WireRow, { table: "watchlist" }>["state"];
 
 export type ChangeBatch = { rows: WireRow[]; upTo: number; more: boolean; maxRev: number };
 
@@ -190,7 +196,22 @@ function write(db: Db, row: WireRow): void {
       return;
     }
     case "progress": {
-      const v = { userId: row.userId, mediaId: ensureMediaFromSnapshot(row.media, db), episodeNumber: row.episodeNumber, positionSeconds: row.positionSeconds, ...sync };
+      // "Visto il" resta il primo mai registrato e la durata non si perde se la riga
+      // vincente arriva da un dispositivo non aggiornato, che non manda questi campi (task 006).
+      const local = db
+        .select({ watchedAt: progress.watchedAt, durationSeconds: progress.durationSeconds })
+        .from(progress)
+        .where(eq(progress.id, row.id))
+        .get();
+      const v = {
+        userId: row.userId,
+        mediaId: ensureMediaFromSnapshot(row.media, db),
+        episodeNumber: row.episodeNumber,
+        positionSeconds: row.positionSeconds,
+        durationSeconds: row.durationSeconds ?? local?.durationSeconds ?? null,
+        watchedAt: earliest(row.watchedAt, local?.watchedAt ?? null),
+        ...sync,
+      };
       db.insert(progress).values({ id: row.id, ...v }).onConflictDoUpdate({ target: progress.id, set: v }).run();
       return;
     }

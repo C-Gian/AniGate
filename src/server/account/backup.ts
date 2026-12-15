@@ -9,7 +9,7 @@ import { localDeviceId } from "../sync/meta";
 import { notifyLocalChange } from "../sync/signal";
 import { IsoSchema, MediaSnapshotSchema, type WireRow } from "../sync/wire";
 import { nowIso } from "../time";
-import { WATCHLIST_STATES } from "../watchlist";
+import { IncomingWatchlistStateSchema, normalizeWatchlistState } from "../watchlist";
 
 /**
  * Backup JSON dell'account (Impostazioni → Esporta / Importa, SPEC §18).
@@ -29,13 +29,16 @@ export const BackupSchema = z.object({
   exportedAt: IsoSchema,
   username: z.string().max(64),
   watchlist: z.array(
-    z.object({ media: MediaSnapshotSchema, state: z.enum(WATCHLIST_STATES), createdAt: IsoSchema, updatedAt: IsoSchema, deletedAt: Deleted }),
+    z.object({ media: MediaSnapshotSchema, state: IncomingWatchlistStateSchema, createdAt: IsoSchema, updatedAt: IsoSchema, deletedAt: Deleted }),
   ),
   progress: z.array(
     z.object({
       media: MediaSnapshotSchema,
       episodeNumber: z.number().int().positive(),
       positionSeconds: z.number().int().min(0).max(1_000_000),
+      // Task 006: facoltativi, i backup di prima non li hanno.
+      durationSeconds: z.number().int().min(0).max(1_000_000).nullish().transform((v) => v ?? null),
+      watchedAt: IsoSchema.nullish().transform((v) => v ?? null),
       updatedAt: IsoSchema,
       deletedAt: Deleted,
     }),
@@ -69,18 +72,17 @@ export function exportBackup(userId: string, username: string, db: Db = getDb())
       .innerJoin(media, eq(media.id, watchlist.mediaId))
       .where(eq(watchlist.userId, userId))
       .all()
-      .flatMap(({ w, m }) =>
-        (WATCHLIST_STATES as readonly string[]).includes(w.state)
-          ? [{ media: snap(m), state: w.state as Backup["watchlist"][number]["state"], createdAt: w.createdAt, updatedAt: w.updatedAt, deletedAt: w.deletedAt }]
-          : [],
-      ),
+      .flatMap(({ w, m }) => {
+        const state = normalizeWatchlistState(w.state);
+        return state ? [{ media: snap(m), state, createdAt: w.createdAt, updatedAt: w.updatedAt, deletedAt: w.deletedAt }] : [];
+      }),
     progress: db
       .select({ p: progress, m: media })
       .from(progress)
       .innerJoin(media, eq(media.id, progress.mediaId))
       .where(eq(progress.userId, userId))
       .all()
-      .map(({ p, m }) => ({ media: snap(m), episodeNumber: p.episodeNumber, positionSeconds: p.positionSeconds, updatedAt: p.updatedAt, deletedAt: p.deletedAt })),
+      .map(({ p, m }) => ({ media: snap(m), episodeNumber: p.episodeNumber, positionSeconds: p.positionSeconds, durationSeconds: p.durationSeconds, watchedAt: p.watchedAt, updatedAt: p.updatedAt, deletedAt: p.deletedAt })),
     notifications: db
       .select({ n: notifications, m: media })
       .from(notifications)

@@ -65,7 +65,7 @@ describe("notifiche nuovi episodi (SPEC §11)", () => {
     const third = addUser("terzo");
     const id = addMedia(10, "Uno");
     setWatchlistState(user, id, "watching");
-    setWatchlistState(other, id, "paused");
+    setWatchlistState(other, id, "planning");
     setWatchlistState(third, id, "completed");
     const transport = vi.fn<AniListTransport>(async () => ({
       Page: { airingSchedules: [{ episode: 4, airingAt: sec("2026-12-15T10:00:00Z"), mediaId: 10 }] },

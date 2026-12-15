@@ -4,6 +4,7 @@ import { legacyNotifications, legacyProgress, legacyWatchlist, media, notificati
 import { notificationIdFor, progressIdFor, watchlistIdFor } from "../ids";
 import { stamp } from "../sync/meta";
 import { nowIso } from "../time";
+import { normalizeWatchlistState } from "../watchlist";
 
 /**
  * Dati di prima degli account (task 003, decisione 7a): la migrazione 0001 li
@@ -19,7 +20,7 @@ export function claimLegacyData(userId: string, db: Db): number {
     .all();
   for (const r of wl) {
     db.insert(watchlist)
-      .values({ id: watchlistIdFor(userId, r.anilistId), userId, mediaId: r.mediaId, state: r.state, createdAt: r.createdAt, ...stamp(db, nowIso()) })
+      .values({ id: watchlistIdFor(userId, r.anilistId), userId, mediaId: r.mediaId, state: normalizeWatchlistState(r.state) ?? "watching", createdAt: r.createdAt, ...stamp(db, nowIso()) })
       .onConflictDoNothing()
       .run();
     moved++;

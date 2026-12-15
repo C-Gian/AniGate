@@ -9,7 +9,7 @@ import { authenticate, registerUser } from "@/server/account/users";
 import { closeDb, openDb } from "@/server/db/client";
 import { runMigrations } from "@/server/db/migrate";
 import { notifications, progress, watchlist } from "@/server/db/schema";
-import { notificationIdFor, progressIdFor } from "@/server/ids";
+import { notificationIdFor, progressIdFor, watchlistIdFor } from "@/server/ids";
 import { ensureMediaFromSnapshot } from "@/server/media";
 import { listNotifications, markSeen, unseenCount } from "@/server/notifications";
 import { getPreferences, savePreferences, DEFAULT_PREFERENCES } from "@/server/preferences";
@@ -67,6 +67,8 @@ const SNAP = (anilistId: number, title = `Anime ${anilistId}`) => ({
   episodesCount: 12,
   status: "RELEASING",
   seasonYear: 2026,
+  format: "TV",
+  averageScore: 80,
 });
 
 const mediaOn = (n: Node, anilistId: number) => ensureMediaFromSnapshot(SNAP(anilistId), n.db);
@@ -187,9 +189,44 @@ describe("una modifica su A compare su B", () => {
   it("anche nell'altro verso, e lo scambio di uno porta in pari entrambi", async () => {
     await syncAtoB();
     const mB = mediaOn(B, 200);
-    setWatchlistState(userId, mB, "paused", B.db);
+    setWatchlistState(userId, mB, "dropped", B.db);
     await syncAtoB(); // è A a iniziare, ma riceve la modifica di B
-    expect(getWatchlistState(userId, ensureMediaFromSnapshot(SNAP(200), A.db), A.db)).toBe("paused");
+    expect(getWatchlistState(userId, ensureMediaFromSnapshot(SNAP(200), A.db), A.db)).toBe("dropped");
+  });
+
+  it("task 006: episodio visto (80%) e durata arrivano all'altro dispositivo", async () => {
+    const m = mediaOn(A, 210);
+    saveProgress(userId, m, 1, 90, A.db, 100);
+    await syncAtoB();
+    const mB = ensureMediaFromSnapshot(SNAP(210), B.db);
+    const [row] = listHistory(userId, 100, B.db).filter((h) => h.mediaId === mB);
+    const onA = listHistory(userId, 100, A.db).find((h) => h.mediaId === m);
+    expect(row).toMatchObject({ episodeNumber: 1, positionSeconds: 90, durationSeconds: 100, watchedAt: onA?.watchedAt });
+    expect(row.watchedAt).toMatch(/Z$/);
+  });
+
+  it("task 006: dispositivo non aggiornato (stato 'paused', progresso senza i campi nuovi)", async () => {
+    const { applyChanges } = await import("@/server/sync/merge");
+    const { ExchangeRequestSchema } = await import("@/server/sync/wire");
+    await syncAtoB();
+    const m = mediaOn(B, 220);
+    saveProgress(userId, m, 1, 95, B.db, 100); // su B l'episodio è già visto
+    const watchedBefore = listHistory(userId, 100, B.db).find((h) => h.mediaId === m)?.watchedAt;
+    const oldSnap = { anilistId: 220, title: "Anime 220", coverUrl: null, episodesCount: 12, status: "RELEASING", seasonYear: 2026 };
+    // Messaggio come lo manda la versione di prima del task 006: passa dallo stesso Zod della rete.
+    const msg = ExchangeRequestSchema.parse({
+      since: 0,
+      upTo: 1,
+      changes: [
+        { table: "watchlist", id: watchlistIdFor(userId, 220), userId, media: oldSnap, state: "paused", createdAt: "2026-12-15T10:00:00.000Z", updatedAt: "2099-01-01T00:00:00.000Z", deviceId: A.id, deletedAt: null },
+        { table: "progress", id: progressIdFor(userId, 220, 1), userId, media: oldSnap, episodeNumber: 1, positionSeconds: 10, updatedAt: "2099-01-01T00:00:00.000Z", deviceId: A.id, deletedAt: null },
+      ],
+    });
+    expect(applyChanges(B.db, msg.changes)).toEqual({ applied: 2, skipped: 0 });
+    expect(getWatchlistState(userId, m, B.db)).toBe("watching");
+    const after = listHistory(userId, 100, B.db).find((h) => h.mediaId === m);
+    // Vince la riga più recente (posizione 10), ma "visto il" e durata restano.
+    expect(after).toMatchObject({ positionSeconds: 10, durationSeconds: 100, watchedAt: watchedBefore });
   });
 
   it("cancellazione = tombstone che arriva all'altro dispositivo", async () => {

@@ -15,6 +15,13 @@
       "when": 1797355045532,
       "tag": "0001_accounts_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797370559816,
+      "tag": "0002_task006_lists_progress",
+      "breakpoints": true
     }
   ]
 }

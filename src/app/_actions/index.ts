@@ -18,12 +18,22 @@ import { removeFromWatchlist, setWatchlistState, WATCHLIST_STATES } from "@/serv
 
 const Id = z.coerce.number().int().positive();
 
-export async function saveProgressAction(mediaId: number, episode: number, positionSeconds: number): Promise<void> {
+export async function saveProgressAction(
+  mediaId: number,
+  episode: number,
+  positionSeconds: number,
+  durationSeconds: number | null = null,
+): Promise<void> {
   const user = await requireUser();
   const input = z
-    .object({ mediaId: Id, episode: Id, positionSeconds: z.number().finite().min(0) })
-    .parse({ mediaId, episode, positionSeconds });
-  saveProgress(user.id, input.mediaId, input.episode, input.positionSeconds);
+    .object({
+      mediaId: Id,
+      episode: Id,
+      positionSeconds: z.number().finite().min(0),
+      durationSeconds: z.number().finite().min(0).max(1_000_000).nullable(),
+    })
+    .parse({ mediaId, episode, positionSeconds, durationSeconds });
+  saveProgress(user.id, input.mediaId, input.episode, input.positionSeconds, undefined, input.durationSeconds);
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {

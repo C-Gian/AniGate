@@ -17,6 +17,12 @@ export const media = sqliteTable("media", {
   episodesCount: integer("episodes_count"),
   status: text("status"),
   seasonYear: integer("season_year"),
+  // Task 006: dati AniList per la tabella della watchlist, il catalogo locale (lettera A-Z) e il mock.
+  format: text("format"),
+  season: text("season"),
+  averageScore: integer("average_score"),
+  /** Prossimo episodio in uscita (AniList nextAiringEpisode), se in corso. */
+  nextEpisode: integer("next_episode"),
   availability: text("availability", { enum: ["ok", "unavailable"] })
     .notNull()
     .default("ok"),
@@ -101,6 +107,10 @@ export const progress = sqliteTable(
       .references(() => media.id, { onDelete: "cascade" }),
     episodeNumber: integer("episode_number").notNull(),
     positionSeconds: integer("position_seconds").notNull().default(0),
+    /** Durata dell'episodio vista dal player (task 006); null se non ancora nota. */
+    durationSeconds: integer("duration_seconds"),
+    /** Prima volta oltre l'80% della durata (episodio "visto", task 006). */
+    watchedAt: text("watched_at"),
     ...syncColumns,
   },
   (t) => [

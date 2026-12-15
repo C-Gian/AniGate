@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BackupError, importBackup, MAX_BACKUP_BYTES, parseBackup } from "@/server/account/backup";
 import { requireUser } from "@/server/account/current";
 import { getDb } from "@/server/db/client";
-import { PreferencesSchema, savePreferences } from "@/server/preferences";
+import { getPreferences, PreferencesSchema, savePreferences } from "@/server/preferences";
 import { pairWithDevice, SyncError } from "@/server/sync/client";
 import { generatePairingCode, PAIRING_CODE_TTL_MS } from "@/server/sync/crypto";
 import { parsePeerAddress } from "@/server/sync/net";
@@ -18,7 +18,9 @@ import type { FormState } from "./account";
 
 export async function savePreferencesAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
+  // Il form ha solo alcune preferenze: le altre (player, notifiche per lista) restano com'erano.
   const parsed = PreferencesSchema.safeParse({
+    ...getPreferences(user.id),
     preferredQuality: formData.get("preferredQuality"),
     autoplayNext: formData.get("autoplayNext") === "on",
     subtitlesEnabled: formData.get("subtitlesEnabled") === "on",

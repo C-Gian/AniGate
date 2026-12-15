@@ -17,10 +17,19 @@ export const QUALITY_OPTIONS = ["auto", "1080", "720", "480", "360", "240"] as c
 export const PreferencesSchema = z.object({
   /** Qualità preferita del player: "auto" o altezza massima in pixel. */
   preferredQuality: z.enum(QUALITY_OPTIONS),
-  /** A fine episodio passa da solo al successivo. */
+  /** "Auto next": a fine episodio passa da solo al successivo. */
   autoplayNext: z.boolean(),
   /** Sottotitoli attivi all'avvio (se lo stream li ha). */
   subtitlesEnabled: z.boolean(),
+  /** "Auto play": la riproduzione parte da sola all'apertura dell'episodio (task 006). */
+  autoplay: z.boolean(),
+  /** "Auto skip": salta da solo l'opening dove è già stata saltata a mano (task 006). */
+  autoSkip: z.boolean(),
+  /** "Ricevi notifiche per gli elementi di questa lista", una per lista (task 006). */
+  notifyWatching: z.boolean(),
+  notifyCompleted: z.boolean(),
+  notifyDropped: z.boolean(),
+  notifyPlanning: z.boolean(),
 });
 
 export type Preferences = z.infer<typeof PreferencesSchema>;
@@ -30,6 +39,12 @@ export const DEFAULT_PREFERENCES: Preferences = {
   preferredQuality: "auto",
   autoplayNext: true,
   subtitlesEnabled: true,
+  autoplay: true,
+  autoSkip: false,
+  notifyWatching: true,
+  notifyCompleted: false,
+  notifyDropped: false,
+  notifyPlanning: true,
 };
 
 export const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[];
@@ -79,4 +94,14 @@ export function savePreferences(userId: string, next: Preferences, db: Db = getD
   });
   if (changed > 0) notifyLocalChange();
   return changed;
+}
+
+/** Cambia una sola preferenza (toggle del player, notifiche di una lista). */
+export function setPreference<K extends PreferenceKey>(
+  userId: string,
+  key: K,
+  value: Preferences[K],
+  db: Db = getDb(),
+): number {
+  return savePreferences(userId, { ...getPreferences(userId, db), [key]: value }, db);
 }

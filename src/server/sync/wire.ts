@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WATCHLIST_STATES } from "../watchlist";
+import { IncomingWatchlistStateSchema } from "../watchlist";
 
 /**
  * Formato dei dati scambiati tra dispositivi (SPEC §18). Tutto ciò che arriva
@@ -34,6 +34,9 @@ export const MediaSnapshotSchema = z.object({
   episodesCount: z.number().int().min(0).max(100_000).nullable(),
   status: z.string().max(40).nullable(),
   seasonYear: z.number().int().min(1900).max(3000).nullable(),
+  // Task 006: campi facoltativi (un dispositivo non aggiornato non li manda e li ignora).
+  format: z.string().max(20).nullish().transform((v) => v ?? null),
+  averageScore: z.number().int().min(0).max(100).nullish().transform((v) => v ?? null),
 });
 
 const Sync = {
@@ -56,7 +59,8 @@ export const WatchlistRowSchema = z.object({
   ...Sync,
   userId: UuidSchema,
   media: MediaSnapshotSchema,
-  state: z.enum(WATCHLIST_STATES),
+  // Accetta anche gli stati di prima del task 006 ("paused") e li converte nella lista attuale.
+  state: IncomingWatchlistStateSchema,
   createdAt: IsoSchema,
 });
 
@@ -67,6 +71,9 @@ export const ProgressRowSchema = z.object({
   media: MediaSnapshotSchema,
   episodeNumber: PosInt,
   positionSeconds: z.number().int().min(0).max(1_000_000),
+  // Task 006, facoltativi per compatibilità con i dispositivi non aggiornati.
+  durationSeconds: z.number().int().min(0).max(1_000_000).nullish().transform((v) => v ?? null),
+  watchedAt: IsoSchema.nullish().transform((v) => v ?? null),
 });
 
 export const NotificationRowSchema = z.object({

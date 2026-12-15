@@ -14,6 +14,10 @@ export function upsertMedia(card: MediaCardData): number {
     episodesCount: card.episodes,
     status: card.status,
     seasonYear: card.seasonYear,
+    format: card.format,
+    season: card.season,
+    averageScore: card.score,
+    nextEpisode: card.nextEpisode?.episode ?? null,
   };
   const row = getDb()
     .insert(media)
@@ -26,6 +30,10 @@ export function upsertMedia(card: MediaCardData): number {
         episodesCount: values.episodesCount,
         status: values.status,
         seasonYear: values.seasonYear,
+        format: values.format,
+        season: values.season,
+        averageScore: values.averageScore,
+        nextEpisode: values.nextEpisode,
       },
     })
     .returning({ id: media.id })
@@ -55,6 +63,9 @@ export type MediaSnapshot = {
   episodesCount: number | null;
   status: string | null;
   seasonYear: number | null;
+  /** Task 006: facoltativi (snapshot di dispositivi non aggiornati e backup vecchi non li hanno). */
+  format?: string | null;
+  averageScore?: number | null;
 };
 
 export function mediaSnapshot(row: MediaRow): MediaSnapshot {
@@ -65,6 +76,8 @@ export function mediaSnapshot(row: MediaRow): MediaSnapshot {
     episodesCount: row.episodesCount,
     status: row.status,
     seasonYear: row.seasonYear,
+    format: row.format,
+    averageScore: row.averageScore,
   };
 }
 
@@ -82,6 +95,8 @@ export function ensureMediaFromSnapshot(snap: MediaSnapshot, db: Db = getDb()): 
       episodesCount: snap.episodesCount,
       status: snap.status,
       seasonYear: snap.seasonYear,
+      format: snap.format ?? null,
+      averageScore: snap.averageScore ?? null,
     })
     .onConflictDoNothing({ target: media.anilistId })
     .run();
