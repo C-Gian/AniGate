@@ -1,5 +1,8 @@
 # dipendenze
 node_modules/
+
+# Node portabile scaricato dagli script di avvio
+.runtime/
 .pnpm-store/
 
 # Next.js
