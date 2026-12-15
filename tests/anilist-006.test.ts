@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  effectiveSort,
+  episodeTitles,
+  getFranchise,
+  getSchedule,
+  getTopAnime,
+  refreshMediaMeta,
+  searchAnime,
+} from "@/server/anilist/api";
+import * as Q from "@/server/anilist/queries";
+import { AniListError, type AniListTransport } from "@/server/anilist/transport";
+import { upsertMedia } from "@/server/media";
+import { getMediaByAnilistId } from "@/server/media";
+import { card, resetDb } from "./db-helpers";
+
+/** Task 006: query AniList nuove (home, ricerca, scheda) e catalogo locale. */
+
+const raw = (id: number, extra: Record<string, unknown> = {}) => ({
+  id,
+  isAdult: false,
+  title: { romaji: `Romaji ${id}`, english: null },
+  coverImage: { large: null },
+  format: "TV",
+  status: "FINISHED",
+  episodes: 12,
+  season: "FALL",
+  seasonYear: 2023,
+  startDate: { year: 2023, month: 10, day: 1 },
+  averageScore: 70,
+  genres: ["Drama"],
+  nextAiringEpisode: null,
+  ...extra,
+});
+
+const immediate = <R>(task: () => Promise<R>) => task();
+
+beforeEach(() => {
+  resetDb();
+  delete process.env.ANILIST_FIXTURES;
+  delete process.env.ANILIST_RECORD;
+});
+
+describe("ricerca", () => {
+  it("generi multipli, tag, ordinamento; totale aperto finché c'è una pagina dopo", async () => {
+    const transport = vi.fn<AniListTransport>(async () => ({
+      Page: { pageInfo: { currentPage: 2, hasNextPage: true }, media: Array.from({ length: 24 }, (_, i) => raw(100 + i)) },
+    }));
+    const r = await searchAnime(
+      { genres: ["Action", "Drama"], tag: "Ninja", sort: "SCORE_DESC", page: 2 },
+      { transport, enqueue: immediate },
+    );
+    expect(transport.mock.calls[0][1]).toMatchObject({ genres: ["Action", "Drama"], tags: ["Ninja"], sort: ["SCORE_DESC"], page: 2 });
+    expect(r).toMatchObject({ mode: "anilist", page: 2, hasNextPage: true, total: 48, totalExact: false, lastPage: null });
+  });
+
+  it("ultima pagina: totale esatto", async () => {
+    const transport = vi.fn<AniListTransport>(async () => ({
+      Page: { pageInfo: { currentPage: 3, hasNextPage: false }, media: [raw(1), raw(2)] },
+    }));
+    const r = await searchAnime({ q: "x", page: 3 }, { transport, enqueue: immediate });
+    expect(r).toMatchObject({ total: 50, totalExact: true, lastPage: 3 });
+  });
+
+  it("ordinamento: pertinenza solo con un testo, altrimenti popolarità", () => {
+    expect(effectiveSort({})).toBe("POPULARITY_DESC");
+    expect(effectiveSort({ q: "abc" })).toBe("SEARCH_MATCH");
+    expect(effectiveSort({ sort: "SEARCH_MATCH" })).toBe("POPULARITY_DESC");
+    expect(effectiveSort({ q: "abc", sort: "TITLE_ROMAJI" })).toBe("TITLE_ROMAJI");
+  });
+
+  it("studio: elenco dello studio, gli altri filtri ignorati; studio inesistente = vuoto", async () => {
+    const transport = vi.fn<AniListTransport>(async () => ({
+      Studio: {
+        name: "MADHOUSE",
+        media: {
+          pageInfo: { currentPage: 1, hasNextPage: false },
+          nodes: [{ ...raw(1), type: "ANIME" }, { ...raw(2), type: "MANGA" }, null, { ...raw(3), type: "ANIME", isAdult: true }],
+        },
+      },
+    }));
+    const r = await searchAnime({ studio: "madhouse", genres: ["Action"], year: 2020 }, { transport, enqueue: immediate });
+    expect(transport.mock.calls[0][0]).toBe(Q.STUDIO_MEDIA);
+    expect(r).toMatchObject({ mode: "studio", studioName: "MADHOUSE", total: 1, totalExact: true, ignored: ["genres", "year"] });
+    expect(r.items.map((i) => i.anilistId)).toEqual([1]);
+
+    const missing = vi.fn<AniListTransport>(async () => {
+      throw new AniListError("Not Found.", true);
+    });
+    const empty = await searchAnime({ studio: "nessuno" }, { transport: missing, enqueue: immediate });
+    expect(empty).toMatchObject({ mode: "studio", items: [], total: 0 });
+  });
+
+  it("lettera A-Z e #: solo catalogo locale, totale esatto, senza rete", async () => {
+    for (const [id, title, format] of [
+      [1, "Naruto", "TV"],
+      [2, "naruto movie", "MOVIE"],
+      [3, "Bleach", "TV"],
+      [4, "86", "TV"],
+      [5, "Ōkami", "TV"],
+    ] as const) {
+      upsertMedia({ ...card(id, title), format });
+    }
+    const transport = vi.fn<AniListTransport>();
+    const n = await searchAnime({ letter: "N", genres: ["Action"] }, { transport, enqueue: immediate });
+    expect(transport).not.toHaveBeenCalled();
+    expect(n).toMatchObject({ mode: "local", total: 2, totalExact: true, lastPage: 1, ignored: ["genres"] });
+    expect(n.items.map((i) => i.title)).toEqual(["Naruto", "naruto movie"]);
+    expect((await searchAnime({ letter: "N", format: "MOVIE" })).items.map((i) => i.anilistId)).toEqual([2]);
+    expect((await searchAnime({ letter: "#" })).items.map((i) => i.title).sort()).toEqual(["86", "Ōkami"]);
+    expect((await searchAnime({ letter: "B", q: "lea" })).total).toBe(1);
+    expect((await searchAnime({ letter: "B", q: "%" })).total).toBe(0);
+  });
+});
+
+describe("home", () => {
+  it("Top anime oggi: solo l'ultimo giorno, settimana: somma dei giorni; solo anime", async () => {
+    const day = (d: number) => 1_797_000_000 + d * 86_400;
+    const rows = [
+      { mediaId: 1, date: day(2), trending: 100, media: { ...raw(1), type: "ANIME" } },
+      { mediaId: 2, date: day(2), trending: 300, media: { ...raw(2), type: "ANIME" } },
+      { mediaId: 3, date: day(1), trending: 900, media: { ...raw(3), type: "ANIME" } },
+      { mediaId: 1, date: day(1), trending: 500, media: { ...raw(1), type: "ANIME" } },
+      { mediaId: 4, date: day(2), trending: 999, media: { ...raw(4), type: "MANGA" } },
+    ];
+    const transport = vi.fn<AniListTransport>(async () => ({ Page: { pageInfo: { hasNextPage: false }, mediaTrends: rows } }));
+    const today = await getTopAnime("day", { transport, enqueue: immediate });
+    expect(today.map((m) => m.anilistId)).toEqual([2, 1]);
+    const week = await getTopAnime("week", { transport, enqueue: immediate });
+    expect(week.map((m) => m.anilistId)).toEqual([3, 1, 2]);
+  });
+
+  it("schedule: legge tutte le pagine della finestra di 7 giorni", async () => {
+    const transport = vi.fn<AniListTransport>(async (_q, vars) => ({
+      Page: {
+        pageInfo: { hasNextPage: vars.page === 1 },
+        airingSchedules: [{ episode: Number(vars.page), airingAt: 1_797_000_000, media: raw(Number(vars.page)) }],
+      },
+    }));
+    const from = Date.UTC(2026, 11, 15);
+    const items = await getSchedule(from, 7, { transport, enqueue: immediate });
+    expect(items.map((i) => i.episode)).toEqual([1, 2]);
+    expect(transport.mock.calls[0][1]).toMatchObject({ from: from / 1000 - 1, to: from / 1000 + 7 * 86_400 });
+  });
+});
+
+describe("scheda", () => {
+  it("titoli degli episodi da streamingEpisodes", () => {
+    expect(episodeTitles([{ title: "Episode 2 - Il ritorno" }, { title: "Episode 1 - Inizio" }, { title: "Trailer" }, null])).toEqual({
+      1: "Inizio",
+      2: "Il ritorno",
+    });
+  });
+
+  it("stagioni e correlati: segue prequel/sequel, include film/OVA, ordine cronologico", async () => {
+    const rel = (relationType: string, id: number, extra: Record<string, unknown> = {}) => ({
+      relationType,
+      node: { ...raw(id, extra), type: "ANIME" },
+    });
+    const details: Record<number, unknown> = {
+      10: { ...raw(10, { startDate: { year: 2020, month: 1, day: 1 } }), relations: { edges: [rel("SEQUEL", 11), rel("SIDE_STORY", 20, { format: "OVA", startDate: { year: 2020, month: 6, day: null } })] } },
+      11: { ...raw(11, { startDate: { year: 2022, month: 1, day: 1 } }), relations: { edges: [rel("PREQUEL", 10), rel("SEQUEL", 12), rel("CHARACTER", 99)] } },
+      12: { ...raw(12, { startDate: { year: 2024, month: 4, day: 1 } }), relations: { edges: [rel("PREQUEL", 11), rel("SEQUEL", 13, { format: "MOVIE", startDate: { year: 2025, month: null, day: null } })] } },
+      13: { ...raw(13, { format: "MOVIE", startDate: { year: 2025, month: null, day: null } }), relations: { edges: [rel("PREQUEL", 12)] } },
+    };
+    const transport = vi.fn<AniListTransport>(async (_q, vars) => ({ Media: details[Number(vars.id)] ?? null }));
+    const items = await getFranchise(11, { transport, enqueue: immediate });
+    expect(items.map((i) => i.anilistId)).toEqual([10, 20, 11, 12, 13]);
+    expect(items.find((i) => i.current)?.anilistId).toBe(11);
+    expect(items.find((i) => i.anilistId === 20)?.relation).toBe("SIDE_STORY");
+    expect(transport).toHaveBeenCalledTimes(4);
+  });
+
+  it("refreshMediaMeta aggiorna formato e punteggio degli anime già noti", async () => {
+    upsertMedia({ ...card(7), format: null, score: null });
+    const transport = vi.fn<AniListTransport>(async () => ({ Page: { media: [raw(7, { format: "OVA", averageScore: 81 })] } }));
+    expect(await refreshMediaMeta([7, 7], { transport, enqueue: immediate })).toBe(1);
+    expect(getMediaByAnilistId(7)).toMatchObject({ format: "OVA", averageScore: 81 });
+    expect(transport.mock.calls[0][1]).toMatchObject({ ids: [7] });
+  });
+});

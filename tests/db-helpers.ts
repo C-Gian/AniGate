@@ -57,6 +57,7 @@ export function card(anilistId: number, title = `Anime ${anilistId}`): MediaCard
     episodes: 12,
     season: "FALL",
     seasonYear: 2026,
+    startDate: "2026-10-01",
     score: 80,
     genres: ["Action"],
     nextEpisode: null,
