@@ -65,4 +65,40 @@ pnpm check:bundle
 pnpm start
 
 ## Esito
-(da compilare: cosa è fatto, cosa è verificato, dubbi aperti)
+
+### Fatto
+- CSP con nonce (dal task 001) verificata in produzione dagli smoke: ogni
+  test fallisce se la console mostra una violazione CSP.
+- Telemetria Next disattivata negli script e in `.env.example`. Redirect
+  solo lato server. SPEC §7, §9 e §16 aggiornate.
+- Client AniList server-side (`src/server/anilist/`): GraphQL, Zod, token
+  solo server, UA da `.env`. Query: ricerca, dettaglio, trending, popolari,
+  stagione corrente, in uscita, generi, uscite recenti (notifiche).
+- Cache `kv_cache`: TTL per tipo, vuoto/errore 10 min, chiave = hash di
+  query + variabili, upsert in `media`. Coda seriale **adattiva** al rate
+  limit (decisione presa durante il task: AniList dichiarava 30/min, non 90).
+- Pagine: home (5 sezioni), ricerca con filtri e paginazione, scheda,
+  player (qualità, ripresa, successivo, progresso, prefetch), watchlist a
+  5 stati, cronologia, notifiche, impostazioni (stato provider, health
+  check, svuota cache). Stati di caricamento, errore e non disponibile.
+- Job: controllo uscite orario con ntfy opzionale fire-and-forget; health
+  check giornaliero sull'`ep_id` più recente (unknown se manca).
+- Mock video locale (Big Buck Bunny CC-BY, `fixtures/hls/`): niente rete.
+- Fixture AniList registrate con `pnpm fixtures:record` e committate.
+- SPEC aggiornata: §4.1, §5, §6, §7, §8 (+ §8.1, §8.2), §9, §10, §11, §12,
+  §13, §15, §16.
+
+### Verificato
+Vedi i risultati riportati nella PR (lint, typecheck, test, build,
+check:bundle, test:e2e). Gli smoke girano su `pnpm build` + `pnpm start`
+e controllano anche: nessuna richiesta del browser fuori da localhost,
+nessuna violazione CSP. La registrazione delle fixture ha eseguito gli
+stessi smoke contro AniList reale: 5/5 passati.
+
+### Dubbi aperti
+- Manca il workflow di CI (SPEC §13/§16): da creare in un task dedicato.
+- `Referer`/`Origin` e DoH restano rimandati (SPEC §16).
+- Le copertine reali le scarica il server di Next tramite `next/image`:
+  quella richiesta non passa da `http.ts` (UA e timeout sono quelli di
+  Next, 7 s).
+
