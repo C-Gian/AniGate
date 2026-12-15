@@ -44,3 +44,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# screenshot di riferimento del task 006: restano solo in locale
+docs/reference/
