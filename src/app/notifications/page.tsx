@@ -22,7 +22,7 @@ export default async function NotificationsPage() {
           </form>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">Controllo nuove uscite ogni ora per gli anime in watchlist.</p>
+      <p className="text-sm text-muted-foreground">Controllo nuove uscite ogni ora per gli anime delle liste con le notifiche attive (opzione di ogni lista nel profilo).</p>
       {r.ok ? <NotificationList items={r.value} /> : <ErrorState detail={r.error} />}
     </div>
   );
