@@ -177,8 +177,8 @@ function ensureEnv() {
   } else {
     const template = fs.readFileSync(".env.example", "utf8");
     const filled = template
-      .replace(/^PROXY_SIGNING_SECRET=.*$/m, `PROXY_SIGNING_SECRET=${randomBytes(32).toString("hex")}`)
-      .replace(/^OUTBOUND_UA=\s*$/m, `OUTBOUND_UA=${DEFAULT_UA}`);
+      .replace(/^PROXY_SIGNING_SECRET=[^\r\n]*$/m, `PROXY_SIGNING_SECRET=${randomBytes(32).toString("hex")}`)
+      .replace(/^OUTBOUND_UA=[ \t]*$/m, `OUTBOUND_UA=${DEFAULT_UA}`);
     fs.writeFileSync(".env", filled, { flag: "wx" });
     info("creato da .env.example con un segreto casuale nuovo ✓");
   }
