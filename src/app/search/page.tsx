@@ -4,6 +4,7 @@ import { Pagination } from "@/components/search/Pagination";
 import { SearchForm } from "@/components/search/SearchForm";
 import { ErrorState } from "@/components/states/StateBlocks";
 import { getGenres, searchAnime } from "@/server/anilist/api";
+import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { FORMATS, SEASONS, STATUSES, type SearchFilters } from "@/server/anilist/types";
 
@@ -23,6 +24,7 @@ const FiltersSchema = z.object({
 });
 
 export default async function SearchPage({ searchParams }: Props) {
+  await requireUser();
   const filters: SearchFilters = FiltersSchema.parse(await searchParams);
   const thisYear = new Date().getUTCFullYear();
   const years = Array.from({ length: thisYear + 2 - 1970 }, (_, i) => thisYear + 1 - i);

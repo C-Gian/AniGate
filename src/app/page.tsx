@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Section } from "@/components/media/Section";
+import { requireUser } from "@/server/account/current";
 import { LoadingState } from "@/components/states/StateBlocks";
 import {
   ContinueWatchingSection,
@@ -9,7 +10,8 @@ import {
   UpcomingSection,
 } from "./_sections/home";
 
-export default function HomePage() {
+export default async function HomePage() {
+  await requireUser();
   const sections = [
     { id: "continue", title: "Continua a guardare", Body: ContinueWatchingSection },
     { id: "trending", title: "Trending", Body: TrendingSection },

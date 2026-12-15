@@ -1,12 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { ErrorState } from "@/components/states/StateBlocks";
+import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { listNotifications } from "@/server/notifications";
 import { markAllNotificationsSeenAction } from "../_actions";
 
 export default async function NotificationsPage() {
-  const r = await attempt(() => listNotifications());
+  const user = await requireUser();
+  const r = await attempt(() => listNotifications(user.id));
   const hasUnseen = r.ok && r.value.some((n) => !n.seen);
   return (
     <div className="space-y-4">

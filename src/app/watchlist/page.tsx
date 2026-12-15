@@ -1,15 +1,17 @@
 import { ErrorState } from "@/components/states/StateBlocks";
 import { WatchlistTable } from "@/components/watchlist/WatchlistTable";
 import { WatchlistTabs } from "@/components/watchlist/WatchlistTabs";
+import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { isWatchlistState, listWatchlist } from "@/server/watchlist";
 
 type Props = { searchParams: Promise<{ state?: string }> };
 
 export default async function WatchlistPage({ searchParams }: Props) {
+  const user = await requireUser();
   const { state: raw } = await searchParams;
   const state = isWatchlistState(raw) ? raw : null;
-  const r = await attempt(() => listWatchlist());
+  const r = await attempt(() => listWatchlist(user.id));
   const counts: Record<string, number> = {};
   if (r.ok) for (const e of r.value) counts[e.state] = (counts[e.state] ?? 0) + 1;
   return (

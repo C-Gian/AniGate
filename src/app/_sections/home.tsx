@@ -4,13 +4,15 @@ import { MediaGrid } from "@/components/media/MediaGrid";
 import { ErrorState } from "@/components/states/StateBlocks";
 import { getPopular, getSeasonal, getTrending, getUpcoming } from "@/server/anilist/api";
 import type { MediaCardData } from "@/server/anilist/types";
+import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { listContinueWatching } from "@/server/progress";
 
 /** Sezioni della home: caricano dati dalle funzioni server e scelgono lo stato. */
 
 export async function ContinueWatchingSection() {
-  const r = await attempt(() => listContinueWatching());
+  const user = await requireUser();
+  const r = await attempt(() => listContinueWatching(user.id));
   return r.ok ? <ContinueWatchingList items={r.value} /> : <ErrorState detail={r.error} />;
 }
 

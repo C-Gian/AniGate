@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
+import type { Preferences } from "@/server/preferences";
 
 export type PlayerSub = { lang: string; label: string; src: string };
 
@@ -14,17 +15,34 @@ type Props = {
   src: string;
   subs: PlayerSub[];
   startAt: number;
+  /** Preferenze dell'account (SPEC §18): qualità, autoplay, sottotitoli. */
+  preferences: Preferences;
   nextHref: string | null;
   nextEpisode: number | null;
 };
 
 type Level = { index: number; label: string };
 
+/** Livello per la qualità preferita: il più alto che non supera l'altezza scelta (o il più basso). */
+function preferredLevel(levels: { height?: number }[], preferred: Preferences["preferredQuality"]): number {
+  if (preferred === "auto") return -1;
+  const max = Number(preferred);
+  let best = -1;
+  let lowest = -1;
+  levels.forEach((l, i) => {
+    const h = l.height ?? 0;
+    if (h > 0 && h <= max && (best < 0 || h > (levels[best].height ?? 0))) best = i;
+    if (lowest < 0 || h < (levels[lowest].height ?? 0)) lowest = i;
+  });
+  return best >= 0 ? best : lowest;
+}
+
 const SAVE_EVERY_MS = 5_000;
 const PREFETCH_AT = 0.8;
 
 /** Player HLS interno (SPEC §3.5–3.7). Carica solo path locali /api/proxy. */
-export function Player({ mediaId, episode, src, subs, startAt, nextHref, nextEpisode }: Props) {
+export function Player({ mediaId, episode, src, subs, startAt, preferences, nextHref, nextEpisode }: Props) {
+  const { preferredQuality, autoplayNext, subtitlesEnabled } = preferences;
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -66,6 +84,11 @@ export function Player({ mediaId, episode, src, subs, startAt, nextHref, nextEpi
       setLevels(
         data.levels.map((l, index) => ({ index, label: l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps` })),
       );
+      const preferred = preferredLevel(data.levels, preferredQuality);
+      if (preferred >= 0) {
+        hls.currentLevel = preferred;
+        setLevel(preferred);
+      }
       play();
     });
     hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
@@ -91,7 +114,7 @@ export function Player({ mediaId, episode, src, subs, startAt, nextHref, nextEpi
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, startAt, mediaId, episode]);
+  }, [src, startAt, mediaId, episode, preferredQuality]);
 
   // Salvataggio posizione ogni 5s mentre il video avanza, più a pausa e fine.
   useEffect(() => {
@@ -114,7 +137,7 @@ export function Player({ mediaId, episode, src, subs, startAt, nextHref, nextEpi
     }, SAVE_EVERY_MS);
     const onEnded = () => {
       save();
-      if (nextHref) router.push(nextHref);
+      if (nextHref && autoplayNext) router.push(nextHref);
     };
     video.addEventListener("pause", save);
     video.addEventListener("ended", onEnded);
@@ -123,7 +146,7 @@ export function Player({ mediaId, episode, src, subs, startAt, nextHref, nextEpi
       video.removeEventListener("pause", save);
       video.removeEventListener("ended", onEnded);
     };
-  }, [mediaId, episode, nextEpisode, nextHref, router]);
+  }, [mediaId, episode, nextEpisode, nextHref, router, autoplayNext]);
 
   const changeLevel = (value: number) => {
     setLevel(value);
@@ -134,7 +157,7 @@ export function Player({ mediaId, episode, src, subs, startAt, nextHref, nextEpi
     <div className="space-y-2">
       <video ref={videoRef} controls playsInline data-testid="player" className="aspect-video w-full bg-black">
         {subs.map((s, i) => (
-          <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} default={i === 0} />
+          <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} default={subtitlesEnabled && i === 0} />
         ))}
       </video>
       <div className="flex flex-wrap items-center gap-4 text-sm">

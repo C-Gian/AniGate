@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { Player } from "@/components/player/Player";
 import { StatusPanel } from "@/components/StatusPanel";
 import { getAnimeDetail } from "@/server/anilist/api";
+import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { ensureEpisodes } from "@/server/episodes";
 import { getMediaByAnilistId } from "@/server/media";
 import { resolvePlayback } from "@/server/playback";
+import { getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
 
 type Props = { params: Promise<{ anilistId: string; episode: string }> };
@@ -22,6 +24,7 @@ async function mediaRow(anilistId: number) {
 }
 
 export default async function WatchPage({ params }: Props) {
+  const user = await requireUser();
   const { anilistId: rawId, episode: rawEp } = await params;
   if (!POSITIVE_INT.test(rawId) || !POSITIVE_INT.test(rawEp)) notFound();
   const anilistId = Number(rawId);
@@ -62,7 +65,8 @@ export default async function WatchPage({ params }: Props) {
         episode={episode}
         src={playback.src}
         subs={playback.subs}
-        startAt={getResumePosition(row.id, episode)}
+        startAt={getResumePosition(user.id, row.id, episode)}
+        preferences={getPreferences(user.id)}
         nextEpisode={next}
         nextHref={next ? `/watch/${anilistId}/${next}` : null}
       />
