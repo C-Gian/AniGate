@@ -9,5 +9,7 @@ export async function register(): Promise<void> {
 
   const { runMigrations } = await import("./server/db/migrate");
   runMigrations();
-  // I job in background (health check 24h, controllo uscite 1h) arrivano nei task dedicati.
+
+  const { startBackgroundJobs } = await import("./server/jobs");
+  startBackgroundJobs();
 }
