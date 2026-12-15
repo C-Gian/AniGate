@@ -21,6 +21,13 @@ async function open(browser: Browser, baseURL: string): Promise<{ page: Page; ch
 
 test.describe.configure({ mode: "serial" });
 
+/** Menu "Aggiungi alla lista" della pagina scheda/player (task 006). */
+async function chooseList(page: Page, list: string) {
+  await page.getByTestId("add-to-list").first().click();
+  await page.getByRole("menuitemradio", { name: list }).click();
+  await expect(page.getByTestId("add-to-list").first()).toContainText(list);
+}
+
 test("due istanze: associazione, stesso account, stessi dati entro pochi secondi", async ({ browser }) => {
   const a = await open(browser, A);
   const b = await open(browser, B);
@@ -50,20 +57,16 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
   await expect(b.page.getByTestId("watchlist-row")).toHaveCount(0);
   await a.page.goto(`${A}/search?q=Frieren`);
   await a.page.getByTestId("media-card").first().click();
-  await a.page.getByRole("combobox", { name: "Watchlist" }).selectOption("watching");
-  await a.page.getByRole("button", { name: "Aggiungi alla watchlist" }).click();
-  await expect(a.page.getByText("Ora: In visione")).toBeVisible();
+  await chooseList(a.page, "Watching");
   await expect(b.page.getByTestId("watchlist-row")).toHaveCount(1, FEW_SECONDS);
   await expect(b.page.getByTestId("watchlist-row")).toContainText(/Frieren/i);
-  await expect(b.page.getByTestId("watchlist-row")).toContainText("In visione");
+  await expect(b.page.getByTestId("watchlist-row")).toContainText("Watching");
 
   // 5. Modifica su B → compare su A; l'ultima modifica vince su entrambi.
   await b.page.getByTestId("watchlist-row").getByRole("link").first().click();
-  await b.page.getByRole("combobox", { name: "Watchlist" }).selectOption("paused");
-  await b.page.getByRole("button", { name: "Aggiorna" }).click();
-  await expect(b.page.getByText("Ora: In pausa")).toBeVisible();
+  await chooseList(b.page, "Dropped");
   await a.page.goto(`${A}/watchlist`);
-  await expect(a.page.getByTestId("watchlist-row")).toContainText("In pausa", FEW_SECONDS);
+  await expect(a.page.getByTestId("watchlist-row")).toContainText("Dropped", FEW_SECONDS);
 
   // 6. "Continua a guardare": B guarda qualche secondo, A lo ritrova in home.
   await a.page.goto(`${A}/`);
@@ -76,8 +79,9 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
     return v.play();
   });
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(6);
-  await expect(b.page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
+  // Pausa subito (salva la posizione): lo stream mock dura 20 s e a fine episodio Auto next passerebbe al 2.
   await video.evaluate((v: HTMLVideoElement) => v.pause());
+  await expect(b.page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
   await expect(a.page.getByTestId("continue-item").first()).toContainText("Ep. 1", FEW_SECONDS);
   await a.page.getByTestId("continue-item").first().click();
   await expect(a.page.getByTestId("progress-status")).toContainText("Ripresa da");
@@ -101,6 +105,33 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
   await expect(b.page.getByTestId("peer-row")).toContainText("OK");
   await a.page.goto(`${A}/settings`);
   await expect(a.page.getByTestId("peer-row")).toContainText("e2e-B");
+
+  // 9. Profilo (task 006): nick e nuova password valgono anche sull'altro dispositivo.
+  await a.page.goto(`${A}/profile/edit`);
+  await a.page.getByLabel("Nome visualizzato", { exact: true }).fill("Utente Sync");
+  await a.page.getByRole("button", { name: "Salva nome" }).click();
+  await expect(a.page.getByRole("status").filter({ hasText: "Nome aggiornato." })).toBeVisible();
+  await a.page.getByLabel("Password attuale", { exact: true }).fill("password-e2e");
+  await a.page.getByLabel("Nuova password", { exact: true }).fill("password-nuova");
+  await a.page.getByLabel("Ripeti la nuova password", { exact: true }).fill("password-nuova");
+  await a.page.getByRole("button", { name: "Cambia password" }).click();
+  await expect(a.page.getByRole("status").filter({ hasText: "Password cambiata" })).toBeVisible();
+  await expect
+    .poll(async () => {
+      await b.page.goto(`${B}/profile`);
+      return b.page.getByTestId("profile-name").textContent();
+    }, FEW_SECONDS)
+    .toBe("Utente Sync");
+  await b.page.getByRole("button", { name: "Esci" }).first().click();
+  await b.page.getByLabel("Nome utente").fill(USER);
+  await b.page.getByLabel("Password", { exact: true }).fill("password-e2e");
+  await b.page.getByRole("button", { name: "Entra" }).click();
+  await expect(b.page.getByText("Nome utente o password errati.")).toBeVisible();
+  // Dopo un tentativo fallito il form si svuota (reset dei form action di React 19).
+  await b.page.getByLabel("Nome utente").fill(USER);
+  await b.page.getByLabel("Password", { exact: true }).fill("password-nuova");
+  await b.page.getByRole("button", { name: "Entra" }).click();
+  await expect(b.page.getByTestId("current-user")).toHaveText(USER);
 
   a.check();
   b.check();

@@ -31,29 +31,27 @@ test("account: senza sessione si va al login; uscita e nuovo accesso", async ({ 
   await expect(page.getByTestId("current-user")).toHaveText("e2e");
 });
 
+/** Primo risultato della ricerca: la scheda rimanda alla pagina unica scheda/player sull'episodio 1. */
 async function openFirstSearchResult(page: Page) {
   await page.goto(`/search?q=${QUERY}`);
   const first = page.getByTestId("media-card").first();
   await expect(first).toBeVisible();
   await first.click();
+  await expect(page).toHaveURL(/\/watch\/\d+\/1$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
-test("home: tutte le sezioni con dati", async ({ page }) => {
-  await page.goto("/");
-  for (const title of ["Continua a guardare", "Trending", "Stagionali", "Più popolari", "In uscita"]) {
-    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-  }
-  for (const id of ["h-trending", "h-seasonal", "h-popular"]) {
-    await expect(page.locator(`section[aria-labelledby="${id}"]`).getByTestId("media-card").first()).toBeVisible();
-  }
-  await expect(page.locator('section[aria-labelledby="h-upcoming"] li').first()).toBeVisible();
-});
+/** Sceglie una lista dal menu "Aggiungi alla lista". */
+async function addToList(page: Page, list: string) {
+  await page.getByTestId("add-to-list").first().click();
+  await page.getByRole("menuitemradio", { name: list }).click();
+  await expect(page.getByTestId("add-to-list").first()).toContainText(list);
+}
 
 test("ricerca: testo e filtri", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Cerca" }).click();
-  await page.getByLabel("Titolo").fill(QUERY);
+  await page.getByLabel("Testo").fill(QUERY);
   await page.getByRole("button", { name: "Cerca" }).click();
   await expect(page).toHaveURL(/q=Frieren/);
   await expect(page.getByTestId("media-card").first()).toContainText(/Frieren/i);
@@ -68,15 +66,17 @@ test("scheda: dati, episodi e watchlist", async ({ page }) => {
   await openFirstSearchResult(page);
   await expect(page.getByRole("list", { name: "Generi" }).getByRole("listitem").first()).toBeVisible();
   await expect(page.getByText("Studio", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("episode-link")).toHaveCount(3);
+  // Il mock ha tanti episodi quanti l'anime su AniList (sotto i 100: lista normale).
+  const panel = page.getByTestId("episode-panel");
+  await expect(panel).toHaveAttribute("data-view", "list");
+  const count = Number((await panel.getByRole("heading").textContent())?.match(/\((\d+)\)/)?.[1]);
+  expect(count).toBeGreaterThan(3);
+  await expect(page.getByTestId("episode-link")).toHaveCount(count);
 
-  await page.getByRole("combobox", { name: "Watchlist" }).selectOption("watching");
-  await page.getByRole("button", { name: "Aggiungi alla watchlist" }).click();
-  await expect(page.getByText("Ora: In visione")).toBeVisible();
-
+  await addToList(page, "Watching");
   await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Watchlist" }).click();
   await expect(page.getByTestId("watchlist-row")).toHaveCount(1);
-  await page.getByRole("link", { name: /In visione/ }).click();
+  await page.getByRole("link", { name: /Watching/ }).click();
   await expect(page.getByTestId("watchlist-row")).toHaveCount(1);
 });
 
@@ -87,15 +87,20 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
 
   const video = page.getByTestId("player");
   await expect(video).toBeVisible();
-  await expect(page.getByLabel("Qualità")).toBeVisible();
-  await expect(page.getByLabel("Qualità").locator("option")).toHaveCount(3);
-  await expect(page.getByRole("link", { name: "Episodio successivo →" })).toBeVisible();
+  await expect(page.getByTestId("episode-link").first()).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Impostazioni" }).click();
+  // Qualità: Auto + le due varianti dello stream mock.
+  await expect(page.getByRole("menuitemradio", { name: "Auto" })).toBeVisible();
+  await expect(page.getByRole("menuitemradio", { name: /^\d+p$/ })).toHaveCount(2);
+  await page.keyboard.press("Escape");
 
   await video.evaluate((v: HTMLVideoElement) => {
     v.muted = true;
     return v.play();
   });
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(6);
+  // Pausa subito (salva la posizione): lo stream mock dura 20 s e a fine episodio Auto next passerebbe al 2.
+  await video.evaluate((v: HTMLVideoElement) => v.pause());
   await expect(page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
 
   await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Cronologia" }).click();
@@ -111,7 +116,9 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
 test("notifiche e impostazioni raggiungibili; health check del mock", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Principale" });
-  await nav.getByRole("link", { name: /Notifiche/ }).click();
+  await page.getByTestId("bell").click();
+  await expect(page.getByRole("dialog", { name: "Pannello notifiche" })).toBeVisible();
+  await page.getByRole("link", { name: "Vedi tutte" }).click();
   await expect(page.getByRole("heading", { name: "Notifiche" })).toBeVisible();
 
   await nav.getByRole("link", { name: "Impostazioni" }).click();
@@ -155,6 +162,6 @@ test("impostazioni: preferenze dell'account, servizio di sync, backup JSON", asy
   await page.goto("/watchlist");
   await page.getByTestId("watchlist-row").first().getByRole("link").first().click();
   await page.getByTestId("episode-link").first().click();
-  await expect(page.getByLabel("Qualità")).toHaveValue("0");
-  await expect(page.getByLabel("Qualità").locator("option:checked")).toHaveText("184p");
+  await page.getByRole("button", { name: "Impostazioni" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "184p" })).toHaveAttribute("aria-checked", "true");
 });

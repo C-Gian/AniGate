@@ -27,8 +27,10 @@ export default defineConfig({
   testDir: "e2e",
   fullyParallel: false,
   workers: 1,
-  timeout: 90_000,
-  expect: { timeout: 15_000 },
+  // In registrazione AniList è reale e limitato a 30 richieste/min: le pagine con
+  // molte sezioni (home, task 006) impiegano minuti a caricarsi la prima volta.
+  timeout: record ? 900_000 : 90_000,
+  expect: { timeout: record ? 240_000 : 15_000 },
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
