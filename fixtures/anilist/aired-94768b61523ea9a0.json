@@ -1,0 +1,13 @@
+{
+  "operation": "aired",
+  "variables": {
+    "ids": [
+      154587
+    ]
+  },
+  "data": {
+    "Page": {
+      "airingSchedules": []
+    }
+  }
+}

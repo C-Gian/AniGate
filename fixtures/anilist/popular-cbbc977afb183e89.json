@@ -1,0 +1,308 @@
+{
+  "operation": "popular",
+  "variables": {
+    "sort": [
+      "POPULARITY_DESC"
+    ]
+  },
+  "data": {
+    "Page": {
+      "media": [
+        {
+          "id": 16498,
+          "isAdult": false,
+          "title": {
+            "romaji": "Shingeki no Kyojin",
+            "english": "Attack on Titan"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx16498-buvcRTBx4NSm.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 25,
+          "season": "SPRING",
+          "seasonYear": 2013,
+          "averageScore": 85,
+          "genres": [
+            "Action",
+            "Drama",
+            "Fantasy",
+            "Mystery"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 101922,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kimetsu no Yaiba",
+            "english": "Demon Slayer: Kimetsu no Yaiba"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101922-WBsBl0ClmgYL.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 26,
+          "season": "SPRING",
+          "seasonYear": 2019,
+          "averageScore": 82,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Drama",
+            "Fantasy",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 113415,
+          "isAdult": false,
+          "title": {
+            "romaji": "Jujutsu Kaisen",
+            "english": "JUJUTSU KAISEN"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx113415-LHBAeoZDIsnF.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 24,
+          "season": "FALL",
+          "seasonYear": 2020,
+          "averageScore": 84,
+          "genres": [
+            "Action",
+            "Drama",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 1535,
+          "isAdult": false,
+          "title": {
+            "romaji": "DEATH NOTE",
+            "english": "Death Note"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1535-kUgkcrfOrkUM.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 37,
+          "season": "FALL",
+          "seasonYear": 2006,
+          "averageScore": 84,
+          "genres": [
+            "Mystery",
+            "Psychological",
+            "Supernatural",
+            "Thriller"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21459,
+          "isAdult": false,
+          "title": {
+            "romaji": "Boku no Hero Academia",
+            "english": "My Hero Academia"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21459-nYh85uj2Fuwr.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 13,
+          "season": "SPRING",
+          "seasonYear": 2016,
+          "averageScore": 76,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 11061,
+          "isAdult": false,
+          "title": {
+            "romaji": "HUNTER×HUNTER (2011)",
+            "english": "Hunter x Hunter (2011)"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 148,
+          "season": "FALL",
+          "seasonYear": 2011,
+          "averageScore": 89,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21087,
+          "isAdult": false,
+          "title": {
+            "romaji": "One Punch Man",
+            "english": "One-Punch Man"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21087-B5DHjqZ3kW4b.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "FALL",
+          "seasonYear": 2015,
+          "averageScore": 82,
+          "genres": [
+            "Action",
+            "Comedy",
+            "Sci-Fi",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21,
+          "isAdult": false,
+          "title": {
+            "romaji": "ONE PIECE",
+            "english": "ONE PIECE"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": null,
+          "season": "FALL",
+          "seasonYear": 1999,
+          "averageScore": 87,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": {
+            "episode": 1181,
+            "airingAt": 1798985760
+          }
+        },
+        {
+          "id": 20605,
+          "isAdult": false,
+          "title": {
+            "romaji": "Tokyo Ghoul",
+            "english": "Tokyo Ghoul"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b20605-k665mVkSug8D.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "SUMMER",
+          "seasonYear": 2014,
+          "averageScore": 76,
+          "genres": [
+            "Action",
+            "Drama",
+            "Horror",
+            "Mystery",
+            "Psychological",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 20958,
+          "isAdult": false,
+          "title": {
+            "romaji": "Shingeki no Kyojin Season 2",
+            "english": "Attack on Titan Season 2"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20958-HuFJyr54Mmir.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "SPRING",
+          "seasonYear": 2017,
+          "averageScore": 85,
+          "genres": [
+            "Action",
+            "Drama",
+            "Fantasy",
+            "Mystery"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 5114,
+          "isAdult": false,
+          "title": {
+            "romaji": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+            "english": "Fullmetal Alchemist: Brotherhood"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx5114-nSWCgQlmOMtj.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 64,
+          "season": "SPRING",
+          "seasonYear": 2009,
+          "averageScore": 90,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Drama",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 20,
+          "isAdult": false,
+          "title": {
+            "romaji": "NARUTO",
+            "english": "Naruto"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20-dE6UHbFFg1A5.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 220,
+          "season": "FALL",
+          "seasonYear": 2002,
+          "averageScore": 80,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama",
+            "Fantasy",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        }
+      ]
+    }
+  }
+}

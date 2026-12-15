@@ -1,0 +1,517 @@
+{
+  "operation": "detail",
+  "variables": {
+    "id": 154587
+  },
+  "data": {
+    "Media": {
+      "id": 154587,
+      "isAdult": false,
+      "title": {
+        "romaji": "Sousou no Frieren",
+        "english": "Frieren: Beyond Journey’s End"
+      },
+      "coverImage": {
+        "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-qQTzQnEJJ3oB.jpg"
+      },
+      "format": "TV",
+      "status": "FINISHED",
+      "episodes": 28,
+      "season": "FALL",
+      "seasonYear": 2023,
+      "averageScore": 90,
+      "genres": [
+        "Adventure",
+        "Drama",
+        "Fantasy"
+      ],
+      "nextAiringEpisode": null,
+      "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587-ivXNJ23SM1xB.jpg",
+      "description": "The adventure is over but life goes on for an elf mage just beginning to learn what living is all about. Elf mage Frieren and her courageous fellow adventurers have defeated the Demon King and brought peace to the land. But Frieren will long outlive the rest of her former party. How will she come to understand what life means to the people around her? Decades after their victory, the funeral of one her friends confronts Frieren with her own near immortality. Frieren sets out to fulfill the last wishes of her comrades and finds herself beginning a new adventure…\n<br><br>\n(Source: Crunchyroll)",
+      "duration": 24,
+      "startDate": {
+        "year": 2023,
+        "month": 9,
+        "day": 29
+      },
+      "studios": {
+        "nodes": [
+          {
+            "name": "MADHOUSE"
+          }
+        ]
+      },
+      "relations": {
+        "edges": [
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "id": 118586,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sousou no Frieren",
+                "english": "Frieren: Beyond Journey’s End"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx118586-CXKgWikBFQgS.jpg"
+              },
+              "format": "MANGA",
+              "status": "RELEASING",
+              "episodes": null,
+              "season": null,
+              "seasonYear": null,
+              "averageScore": 87,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "MANGA"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 169811,
+              "isAdult": false,
+              "title": {
+                "romaji": "Yuusha",
+                "english": "The Brave"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx169811-tsuH0SJVJy40.jpg"
+              },
+              "format": "MUSIC",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "averageScore": 80,
+              "genres": [
+                "Adventure",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 170068,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sousou no Frieren: ●● no Mahou",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx170068-ijY3tCP8KoWP.jpg"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 12,
+              "season": "FALL",
+              "seasonYear": 2023,
+              "averageScore": 73,
+              "genres": [
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "OTHER",
+            "node": {
+              "id": 175691,
+              "isAdult": false,
+              "title": {
+                "romaji": "Haru",
+                "english": "Sunny"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx175691-lTfPc3P63Uyx.png"
+              },
+              "format": "MUSIC",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "averageScore": 71,
+              "genres": [
+                "Drama"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SEQUEL",
+            "node": {
+              "id": 182255,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sousou no Frieren 2nd Season",
+                "english": "Frieren: Beyond Journey’s End Season 2"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx182255-butzrqd4I0aC.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 10,
+              "season": "WINTER",
+              "seasonYear": 2026,
+              "averageScore": 87,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 189513,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sousou no Frieren: ●● no Mahou Part 2",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx189513-1R9Sryve0K53.png"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 6,
+              "season": "SPRING",
+              "seasonYear": 2025,
+              "averageScore": 71,
+              "genres": [
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          }
+        ]
+      },
+      "recommendations": {
+        "nodes": [
+          {
+            "mediaRecommendation": {
+              "id": 21827,
+              "isAdult": false,
+              "title": {
+                "romaji": "Violet Evergarden",
+                "english": "Violet Evergarden"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21827-ubzq619ZA2E9.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 13,
+              "season": "WINTER",
+              "seasonYear": 2018,
+              "averageScore": 85,
+              "genres": [
+                "Drama",
+                "Fantasy",
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 153518,
+              "isAdult": false,
+              "title": {
+                "romaji": "Dungeon Meshi",
+                "english": "Delicious in Dungeon"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx153518-IVXPDY5ph3kO.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 24,
+              "season": "WINTER",
+              "seasonYear": 2024,
+              "averageScore": 85,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 112609,
+              "isAdult": false,
+              "title": {
+                "romaji": "Majo no Tabitabi",
+                "english": "Wandering Witch: The Journey of Elaina"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx112609-hBCbnYlEHluz.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 12,
+              "season": "FALL",
+              "seasonYear": 2020,
+              "averageScore": 74,
+              "genres": [
+                "Adventure",
+                "Fantasy",
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 147105,
+              "isAdult": false,
+              "title": {
+                "romaji": "Tongari Boushi no Atelier",
+                "english": "Witch Hat Atelier"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx147105-rwOX8qyUy8gV.jpg"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 13,
+              "season": "SPRING",
+              "seasonYear": 2026,
+              "averageScore": 85,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 114535,
+              "isAdult": false,
+              "title": {
+                "romaji": "Fumetsu no Anata e",
+                "english": "To Your Eternity"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx114535-y3NnjexcqKG1.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 20,
+              "season": "SPRING",
+              "seasonYear": 2021,
+              "averageScore": 81,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy",
+                "Psychological",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 457,
+              "isAdult": false,
+              "title": {
+                "romaji": "Mushishi",
+                "english": "MUSHI-SHI"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx457-l6cTtNgI9Bi6.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 26,
+              "season": "FALL",
+              "seasonYear": 2005,
+              "averageScore": 85,
+              "genres": [
+                "Adventure",
+                "Fantasy",
+                "Mystery",
+                "Psychological",
+                "Slice of Life",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 161645,
+              "isAdult": false,
+              "title": {
+                "romaji": "Kusuriya no Hitorigoto",
+                "english": "The Apothecary Diaries"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx161645-QLbzHXiYRgV2.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 24,
+              "season": "FALL",
+              "seasonYear": 2023,
+              "averageScore": 87,
+              "genres": [
+                "Drama",
+                "Mystery"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 486,
+              "isAdult": false,
+              "title": {
+                "romaji": "Kino no Tabi: the Beautiful World",
+                "english": "Kino's Journey"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx486-xXUgNOEBuxGs.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 13,
+              "season": "SPRING",
+              "seasonYear": 2003,
+              "averageScore": 81,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy",
+                "Psychological",
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 99420,
+              "isAdult": false,
+              "title": {
+                "romaji": "Shoujo Shuumatsu Ryokou",
+                "english": "Girls' Last Tour"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99420-k5Tel6yRMwA8.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 12,
+              "season": "FALL",
+              "seasonYear": 2017,
+              "averageScore": 82,
+              "genres": [
+                "Adventure",
+                "Sci-Fi",
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 99457,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sayonara no Asa ni Yakusoku no Hana wo Kazarou",
+                "english": "Maquia: When the Promised Flower Blooms"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99457-OD0xtM8NlHNQ.png"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "WINTER",
+              "seasonYear": 2018,
+              "averageScore": 82,
+              "genres": [
+                "Drama",
+                "Fantasy",
+                "Psychological"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 145728,
+              "isAdult": false,
+              "title": {
+                "romaji": "Ookami to Koushinryou: MERCHANT MEETS THE WISE WOLF",
+                "english": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx145728-YUKXjN2E81Pq.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 25,
+              "season": "SPRING",
+              "seasonYear": 2024,
+              "averageScore": 79,
+              "genres": [
+                "Adventure",
+                "Fantasy",
+                "Romance",
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 179966,
+              "isAdult": false,
+              "title": {
+                "romaji": "Silent Witch: Chinmoku no Majo no Kakushigoto",
+                "english": "Secrets of the Silent Witch"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx179966-g0EU7rVe2Og7.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 13,
+              "season": "SUMMER",
+              "seasonYear": 2025,
+              "averageScore": 81,
+              "genres": [
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,714 @@
+{
+  "operation": "upcoming",
+  "variables": {},
+  "data": {
+    "Page": {
+      "airingSchedules": [
+        {
+          "episode": 24,
+          "airingAt": 1797352500,
+          "media": {
+            "id": 207809,
+            "isAdult": false,
+            "title": {
+              "romaji": "Sora wa Akai Kawa no Hotori",
+              "english": "Red River"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207809-cpS7CAyjN7iP.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 24,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "averageScore": 61,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Drama",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": null
+          }
+        },
+        {
+          "episode": 10,
+          "airingAt": 1797353100,
+          "media": {
+            "id": 179876,
+            "isAdult": false,
+            "title": {
+              "romaji": "DARK MACHINE: The Animation",
+              "english": "DARK MACHINE THE ANIMATION"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx179876-Wg62CAzp5WQ1.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 11,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 52,
+            "genres": [
+              "Mecha",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797957900
+            }
+          }
+        },
+        {
+          "episode": 50,
+          "airingAt": 1797375600,
+          "media": {
+            "id": 204656,
+            "isAdult": false,
+            "title": {
+              "romaji": "mofusand",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b204656-KXjxVB4bBhl8.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "WINTER",
+            "seasonYear": 2026,
+            "averageScore": 65,
+            "genres": [
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 50,
+              "airingAt": 1797375600
+            }
+          }
+        },
+        {
+          "episode": 24,
+          "airingAt": 1797386400,
+          "media": {
+            "id": 199409,
+            "isAdult": false,
+            "title": {
+              "romaji": "Yi Nian Yongheng 4",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx199409-tZnVTAQ9P6fY.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 46,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "averageScore": 71,
+            "genres": [
+              "Action",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 24,
+              "airingAt": 1797386400
+            }
+          }
+        },
+        {
+          "episode": 25,
+          "airingAt": 1797386400,
+          "media": {
+            "id": 214974,
+            "isAdult": false,
+            "title": {
+              "romaji": "Da Xia Shou Mu Ren",
+              "english": "The Guardian of Daxia"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214974-fM9q0ki7fCVl.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 59,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 25,
+              "airingAt": 1797386400
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797424200,
+          "media": {
+            "id": 152677,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tantei wa Mou, Shindeiru. Season 2",
+              "english": "The Detective Is Already Dead Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx152677-gtJbgjE94lCN.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 69,
+            "genres": [
+              "Comedy",
+              "Drama",
+              "Mystery",
+              "Romance",
+              "Supernatural"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797424200
+            }
+          }
+        },
+        {
+          "episode": 9,
+          "airingAt": 1797425640,
+          "media": {
+            "id": 217282,
+            "isAdult": false,
+            "title": {
+              "romaji": "GelPiyo 2",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx217282-fRAAhF2b5eIr.png"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Comedy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 9,
+              "airingAt": 1797425640
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797426000,
+          "media": {
+            "id": 211778,
+            "isAdult": false,
+            "title": {
+              "romaji": "Sekai Saikyou no Majo, Hajimemashita",
+              "english": "The World's Strongest Witch"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx211778-0MXK5HqVFBYH.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 71,
+            "genres": [
+              "Action",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797426000
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797426000,
+          "media": {
+            "id": 176314,
+            "isAdult": false,
+            "title": {
+              "romaji": "Sasaki to Pii-chan Season 2",
+              "english": "Sasaki and Peeps Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx176314-lpvca6vjmkeO.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 70,
+            "genres": [
+              "Comedy",
+              "Fantasy",
+              "Mahou Shoujo"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797426000
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797433200,
+          "media": {
+            "id": 199068,
+            "isAdult": false,
+            "title": {
+              "romaji": "Shin Tennis no Ouji-sama: U-17 WORLD CUP Kesshou Member Ketteisen",
+              "english": "The Prince of Tennis II U-17 WORLD CUP: Final Member Selection Match"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx199068-2afNaytl50Ko.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 58,
+            "genres": [
+              "Action",
+              "Comedy",
+              "Sports"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797433200
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797435000,
+          "media": {
+            "id": 159042,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tensei Shitara Ken Deshita 2nd Season",
+              "english": "Reincarnated as a Sword Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx159042-GGFwlDskc5vR.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 75,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797435000
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797435000,
+          "media": {
+            "id": 213068,
+            "isAdult": false,
+            "title": {
+              "romaji": "Juuou Mujin Dandivine",
+              "english": "Dandivine"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213068-aFSedkY5bQ4m.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 49,
+            "genres": [
+              "Action",
+              "Mecha"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797435000
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797435900,
+          "media": {
+            "id": 172192,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kikansha no Mahou wa Tokubetsu desu 2nd Season",
+              "english": "A Returner's Magic Should be Special Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx172192-W7P5xEUaxF3y.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 69,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797435900
+            }
+          }
+        },
+        {
+          "episode": 26,
+          "airingAt": 1797472800,
+          "media": {
+            "id": 214974,
+            "isAdult": false,
+            "title": {
+              "romaji": "Da Xia Shou Mu Ren",
+              "english": "The Guardian of Daxia"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214974-fM9q0ki7fCVl.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 59,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 25,
+              "airingAt": 1797386400
+            }
+          }
+        },
+        {
+          "episode": 1,
+          "airingAt": 1797476400,
+          "media": {
+            "id": 206283,
+            "isAdult": false,
+            "title": {
+              "romaji": "Diyi Xulie 2",
+              "english": "The First Order 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206283-pvaO7h1CYzpr.jpg"
+            },
+            "format": "ONA",
+            "status": "NOT_YET_RELEASED",
+            "episodes": 26,
+            "season": "WINTER",
+            "seasonYear": 2027,
+            "averageScore": null,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1,
+              "airingAt": 1797476400
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797499800,
+          "media": {
+            "id": 217624,
+            "isAdult": false,
+            "title": {
+              "romaji": "PetitCure: Precure Fairies Season 4",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx217624-Cwkze5dZ5txL.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Fantasy",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797499800
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797502740,
+          "media": {
+            "id": 218942,
+            "isAdult": false,
+            "title": {
+              "romaji": "Sylvanian Families: Freya no Colorful Everyday",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b218942-P2vuXzw9knaY.png"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Fantasy",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797502740
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797510600,
+          "media": {
+            "id": 206401,
+            "isAdult": false,
+            "title": {
+              "romaji": "FX Senshi Kurumi-chan",
+              "english": "FX Fighter Kurumi-chan"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206401-8cAebkI0i8BA.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 67,
+            "genres": [
+              "Drama",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797510600
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797517800,
+          "media": {
+            "id": 188034,
+            "isAdult": false,
+            "title": {
+              "romaji": "Girls und Panzer: Motto Love Love Sakusen desu!",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx188034-oRwVKBMezOOk.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 75,
+            "genres": [
+              "Comedy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797517800
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797519360,
+          "media": {
+            "id": 213805,
+            "isAdult": false,
+            "title": {
+              "romaji": "Koori no Jouheki 2nd Season",
+              "english": "The Ramparts of Ice Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213805-Nokui3uWlIlw.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 84,
+            "genres": [
+              "Comedy",
+              "Drama",
+              "Romance",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797519360
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797519600,
+          "media": {
+            "id": 199594,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tetsuryou! meet with Tetsudou Musume",
+              "english": "TETSURYO! Meet With Tetsudou Musume"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx199594-moYKzlfIH03U.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 60,
+            "genres": [
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797519600
+            }
+          }
+        },
+        {
+          "episode": 22,
+          "airingAt": 1797519600,
+          "media": {
+            "id": 214593,
+            "isAdult": false,
+            "title": {
+              "romaji": "Yuusanchi! from Yuuhachi",
+              "english": "YU-SANCHi! from YU-HACHi"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214593-WZ0HaPSRae2E.png"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Comedy",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 22,
+              "airingAt": 1797519600
+            }
+          }
+        },
+        {
+          "episode": 1,
+          "airingAt": 1797519600,
+          "media": {
+            "id": 217009,
+            "isAdult": true,
+            "title": {
+              "romaji": "Gals Fiction THE ANIMATION",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx217009-jcuGzZxbNDQo.png"
+            },
+            "format": "OVA",
+            "status": "NOT_YET_RELEASED",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": null,
+            "genres": [
+              "Hentai"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1,
+              "airingAt": 1797519600
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797519600,
+          "media": {
+            "id": 212144,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kizu darake Seijo yori Houfuku wo Komete Season2",
+              "english": "With Vengeance, Sincerely, Your Broken Saintess Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b212144-9qJMcEdy4Xbo.jpg"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "averageScore": 62,
+            "genres": [
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797519600
+            }
+          }
+        }
+      ]
+    }
+  }
+}
