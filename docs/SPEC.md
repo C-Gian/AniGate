@@ -554,7 +554,7 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
 - **Unica eccezione a "solo localhost", approvata dal prof (task 003).**
   Il servizio di sync è un server HTTP separato dall'app, nello stesso
   processo (avviato da `instrumentation.ts`), sulla porta `SYNC_PORT`
-  (default 3210), in ascolto su tutte le interfacce.
+  (default 3210), in ascolto su tutte le interfacce IPv4 (`0.0.0.0`).
 - Espone **solo** `GET /sync/v1/hello` (id e nome del dispositivo),
   `POST /sync/v1/pair` (associazione) e `POST /sync/v1/exchange` (dati).
   Ogni altro percorso: 404. Nessuna pagina, nessuna API dell'app.
