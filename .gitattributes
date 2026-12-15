@@ -1,0 +1,2 @@
+fixtures/hls/**/*.ts binary
+fixtures/hls/**/*.m3u8 text eol=lf
