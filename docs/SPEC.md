@@ -5,10 +5,12 @@ conflitto con questo file, il task si ferma e si corregge la SPEC.
 
 ## 1. Obiettivo
 
-Applicazione web che gira solo su localhost, non deployata, non pubblica, a
-uso singolo. Permette di cercare titoli, tenerne traccia (watchlist,
-progresso al secondo, "continua a guardare"), ricevere notifiche di nuovi
-episodi e riprodurre gli episodi in un player HLS interno.
+Applicazione web che gira solo su localhost, non deployata, non pubblica.
+Permette di cercare titoli, tenerne traccia (watchlist, progresso al
+secondo, "continua a guardare"), ricevere notifiche di nuovi episodi e
+riprodurre gli episodi in un player HLS interno. I dati personali sono
+legati ad account locali e privati e si sincronizzano tra i PC della stessa
+rete di casa (§18).
 
 I metadati arrivano da AniList (GraphQL pubblico). I flussi video arrivano
 da provider esterni, contattati **solo lato server**. Il browser parla
@@ -17,9 +19,14 @@ esclusivamente con localhost.
 ## 2. Vincoli non negoziabili
 
 - Solo `localhost`. Nessun deploy, nessun dominio, nessuna CDN. Il server
-  ascolta solo su localhost (`next dev -H localhost`, `next start -H localhost`).
-- Nessuna funzionalità community: niente account, niente commenti, niente
-  condivisione.
+  dell'app ascolta solo su localhost (`next dev -H localhost`,
+  `next start -H localhost`).
+- **Eccezione LAN (approvata dal prof, task 003):** solo il servizio di sync
+  (§18) ascolta sulla rete locale, su una porta dedicata, espone solo le API
+  di sync, accetta e contatta solo indirizzi privati. L'app web e il browser
+  restano su localhost.
+- Account locali e privati (§18), senza funzioni community: niente
+  commenti, niente condivisione, niente profili pubblici, niente voti.
 - I provider si leggono **solo** da `src/config/providers.ts`. Nessun
   dominio hardcoded altrove, mai nel client.
 - Nessuna richiesta di rete dal browser verso host esterni.
@@ -46,6 +53,11 @@ esclusivamente con localhost.
 6. **Proxy** → `/api/proxy` firmato → HLS → player.
 7. **Progresso** → posizione in secondi (`position_seconds`) salvata ogni
    5s in `progress`, ripresa automatica.
+
+Tutte le pagine richiedono un account (§18), tranne `/login`, `/register`
+e `/pair`. Watchlist, progresso, cronologia, notifiche e preferenze sono
+dell'account; catalogo, episodi, cache e stato dei provider sono
+dell'installazione.
 
 ## 4. Provider e adapter
 
@@ -86,33 +98,60 @@ export const PROVIDERS: ProviderConfig[] = [
   last_winning_provider
 - `episodes`: id, media_id, number, provider, ep_id,
   UNIQUE(media_id, number, provider)
-- `progress`: media_id, episode_number, position_seconds, updated_at
-- `watchlist`: media_id, state, created_at. `state` ∈ `watching` (in
-  visione), `planning` (da vedere), `completed` (completato), `paused` (in
-  pausa), `dropped` (abbandonato); l'elenco vive nel codice
-  (`src/server/watchlist.ts`), la colonna resta testo.
 - `kv_cache`: key, value, expires_at
 - `provider_state`: provider, enabled, consecutive_failures, latency_ms,
   last_checked_at
-- `notifications`: id, media_id, episode_number, airing_at, seen. Al più una
-  notifica per `(media_id, episode_number)`: il controllo è nel codice.
+
+Dati utente (sincronizzati, §18). Ogni riga ha anche le colonne di sync
+`updated_at`, `device_id`, `deleted_at` (tombstone) e `rev` (contatore
+locale, non viaggia in rete):
+
+- `users`: id (UUIDv5 del nome utente), username UNIQUE (minuscolo),
+  password_hash (scrypt), created_at
+- `progress`: id, user_id, media_id, episode_number, position_seconds.
+  UNIQUE(user_id, media_id, episode_number)
+- `watchlist`: id, user_id, media_id, state, created_at.
+  UNIQUE(user_id, media_id). `state` ∈ `watching` (in visione), `planning`
+  (da vedere), `completed` (completato), `paused` (in pausa), `dropped`
+  (abbandonato); l'elenco vive nel codice (`src/server/watchlist.ts`), la
+  colonna resta testo.
+- `notifications`: id, user_id, media_id, episode_number, airing_at, seen.
+  UNIQUE(user_id, media_id, episode_number): al più una notifica per
+  account, anime ed episodio.
+- `user_settings`: id, user_id, key, value (JSON). UNIQUE(user_id, key).
+
+Stato locale, mai sincronizzato:
+
+- `sessions`: id (SHA-256 del token), user_id, created_at, expires_at
+- `local_device`: id (UUIDv4 di questa installazione), created_at
+- `sync_meta`: key, value (`rev`, `remote_version`)
+- `sync_peers`: device_id, name, host, port, shared_key, paired_at,
+  last_sync_at, last_attempt_at, last_error, pull_cursor, push_cursor
+- `legacy_watchlist`, `legacy_progress`, `legacy_notifications`: dati di
+  prima degli account, spostati qui dalla migrazione 0001 e assegnati al
+  primo account registrato (poi svuotate).
 
 Tutte le date in ISO 8601 UTC. Nessun blob nel DB.
 
 Chiavi e vincoli:
 
-- Chiavi primarie: `media.id`, `episodes.id`, `notifications.id`
-  (autoincrement); `progress (media_id, episode_number)`;
-  `watchlist.media_id`; `kv_cache.key`; `provider_state.provider`.
-- Ogni `media_id` è foreign key su `media.id` con `ON DELETE CASCADE`.
+- Chiavi primarie: `media.id`, `episodes.id` (autoincrement); `id` UUID
+  (testo) per `users`, `progress`, `watchlist`, `notifications`,
+  `user_settings`; `kv_cache.key`; `provider_state.provider`;
+  `sessions.id`; `local_device.id`; `sync_meta.key`;
+  `sync_peers.device_id`.
+- Ogni `media_id` è foreign key su `media.id` con `ON DELETE CASCADE`;
+  ogni `user_id` su `users.id` con `ON DELETE CASCADE`.
 - `media.availability` vale `ok` di default; `provider_state.enabled` vale
   `true` e `consecutive_failures` vale `0` di default; `notifications.seen`
-  vale `false` di default.
+  vale `false` di default; `rev` e i cursori valgono `0`.
 - File del DB: `data/anistream.db`, oppure il percorso in `DATABASE_PATH`
   (relativo alla cartella del progetto). I test usano un DB proprio: Vitest
-  un file temporaneo per worker, Playwright `data/e2e.db` ricreato a ogni run. Migrazioni SQL in `drizzle/`, generate
-  con `pnpm db:generate`, applicate all'avvio da `instrumentation.ts` e
-  con `pnpm db:migrate`.
+  un file temporaneo per worker (e due DB per il test a due istanze),
+  Playwright `data/e2e.db` e `data/e2e-b.db` ricreati a ogni run.
+  Migrazioni SQL in `drizzle/`, generate con `pnpm db:generate`, applicate
+  all'avvio da `instrumentation.ts`, da `scripts/migrate.mjs` (avvio a un
+  comando, §17) e con `pnpm db:migrate`.
 
 ## 6. Interfaccia Adapter
 
@@ -221,7 +260,9 @@ interface Adapter {
 - Nessuna chiamata di rete dal browser se non verso localhost.
 - `ANILIST_TOKEN` (se usato) e `PROXY_SIGNING_SECRET` solo lato server.
 - User-Agent fisso e realistico da `.env` (`OUTBOUND_UA`).
-- Nessun cookie persistito: ogni richiesta server-side parte pulita.
+- Nessun cookie persistito: ogni richiesta server-side in uscita parte
+  pulita. Il browser riceve un solo cookie, di sessione (§18): httpOnly,
+  `SameSite=Lax`, senza scadenza, solo per localhost.
 - Telemetria di Next.js sempre disattivata: `NEXT_TELEMETRY_DISABLED=1` in
   testa agli script `dev`, `build`, `start`, `typecheck` di
   `package.json` e in `.env.example`.
@@ -285,8 +326,17 @@ Pagine, tutte raggiungibili dalla navigazione principale:
   ripresa, episodio successivo (link e passaggio automatico a fine
   episodio), salvataggio progresso, prefetch del successivo all'80%.
 - `/watchlist` (schede per stato), `/history` (cronologia),
-  `/notifications` (segna lette), `/settings` (stato provider da
-  `provider_state`, health check manuale, svuota cache).
+  `/notifications` (segna lette), `/settings` (account ed esci,
+  preferenze, sincronizzazione: questo dispositivo, dispositivi associati
+  con ultimo sync, "Sincronizza ora", codice di associazione, associazione
+  per dispositivo trovato o IP; backup: esporta/importa JSON; stato provider
+  da `provider_state`, health check manuale, svuota cache).
+- `/login`, `/register`, `/pair` (associa questo PC senza account, per
+  poi entrare con un account creato su un altro PC): uniche pagine senza
+  login. Senza sessione ogni altra pagina rimanda a `/login`.
+- Quando la sync porta modifiche da un altro dispositivo la pagina aperta
+  si aggiorna da sola (`/api/sync/version` ogni 3 s, solo localhost; non
+  nel player, per non interrompere la riproduzione).
 
 Tema scuro, denso, stile catalogo; componenti shadcn/ui di base. Nessuna
 animazione oltre il necessario. Stati di caricamento, vuoti, di errore e
@@ -310,9 +360,12 @@ applica anche le migrazioni del DB (§5).
   episodi: stato "sconosciuto", nessuna disattivazione, contatore invariato.
   Nessuna modifica al modello dati.
 - Controllo uscite ogni ora: airingSchedule AniList delle ultime 25 h per
-  gli anime in watchlist (esclusi "completato" e "abbandonato") →
-  `notifications` (una per episodio) → ntfy. Pulisce anche le entry
-  scadute di `kv_cache`.
+  gli anime in watchlist di ogni account (esclusi "completato" e
+  "abbandonato") → `notifications` (una per account ed episodio) → ntfy
+  (una per episodio). Pulisce anche le entry scadute di `kv_cache` e le
+  sessioni scadute.
+- Servizio e motore di sync (§18), avviati da `instrumentation.ts` (non
+  durante `next build`), con guardia su `globalThis`.
 - ntfy: opzionale, attivo solo se `NTFY_URL` è impostato. Fire-and-forget:
   timeout 5 s, nessun retry, errore solo loggato; il job non aspetta mai
   ntfy.
@@ -333,7 +386,19 @@ applica anche le migrazioni del DB (§5).
     coda (intervallo, adattamento, reset, 429), fixture, Zod;
   - cache `kv_cache`, episodi (`ensureEpisodes`, unavailable 24h, riprova),
     `resolve` (priorità, fallback, cache, refresh), prefetch singolo,
-    health check, watchlist, progresso, notifiche.
+    health check, watchlist, progresso, notifiche;
+  - account: scrypt, registrazione e login, sessioni (hash, scadenza,
+    logout), dati per account, dati legacy al primo account, preferenze;
+  - sync: indirizzi privati, UUIDv5, regola dei conflitti, Zod delle righe,
+    HMAC, AES-GCM, X25519 + HKDF, codice di associazione;
+  - **due istanze** (task 003): due DB e due server di sync veri su due
+    porte; associazione (codice giusto, sbagliato, scaduto, max tentativi),
+    richieste non firmate, alterate o ripetute, solo API di sync; una
+    modifica su A compare su B (account, watchlist, progresso, cronologia,
+    continua a guardare, notifiche lette, preferenze) e viceversa;
+    tombstone; paginazione; conflitti (watchlist: ultima modifica;
+    progresso: timestamp più recente; notifiche senza doppioni e "letta"
+    che resta letta); offline e ripresa; DB dell'altro ricreato; backup.
   - I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
     `data/anistream.db`.
 - Bundle client: `pnpm build && pnpm check:bundle` fallisce se il codice
@@ -344,8 +409,14 @@ applica anche le migrazioni del DB (§5).
   e `ANILIST_FIXTURES=1`: i test non toccano mai la rete. Coprono home,
   ricerca con filtri, scheda + watchlist, player (riproduzione, qualità,
   progresso salvato e ripreso, cronologia, continua a guardare), notifiche e
-  impostazioni. Ogni test fallisce se il browser chiama un host diverso da
-  localhost o se la console mostra una violazione CSP.
+  impostazioni, account (login obbligatorio, cookie httpOnly di sessione,
+  uscita, preferenze, backup) e la **sync con due istanze** dell'app
+  (A su 3100 con `data/e2e.db` e sync 3290, B su 3101 con `data/e2e-b.db` e
+  sync 3291, mDNS spento): associazione per IP da `/pair`, login su B con
+  l'account creato su A, watchlist, "continua a guardare" e preferenze
+  uguali entro pochi secondi in entrambi i versi. Ogni test fallisce se il
+  browser chiama un host diverso da localhost o se la console mostra una
+  violazione CSP.
 - Browser degli smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
   es. `chrome`), perché il Chromium di Playwright non ha i codec H.264/AAC.
 
@@ -356,8 +427,9 @@ sempre `ANILIST_FIXTURES=1`.
 
 ## 14. Fuori scope
 
-Deploy, dominio, PWA, account, community, download offline, transcodifica,
-ad-blocking interno, supporto mobile nativo.
+Deploy, dominio, PWA, community (commenti, condivisione, profili pubblici),
+account online o su server esterni, sync via internet, download offline,
+transcodifica, ad-blocking interno, supporto mobile nativo.
 
 ## 15. Struttura e strumenti
 
@@ -365,18 +437,23 @@ ad-blocking interno, supporto mobile nativo.
   `src/server/http.ts` (citato come `server/http.ts` nelle sezioni sopra),
   `src/instrumentation.ts`, `src/proxy.ts`, `src/server/db/`,
   `src/server/proxy/`, `src/server/adapters/`, `src/server/anilist/`,
-  `src/config/anilist.ts`. Pagine in `src/app/`, componenti in
+  `src/server/account/` (account, sessioni, backup), `src/server/sync/`
+  (servizio di sync), `src/config/anilist.ts`. Avvio: `start.cmd`,
+  `start.ps1`, `start.sh`, `scripts/bootstrap.mjs` (§17). Pagine in `src/app/`, componenti in
   `src/components/` (shadcn in `src/components/ui/`). Test unit in
   `tests/`, smoke in `e2e/`, fixture in `fixtures/` (`hls/` e
   `anilist/`, escluse da TypeScript ed ESLint), migrazioni in `drizzle/`,
   DB in `data/`.
 - Stack: Next.js 16 (App Router, Turbopack), TypeScript strict, Tailwind 4,
   ESLint, better-sqlite3 + Drizzle, Zod, undici, Vitest, hls.js (player),
-  shadcn/ui (radix) per i componenti di base, Playwright (smoke).
+  shadcn/ui (radix) per i componenti di base, Playwright (smoke),
+  bonjour-service (mDNS/DNS-SD, task 003). Crittografia e hash solo con
+  `node:crypto` (scrypt, X25519, HKDF, HMAC, AES-GCM).
 - Nessun font da Google: `next/font/google` scaricherebbe dalla rete in
   build. Si usa lo stack di font di sistema.
-- pnpm è fissato dal campo `packageManager` di `package.json`
-  (`corepack enable pnpm`). `pnpm-workspace.yaml` ha `shellEmulator: true`,
+- Node 24: `.nvmrc` = `24`, `engines.node` = `>=24 <25`.
+- pnpm è fissato dal campo `packageManager` di `package.json`; gli script di
+  avvio lo rendono disponibile da soli (§17). `pnpm-workspace.yaml` ha `shellEmulator: true`,
   così gli script `VAR=x comando` funzionano anche su Windows.
 - `pnpm typecheck` = `next typegen && tsc --noEmit`: i tipi delle route
   vengono generati prima, così funziona anche su un clone pulito.
@@ -388,8 +465,10 @@ ad-blocking interno, supporto mobile nativo.
   (almeno 32 caratteri), `OUTBOUND_UA`, `DOH_URL` (riservata, non letta),
   `OUTBOUND_PROXY`, `ANISTREAM_MOCK`, `ANILIST_TOKEN` (opzionale, solo
   server), `ANILIST_FIXTURES`, `NTFY_URL` (opzionale), `DATABASE_PATH`
-  (opzionale), `NEXT_TELEMETRY_DISABLED=1`. `ANILIST_RECORD` la imposta solo
-  `pnpm fixtures:record`. Validate con Zod al primo uso, lato server.
+  (opzionale), `NEXT_TELEMETRY_DISABLED=1`, `SYNC_PORT` (default 3210),
+  `SYNC_MDNS` (default 1), `SYNC_DEVICE_NAME` (default nome del computer).
+  `ANILIST_RECORD` la imposta solo `pnpm fixtures:record`. Validate con Zod
+  al primo uso, lato server.
 
 ## 16. Questioni aperte
 
@@ -402,8 +481,156 @@ spostato nella sezione giusta.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
 
+Risolte nel task 003 (2026-12-15):
+
+- Account locali e privati: approvati dal prof (§2, §14, §18).
+- Eccezione LAN per il solo servizio di sync: approvata dal prof (§2, §18).
+- `pnpm setup` è un comando di pnpm: il comando del progetto è
+  `pnpm bootstrap` (§17).
+- Dati di prima degli account: al primo account registrato (§5).
+
 Risolte nel task 002 (2026-12-15):
 
 - Redirect visibile al client: eliminato. I redirect li segue solo il
   server dentro `/api/proxy` (§7).
 - Telemetria di Next.js: sempre disattivata (§9).
+
+## 17. Portabilità
+
+Chi clona la repo su Windows, macOS o Linux avvia l'app con un comando,
+senza preparare nulla a mano. Niente è legato al PC di sviluppo.
+
+- Avvio: `start.cmd` (Windows, doppio clic), `start.ps1` (PowerShell),
+  `./start.sh` (macOS, Linux), `pnpm bootstrap` (chi ha già pnpm; `pnpm
+  setup` non si può usare perché è un comando di pnpm). Gli script
+  controllano solo che Node ci sia e sia della versione giusta, poi
+  delegano tutto a `scripts/bootstrap.mjs` (solo moduli di Node):
+  1. versione di Node da `.nvmrc` ed `engines`; se è sbagliata, spiega
+     come installare quella giusta (nodejs.org, nvm, nvm-windows, fnm);
+  2. pnpm della versione di `packageManager`, senza permessi di
+     amministratore: quello nel PATH se è la versione giusta, altrimenti
+     `corepack pnpm@<versione>`, altrimenti `npx pnpm@<versione>`;
+     se nessuno funziona, messaggio chiaro;
+  3. `pnpm install --frozen-lockfile` se `node_modules` manca o se lockfile,
+     `package.json` o versione di Node sono cambiati (impronta in
+     `node_modules/.anistream-install`);
+  4. better-sqlite3: il pacchetto contiene già i binari per Windows, macOS
+     e Linux (x64, arm64; nessuna compilazione). Lo script lo carica; se non
+     si carica mostra piattaforma, versione di Node e cosa fare;
+  5. `.env` creato da `.env.example` se manca, con
+     `PROXY_SIGNING_SECRET` casuale (32 byte) e un `OUTBOUND_UA` di browser;
+     un `.env` esistente non viene mai toccato;
+  6. DB creato e migrazioni applicate (`scripts/migrate.mjs`);
+  7. build di produzione se manca o è vecchia: impronta SHA-256 di `src/`,
+     `public/`, `next.config.ts`, `package.json`, lockfile e `tsconfig.json`
+     in `.next/anistream-build`;
+  8. avvio con `pnpm start` su http://localhost:3000 (solo localhost; porta
+     occupata = messaggio chiaro) e apertura del browser
+     (`ANISTREAM_NO_BROWSER=1` la salta). `--no-start` prepara senza avviare.
+- Percorsi solo relativi alla cartella del progetto. DB e cache (in
+  `kv_cache`) stanno in `./data/`, ignorata da git e creata da sola.
+- DB portabile: SQLite è un file unico e indipendente dal sistema. Per
+  spostare i dati su un altro PC: sync (§18) oppure Impostazioni → Esporta
+  / Importa JSON.
+
+## 18. Account e sync
+
+### 18.1 Account
+
+- Account locali e privati: registrazione e login (nome utente 3–32
+  caratteri `[a-zA-Z0-9._-]`, salvato minuscolo; password almeno 8
+  caratteri). Hash scrypt (`node:crypto`, N=2^15, r=8, p=1, sale casuale;
+  parametri salvati con l'hash).
+- Sessione: token casuale di 32 byte in un cookie di sessione httpOnly
+  (`anistream_session`, `SameSite=Lax`, senza Max-Age/Expires: sparisce
+  alla chiusura del browser); nel DB solo lo SHA-256 del token; validità
+  massima lato server 30 giorni. Le sessioni non si sincronizzano.
+- Tutti i dati utente sono dell'account; ogni server action e pagina
+  verifica la sessione e agisce solo sui dati di quell'account.
+- I dati di prima degli account vanno al primo account registrato.
+
+### 18.2 Eccezione LAN: il servizio di sync
+
+- **Unica eccezione a "solo localhost", approvata dal prof (task 003).**
+  Il servizio di sync è un server HTTP separato dall'app, nello stesso
+  processo (avviato da `instrumentation.ts`), sulla porta `SYNC_PORT`
+  (default 3210), in ascolto su tutte le interfacce.
+- Espone **solo** `GET /sync/v1/hello` (id e nome del dispositivo),
+  `POST /sync/v1/pair` (associazione) e `POST /sync/v1/exchange` (dati).
+  Ogni altro percorso: 404. Nessuna pagina, nessuna API dell'app.
+- Solo rete privata, mai internet: le connessioni da indirizzi non privati
+  vengono chiuse subito; il client contatta solo IP privati. Ammessi:
+  10/8, 172.16/12, 192.168/16, 169.254/16, 127/8, ::1, fc00::/7, fe80::/10
+  (e IPv4 mappati in IPv6). Mai `OUTBOUND_PROXY`.
+- Timeout espliciti: client 8 s (connessione, header, body), server 10 s
+  sugli header e 15 s sulla richiesta. Corpo massimo 16 MB.
+- L'app web resta su localhost e il browser chiama solo localhost.
+- Windows chiede di consentire Node nel firewall la prima volta che il
+  servizio di sync apre la porta: va consentito sulle reti private (vedi
+  README). Senza, l'app funziona ma il PC non è raggiungibile dagli altri.
+
+### 18.3 Scoperta e associazione
+
+- Scoperta con mDNS/DNS-SD (bonjour-service), servizio
+  `_anistream-sync._tcp` con TXT `id` e `name`. `SYNC_MDNS=0` la spegne.
+  Se mDNS non funziona: in Impostazioni (o in `/pair`) si scrive l'IP
+  (`192.168.1.20` o `192.168.1.20:3210`).
+- Associazione, la prima volta: il dispositivo A mostra in Impostazioni un
+  codice di 8 caratteri (`ABCD-EF23`, alfabeto senza caratteri ambigui,
+  circa 40 bit), valido 5 minuti e per al massimo 5 tentativi. Su B si
+  sceglie A (trovato o per IP) e si inserisce il codice. Si scambiano
+  chiavi pubbliche X25519, ciascuna autenticata con un HMAC del codice; la
+  chiave condivisa è HKDF-SHA256(X25519, salt = codice) da 64 byte: 32 per
+  l'HMAC, 32 per AES-256-GCM. Mostrare il codice richiede il login;
+  inserirlo no (`/pair`), perché su un PC nuovo l'account arriva proprio
+  dall'altro dispositivo.
+- Dopo: ogni richiesta e ogni risposta di `/exchange` sono firmate
+  (HMAC-SHA256 su metodo, percorso, device_id, timestamp, nonce e SHA-256
+  del corpo; la risposta è legata al nonce della richiesta), con tolleranza
+  di 5 minuti sull'ora e nonce usabile una volta sola. Il corpo è cifrato
+  con AES-256-GCM.
+- L'associazione è tra dispositivi: tutti gli account si sincronizzano tra
+  i dispositivi associati. In Impostazioni si vede l'elenco dei dispositivi
+  associati con ultimo sync ed eventuale errore, e si può rimuoverli.
+
+### 18.4 Dati e conflitti
+
+- Si sincronizzano: `users` (compreso l'hash della password: un account
+  creato su un PC permette di entrare sugli altri), `watchlist`,
+  `progress` (cronologia e "continua a guardare"), `notifications` (lette
+  / non lette), `user_settings`. Non si sincronizzano: `media` (arriva con
+  le righe come snapshot e si ricrea se manca), `episodes`, `kv_cache`,
+  `provider_state`, `sessions`: si ricostruiscono da soli.
+- ID UUID. Le righe con chiave naturale usano UUIDv5 della chiave
+  (`users`: nome utente; `watchlist`: utente + anilist_id; `progress` e
+  `notifications`: utente + anilist_id + episodio; `user_settings`:
+  utente + chiave): due dispositivi che creano la stessa riga producono lo
+  stesso id. In rete gli anime viaggiano come anilist_id + snapshot. Una
+  riga con id non coerente con la sua chiave viene scartata.
+- Ogni riga ha `updated_at` e `device_id` dell'ultima modifica; le
+  cancellazioni sono tombstone (`deleted_at`) e si propagano come le altre
+  modifiche.
+- Conflitti: vince l'ultima modifica (`updated_at` più recente; a parità
+  il `device_id` maggiore, così tutti scelgono la stessa riga). Per il
+  progresso `updated_at` è l'ora del salvataggio della posizione: vince il
+  timestamp più recente. Le notifiche create dal job hanno `updated_at` =
+  ora di uscita dell'episodio: due dispositivi producono righe identiche e
+  un "letta" non torna "non letta". La regola dipende dagli orologi dei PC
+  (normalmente sincronizzati dal sistema).
+- Scambio: ogni scrittura locale assegna una `rev` locale crescente. Per
+  ogni dispositivo associato si tengono due cursori (sue righe già
+  ricevute, nostre righe già confermate). `/exchange` manda le modifiche
+  dopo il cursore e riceve le sue, a pagine da 500, finché entrambi sono
+  in pari; con ogni pagina viaggiano gli account a cui appartengono le
+  righe. Se l'altro ha un DB ricreato, i cursori ripartono da zero. Ogni
+  messaggio passa da Zod: forma non valida = errore gestito.
+- Quando: all'avvio (dopo 2 s), al login e alla registrazione (attesa
+  massima 4 s), ogni 30 s, subito dopo ogni modifica (300 ms di attesa per
+  raggruppare), quando mDNS rivede un dispositivo associato, con
+  "Sincronizza ora" e dopo un'associazione. Offline le modifiche restano
+  nel DB locale e partono al primo scambio riuscito; l'errore è mostrato in
+  Impostazioni.
+- Backup: Impostazioni → Esporta JSON (watchlist, progresso, notifiche,
+  preferenze dell'account, cancellazioni comprese; niente password,
+  sessioni, chiavi o cache) e Importa (fino a 10 MB, validato con Zod,
+  unito con la stessa regola dei conflitti, anche in un altro account).
