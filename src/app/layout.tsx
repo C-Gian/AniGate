@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
   description: "Catalogo e player locale.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Rendering sempre dinamico: il nonce CSP cambia a ogni richiesta (SPEC §9).
+  await connection();
   return (
     <html lang="it" className="h-full antialiased">
       <body className="flex min-h-full flex-col">

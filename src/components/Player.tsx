@@ -21,7 +21,7 @@ export function Player({ src, subs }: Props) {
     };
 
     if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: false });
+      const hls = new Hls();
       hls.on(Hls.Events.MANIFEST_PARSED, tryPlay);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) setError(`Riproduzione non riuscita (${data.details}).`);

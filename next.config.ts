@@ -10,8 +10,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "s4.anilist.co" }],
   },
   async headers() {
-    const headers = securityHeaders(process.env.NODE_ENV);
-    return headers.length > 0 ? [{ source: "/:path*", headers }] : [];
+    return [{ source: "/:path*", headers: securityHeaders() }];
   },
   turbopack: {
     rules: {
