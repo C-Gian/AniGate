@@ -1,0 +1,145 @@
+import type { Response as UpstreamResponse } from "undici";
+import { EnvError, getEnv } from "../env";
+import { buildHeaders, fetchWithRetry, UpstreamError, type RetryOptions } from "../http";
+import { isPlaylist, rewritePlaylist } from "./playlist";
+import { proxyPath, verifyUrl } from "./sign";
+import { isSrt, isVtt, srtToVtt } from "./subtitles";
+
+export const MAX_REDIRECTS = 5;
+
+const PASSTHROUGH_RESPONSE_HEADERS = [
+  "content-type",
+  "content-length",
+  "content-range",
+  "accept-ranges",
+] as const;
+
+function textResponse(status: number, message: string): Response {
+  return new Response(message, {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+type FollowResult = { response: UpstreamResponse; finalUrl: URL };
+
+/**
+ * Segue i redirect lato server, al massimo MAX_REDIRECTS hop.
+ * Il browser non vede mai la destinazione finale.
+ */
+async function fetchFollowingRedirects(
+  start: URL,
+  range: string | null,
+  options: RetryOptions,
+): Promise<FollowResult> {
+  let current = start;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const headers: Record<string, string> = { ...buildHeaders(current) };
+    if (range) headers.Range = range;
+
+    const response = await fetchWithRetry(
+      current.href,
+      { method: "GET", headers, redirect: "manual" },
+      { ...options, timeoutScope: "headers" },
+    );
+
+    const location = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && location) {
+      await response.body?.cancel().catch(() => undefined);
+      current = new URL(location, current);
+      if (current.protocol !== "http:" && current.protocol !== "https:") {
+        throw new UpstreamError("invalid", "redirect verso protocollo non supportato");
+      }
+      continue;
+    }
+    return { response, finalUrl: current };
+  }
+  throw new UpstreamError("status", `oltre ${MAX_REDIRECTS} redirect`);
+}
+
+export async function handleProxyRequest(
+  request: Request,
+  options: RetryOptions = {},
+): Promise<Response> {
+  const params = new URL(request.url).searchParams;
+  const u = params.get("u");
+  const s = params.get("s");
+
+  let secret: string;
+  try {
+    secret = getEnv().PROXY_SIGNING_SECRET;
+  } catch (error) {
+    const message = error instanceof EnvError ? error.message : "configurazione non valida";
+    return textResponse(500, message);
+  }
+
+  if (!u || !s || !verifyUrl(u, s, secret)) {
+    return textResponse(403, "firma non valida");
+  }
+
+  let target: URL;
+  try {
+    target = new URL(u);
+  } catch {
+    return textResponse(400, "url non valido");
+  }
+  if (target.protocol !== "http:" && target.protocol !== "https:") {
+    return textResponse(400, "protocollo non supportato");
+  }
+
+  let result: FollowResult;
+  try {
+    result = await fetchFollowingRedirects(target, request.headers.get("range"), options);
+  } catch (error) {
+    if (error instanceof UpstreamError) {
+      return textResponse(error.kind === "timeout" ? 504 : 502, error.message);
+    }
+    return textResponse(502, "errore upstream");
+  }
+
+  const { response, finalUrl } = result;
+  const contentType = response.headers.get("content-type");
+
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    return textResponse(response.status, `upstream ${response.status}`);
+  }
+
+  try {
+    if (isPlaylist(finalUrl, contentType)) {
+      const text = await response.text();
+      const rewritten = rewritePlaylist(text, finalUrl, (abs) => proxyPath(abs, secret));
+      return new Response(rewritten, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/vnd.apple.mpegurl",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (isSrt(finalUrl, contentType) || isVtt(finalUrl, contentType)) {
+      const text = await response.text();
+      const vtt = isVtt(finalUrl, contentType) ? text : srtToVtt(text);
+      return new Response(vtt, {
+        status: 200,
+        headers: { "Content-Type": "text/vtt; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+  } catch {
+    return textResponse(502, "lettura upstream fallita");
+  }
+
+  const headers = new Headers();
+  for (const name of PASSTHROUGH_RESPONSE_HEADERS) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  if (!headers.has("content-type")) headers.set("Content-Type", "application/octet-stream");
+  headers.set("Cache-Control", "no-store");
+
+  return new Response(response.body as ReadableStream<Uint8Array> | null, {
+    status: response.status,
+    headers,
+  });
+}
