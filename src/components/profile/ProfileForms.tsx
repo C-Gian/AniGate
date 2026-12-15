@@ -27,7 +27,7 @@ function Feedback({ state }: { state: FormState }) {
 export function DisplayNameForm({ value }: { value: string }) {
   const [state, action, pending] = useActionState(updateDisplayNameAction, null);
   return (
-    <form action={action} className="max-w-sm space-y-3" aria-label="Nome visualizzato">
+    <form action={action} className="max-w-sm space-y-3" aria-label="Modifica del nome visualizzato">
       <div className="space-y-1">
         <Label htmlFor="displayName">Nome visualizzato</Label>
         <Input id="displayName" name="displayName" defaultValue={value} required maxLength={40} />

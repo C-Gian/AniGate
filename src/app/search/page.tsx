@@ -105,7 +105,8 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <ResultsHeading filters={filters} result={result.ok ? result.value : null} />
-      <SearchForm filters={filters} genres={genres.ok ? genres.value : []} tags={tags.ok ? tags.value : []} years={years} />
+      {/* key: i campi usano defaultValue, quindi a ogni nuova ricerca (anche da link) il form si ricrea coi filtri dell'URL. */}
+      <SearchForm key={searchHref(params)} filters={filters} genres={genres.ok ? genres.value : []} tags={tags.ok ? tags.value : []} years={years} />
       <LetterFilter current={filters.letter} hrefFor={letterHref} />
       {result.ok ? (
         <div className="space-y-4">
