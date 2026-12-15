@@ -1,0 +1,42 @@
+# dipendenze
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# build
+build/
+dist/
+
+# env e segreti
+.env*
+!.env.example
+
+# database locali
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+data/
+
+# cache locale
+.cache/
+.turbo/
+.eslintcache
+
+# test
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
