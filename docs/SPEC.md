@@ -83,8 +83,11 @@ export const PROVIDERS: ProviderConfig[] = [
 - Con `ANISTREAM_MOCK=1` l'unico adapter attivo è `mock`; i provider di
   `providers.ts` sono ignorati. Con il mock spento le route `/api/mock/*`
   rispondono 404.
-- Il mock restituisce 3 episodi per qualunque `anilistId`, uno stream HLS
-  locale e un sottotitolo SRT servito da `/api/mock/subs/<epId>.srt`.
+- Il mock restituisce, per ogni `anilistId`, tanti episodi quanti ne ha
+  l'anime su AniList (`episodes`; se manca, prossimo episodio in uscita − 1;
+  se manca anche quello, 3; al massimo 5000), uno stream HLS locale e un
+  sottotitolo SRT servito da `/api/mock/subs/<epId>.srt` (task 006: serve
+  una scheda con molti episodi).
 - Lo stream è una copia locale di 20 s di *Big Buck Bunny* (CC BY 3.0,
   attribuzione in `fixtures/hls/LICENSE.md`): master con due varianti
   (240p, 380p) in `fixtures/hls/`, servite da `/api/mock/hls/*` con una
@@ -94,8 +97,9 @@ export const PROVIDERS: ProviderConfig[] = [
 ## 5. Modello dati (SQLite, Drizzle)
 
 - `media`: id, anilist_id UNIQUE, title, cover_url, episodes_count, status,
-  season_year, availability (ok|unavailable), unavailable_at,
-  last_winning_provider
+  season_year, format, season, average_score (0-100), next_episode,
+  availability (ok|unavailable), unavailable_at, last_winning_provider.
+  È anche il "catalogo locale" della ricerca per lettera (§10).
 - `episodes`: id, media_id, number, provider, ep_id,
   UNIQUE(media_id, number, provider)
 - `kv_cache`: key, value, expires_at
@@ -108,17 +112,29 @@ locale, non viaggia in rete):
 
 - `users`: id (UUIDv5 del nome utente), username UNIQUE (minuscolo),
   password_hash (scrypt), created_at
-- `progress`: id, user_id, media_id, episode_number, position_seconds.
-  UNIQUE(user_id, media_id, episode_number)
+- `progress`: id, user_id, media_id, episode_number, position_seconds,
+  duration_seconds (durata dell'episodio, se nota), watched_at (prima volta
+  oltre l'80% della durata: l'episodio è "visto"; un secondo passaggio non
+  conta di nuovo). UNIQUE(user_id, media_id, episode_number). Il progresso
+  salvato prima del task 006 non ha durata: non risulta visto.
 - `watchlist`: id, user_id, media_id, state, created_at.
-  UNIQUE(user_id, media_id). `state` ∈ `watching` (in visione), `planning`
-  (da vedere), `completed` (completato), `paused` (in pausa), `dropped`
-  (abbandonato); l'elenco vive nel codice (`src/server/watchlist.ts`), la
-  colonna resta testo.
+  UNIQUE(user_id, media_id). 4 liste (task 006): `watching` (Watching),
+  `completed` (Completed), `dropped` (Dropped), `planning` (Planned);
+  l'elenco vive nel codice (`src/lib/watchlist-states.ts`), la colonna
+  resta testo. Il vecchio `paused` (in pausa) diventa `watching`: dalla
+  migrazione 0002, e anche quando arriva da sync o backup di un dispositivo
+  non aggiornato.
 - `notifications`: id, user_id, media_id, episode_number, airing_at, seen.
   UNIQUE(user_id, media_id, episode_number): al più una notifica per
   account, anime ed episodio.
 - `user_settings`: id, user_id, key, value (JSON). UNIQUE(user_id, key).
+  Chiavi: le preferenze (`src/server/preferences.ts`, comprese
+  `autoplay`, `autoplayNext`, `autoSkip` del player e
+  `notifyWatching` / `notifyCompleted` / `notifyDropped` /
+  `notifyPlanning`, l'opzione notifiche di ogni lista: predefinite attive
+  per Watching e Planned, spente per Completed e Dropped),
+  `profile.displayName` (nick, §10) e `openingAt.<anilistId>` (Auto
+  skip, §10).
 
 Stato locale, mai sincronizzato:
 
@@ -131,7 +147,8 @@ Stato locale, mai sincronizzato:
   prima degli account, spostati qui dalla migrazione 0001 e assegnati al
   primo account registrato (poi svuotate).
 
-Tutte le date in ISO 8601 UTC. Nessun blob nel DB.
+Tutte le date in ISO 8601 UTC. Nessun blob nel DB. L'immagine profilo non
+è nel DB (§10).
 
 Chiavi e vincoli:
 
@@ -214,14 +231,17 @@ interface Adapter {
 ## 8. Cache
 
 - `episodes`: TTL 24h. `resolve`: TTL 1h.
-- AniList, per tipo di dato: ricerca 1h, dettaglio 24h, trending / popolari
-  / stagionali 6h, in uscita (airingSchedule) 1h, elenco generi 24h.
+- AniList, per tipo di dato: ricerca (anche elenco di uno studio) 1h,
+  dettaglio 24h, liste della home (hero, trending, popolari, stagionali,
+  top rated, coming soon, trend giornalieri `mediaTrends`, metadati per id)
+  6h, airingSchedule (schedule, uscite per le notifiche) 1h, generi e tag
+  24h.
   Risultato vuoto o errore: 10 minuti, mai il TTL pieno.
 - Chiave di cache AniList = `anilist:` + SHA-256 di query + variabili
   (chiavi ordinate: l'ordine non cambia la chiave).
-- Ogni anime che arriva da ricerca, trending, popolari, stagionali e
-  dettaglio viene salvato con upsert in `media` ("In uscita" no: la scheda
-  lo salva all'apertura).
+- Ogni anime che arriva da ricerca, liste della home e dettaglio viene
+  salvato con upsert in `media` (lo schedule no: la scheda lo salva
+  all'apertura).
 - Su 403/410 dal proxy durante il play: invalida la entry `resolve`,
   ri-esegui una volta, ricarica la sorgente.
 - `kv_cache` sempre con `expires_at`; nessuna entry senza scadenza.
@@ -313,20 +333,94 @@ Header statici, sempre attivi e impostati da `next.config.ts`:
 
 ## 10. UI
 
-Pagine, tutte raggiungibili dalla navigazione principale:
+Pagine, tutte raggiungibili dalla navigazione principale (task 006:
+struttura e contenuti; l'estetica resta shadcn neutra, i riferimenti in
+`docs/reference/`, fuori da git, danno solo contenuti e disposizione):
 
-- `/` home: Continua a guardare, Trending, Stagionali, Più popolari, In
-  uscita (7 giorni). Ogni sezione carica e fallisce da sola.
-- `/search`: testo + filtri genere, anno, stagione, formato, stato
-  (parametri GET validati con Zod), paginazione. Senza testo: più popolari.
-- `/anime/<anilistId>`: dati, generi, studio, relazioni (solo anime),
-  consigliati, watchlist, lista episodi (`ensureEpisodes`), "non
-  disponibile" con "Riprova".
-- `/watch/<anilistId>/<episodio>`: player hls.js con scelta qualità,
-  ripresa, episodio successivo (link e passaggio automatico a fine
-  episodio), salvataggio progresso, prefetch del successivo all'80%.
-- `/watchlist` (schede per stato), `/history` (cronologia),
-  `/notifications` (segna lette), `/settings` (account ed esci,
+- Header: logo, link, ricerca globale (il tasto "/" la mette a fuoco, fuori
+  dai campi di testo), campanella notifiche (contatore non lette, pannello
+  con le ultime e "Vedi tutte"), avatar e nick (link al profilo), Esci.
+- Footer: Questa stagione, In arrivo, Film, Serie TV (ricerca con filtri),
+  Schedule (sezione della home).
+- Card di un anime ovunque: copertina, punteggio, numero episodi, titolo,
+  tipo e anno; link alla scheda. Ogni "Vedi tutti" apre `/search` con i
+  filtri già impostati.
+- `/` home, dall'alto: hero carousel (trending con episodi in uscita:
+  banner via next/image, titolo, tipo, anno, punteggio, episodi, sinossi
+  breve, Play / Info / Aggiungi alla lista, box "Inizia/Riprendi episodio
+  N", scorrimento automatico, frecce, indicatori); Continua a guardare
+  (almeno due righe, barra di avanzamento, numero episodio); Trending now
+  (riga orizzontale); Discover (schede Season / Popular / Top rated) a
+  sinistra e Top anime 1-10 (schede Oggi / Settimana / Sempre) a destra;
+  Schedule (7 giorni da oggi, ora locale, "Uscito" o countdown); Coming soon
+  (badge "Presto"). Ogni sezione carica e fallisce da sola.
+  Top anime: AniList non ha classifiche per periodo. Oggi = trend AniList
+  (`mediaTrends`) del giorno più recente disponibile (ultime 48 h);
+  Settimana = somma dei trend degli ultimi 7 giorni; Sempre = i più
+  popolari di sempre.
+- `/search`: testo, formato, anno, stagione, stato, tag, studio,
+  ordinamento, "Pulisci"; generi come chip a scelta multipla; filtro per
+  iniziale A-Z e "#". Parametri GET validati con Zod: tutto lo stato è
+  nell'URL. "Risultati per X" col totale, griglia di card, paginazione con
+  numeri di pagina e precedente/successiva (24 per pagina). Niente filtro
+  sub/dub: AniList non ha il dato.
+  Totale: AniList restituisce un totale finto, quindi il totale è "aperto":
+  "oltre N titoli" e numeri di pagina fino alla successiva nota, finché si
+  arriva all'ultima pagina (lì il totale è esatto). Nessuna richiesta in
+  più per contarli.
+  Studio: AniList non filtra i media per studio; con uno studio si usa
+  l'elenco degli anime dello studio (ordinamento e pagine), gli altri filtri
+  non valgono e la pagina lo dice.
+  Lettera: AniList non filtra per iniziale; il filtro cerca solo nel
+  catalogo locale (`media`, gli anime già visti dall'app) con testo,
+  formato, stato, anno e stagione, e la pagina lo dice.
+- `/anime/<anilistId>`: rimanda a `/watch/<anilistId>/<ep>`
+  sull'episodio da riprendere (ultimo toccato, o il successivo se è già
+  visto), altrimenti il primo.
+- `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
+  Breadcrumb Home › Titolo › Episodio N. Sinistra: copertina, badge
+  formato e stato, titolo, episodio corrente, sinossi, data di uscita,
+  episodi totali, punteggio, preferiti, studio, generi, menu "Aggiungi alla
+  lista" con le 4 liste. Centro: player hls.js con controlli propri
+  (play/pausa, volume, tempo, ±10 s, salta 85 s, screenshot del fotogramma
+  scaricato in locale, impostazioni con qualità / velocità / sottotitoli,
+  PiP, schermo intero, scorciatoie da tastiera), ripresa, salvataggio del
+  progresso con la durata, prefetch del successivo all'80%; sotto, i toggle
+  Auto play / Auto next / Auto skip (preferenze sincronizzate) e il
+  selettore di sorgente ("Episodio non funziona? Prova un'altra sorgente":
+  la sorgente scelta, `?source=`, va provata per prima). Destra: episodi
+  con numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
+  sono; niente miniature: sono su host esterni non ammessi, §9), corrente
+  evidenziato, visti segnati; oltre 100 episodi griglia di numeri a blocchi
+  (1-100, 101-200…) con selettore; ricerca per numero e toggle
+  lista/griglia sempre. Sotto le 3 colonne: "Stagioni e correlati" (catena
+  prequel/sequel di AniList, con film, special, OVA e gli altri anime
+  collegati, in ordine cronologico, attuale evidenziato), poi i consigliati.
+  Auto skip: AniList non ha i tempi dell'opening. Quando si preme "Salta
+  85 s" si salva, per quell'anime, il secondo in cui lo si è fatto
+  (`openingAt.<anilistId>`, sincronizzato); con Auto skip attivo, gli altri
+  episodi saltano da soli gli 85 s da quel punto.
+- `/profile`: avatar, nick e @nome utente, data di iscrizione, "Modifica
+  profilo"; contatori Watching / Completed / Planned / Dropped / episodi
+  visti; barra di distribuzione con legenda; watchlist a schede (le 4
+  liste) con ricerca per titolo, ordinamento (data di aggiunta, titolo,
+  punteggio, anno) crescente o decrescente, tabella (#, copertina, titolo,
+  punteggio AniList, tipo, episodi, anno) e, in ogni scheda, l'opzione
+  "Ricevi notifiche per gli elementi di questa lista"; activity calendar
+  delle ultime 60 settimane (7 righe, intensità per episodi visti nel
+  giorno, tooltip con data e numero, totale sopra).
+- `/profile/edit`: nick (nome visualizzato in `user_settings`, sincronizzato;
+  il nome utente del login non cambia), password (serve quella attuale; il
+  nuovo hash è una modifica di `users` e arriva agli altri dispositivi con
+  la sync), immagine profilo.
+  Immagine profilo: solo nel browser (IndexedDB), mai sul server, nel DB o
+  nella sync. PNG, JPG o WebP fino a 5 MB, ridimensionata nel browser a
+  256×256 (ritaglio centrale) e mostrata come `data:` URL. Senza immagine:
+  l'iniziale del nick.
+- Niente elementi "community" (amici, commenti, forum, chat, voti,
+  condivisioni, achievement).
+- `/watchlist` (schede per lista), `/history` (cronologia),
+  `/notifications` (segna lette, "Segna tutte come lette"), `/settings` (account ed esci,
   preferenze, sincronizzazione: questo dispositivo, dispositivi associati
   con ultimo sync, "Sincronizza ora", codice di associazione, associazione
   per dispositivo trovato o IP; backup: esporta/importa JSON; stato provider
@@ -360,8 +454,8 @@ applica anche le migrazioni del DB (§5).
   episodi: stato "sconosciuto", nessuna disattivazione, contatore invariato.
   Nessuna modifica al modello dati.
 - Controllo uscite ogni ora: airingSchedule AniList delle ultime 25 h per
-  gli anime in watchlist di ogni account (esclusi "completato" e
-  "abbandonato") → `notifications` (una per account ed episodio) → ntfy
+  gli anime delle liste di ogni account che hanno l'opzione notifiche
+  attiva (predefinite: Watching e Planned) → `notifications` (una per account ed episodio) → ntfy
   (una per episodio). Pulisce anche le entry scadute di `kv_cache` e le
   sessioni scadute.
 - Servizio e motore di sync (§18), avviati da `instrumentation.ts` (non
@@ -399,6 +493,11 @@ applica anche le migrazioni del DB (§5).
     tombstone; paginazione; conflitti (watchlist: ultima modifica;
     progresso: timestamp più recente; notifiche senza doppioni e "letta"
     che resta letta); offline e ripresa; DB dell'altro ricreato; backup.
+  - task 006: 4 liste e migrazione di `paused` (anche da sync, backup e
+    dispositivi vecchi), notifiche per lista, visto all'80% e activity
+    calendar, dati AniList della home (trend, schedule), ricerca (totale
+    aperto, studio, catalogo locale), "Stagioni e correlati", cambio
+    password, nick, Auto skip, sorgente scelta, mock con N episodi;
   - I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
     `data/anistream.db`.
 - Bundle client: `pnpm build && pnpm check:bundle` fallisce se il codice
@@ -414,7 +513,14 @@ applica anche le migrazioni del DB (§5).
   (A su 3100 con `data/e2e.db` e sync 3290, B su 3101 con `data/e2e-b.db` e
   sync 3291, mDNS spento): associazione per IP da `/pair`, login su B con
   l'account creato su A, watchlist, "continua a guardare" e preferenze
-  uguali entro pochi secondi in entrambi i versi. Ogni test fallisce se il
+  uguali entro pochi secondi in entrambi i versi, poi nick e nuova password
+  validi anche su B. Task 006 (`e2e/task006.spec.ts`): home (sezioni,
+  ordine, dati, "Vedi tutti", footer, niente community), ricerca (tasto
+  "/", filtri, chip, studio, lettera, paginazione nell'URL), scheda/player
+  con molti episodi (One Piece: 3 colonne, griglia a blocchi, ricerca per
+  numero, correlati), profilo (contatori, liste, opzione notifiche,
+  activity, nick, password, immagine profilo che non lascia mai il browser:
+  nessuna richiesta ne contiene i byte), campanella. Ogni test fallisce se il
   browser chiama un host diverso da localhost o se la console mostra una
   violazione CSP.
 - Browser degli smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
@@ -481,6 +587,21 @@ spostato nella sezione giusta.
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
+
+Risolte nel task 006 (2026-12-15):
+
+- Nick = nome visualizzato in `user_settings`; il nome utente del login non
+  cambia (§5, §10).
+- Episodi visti e activity calendar: `progress.duration_seconds` e
+  `progress.watched_at` (oltre l'80%), sincronizzati; il progresso vecchio
+  senza durata non conta (§5).
+- Scheda e player in una pagina unica `/watch/<id>/<ep>`; `/anime/<id>`
+  rimanda all'episodio da riprendere; i consigliati restano sotto
+  "Stagioni e correlati" (§10).
+- Mock con tanti episodi quanti l'anime su AniList (§4.1).
+- Totale della ricerca "aperto"; lettera A-Z/# solo sul catalogo locale;
+  studio esclusivo (§10).
+- `docs/reference/` (screenshot di riferimento) fuori da git.
 
 Risolte nel task 004 (2026-12-15):
 
