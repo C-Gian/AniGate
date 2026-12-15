@@ -52,7 +52,7 @@ function spawnArgs(cmd, cmdArgs) {
     : { file: cmd, argv: cmdArgs, shell: false };
 }
 
-/** Esegue un comando e restituisce { ok, out }. */
+/** Esegue un comando e restituisce { ok, out, stdout }. */
 function run(cmd, cmdArgs, { inherit = false, env } = {}) {
   const sa = spawnArgs(cmd, cmdArgs);
   const r = spawnSync(sa.file, sa.argv, {
@@ -62,7 +62,7 @@ function run(cmd, cmdArgs, { inherit = false, env } = {}) {
     encoding: "utf8",
     env: { ...process.env, ...env },
   });
-  return { ok: r.status === 0, out: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim() };
+  return { ok: r.status === 0, out: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim(), stdout: (r.stdout ?? "").trim() };
 }
 
 // 1. Node ---------------------------------------------------------------------
@@ -88,14 +88,17 @@ function checkNode() {
   if (String(maj) !== wanted.replace(/^v/, "").split(".")[0] || !okRange) {
     fail(`Versione di Node non adatta: trovata ${process.versions.node}, serve Node ${wanted} (${range}).`, [
       "Come risolvere:",
-      `- scarica e installa Node ${wanted} LTS da https://nodejs.org/ e riapri il terminale;`,
+      "- avvia con start.cmd / start.ps1 / ./start.sh: scaricano da soli il Node giusto in .runtime/;",
+      `- oppure scarica e installa Node ${wanted} LTS da https://nodejs.org/ e riapri il terminale;`,
       "- oppure, con nvm (macOS/Linux): nvm install && nvm use   (legge .nvmrc)",
       `- oppure, con nvm-windows: nvm install ${wanted} && nvm use ${wanted}`,
       "- oppure, con fnm: fnm install && fnm use",
       "Poi rilancia lo script di avvio.",
     ]);
   }
-  info(`Node ${process.versions.node} (richiesto ${wanted}, ${range}) ✓`);
+  const portable = path.relative(path.join(process.cwd(), ".runtime"), process.execPath);
+  const where = portable && !portable.startsWith("..") && !path.isAbsolute(portable) ? ", portabile in .runtime/node" : "";
+  info(`Node ${process.versions.node}${where} (richiesto ${wanted}, ${range}) ✓`);
 }
 
 // 2. pnpm ---------------------------------------------------------------------
@@ -113,7 +116,8 @@ function resolvePnpm() {
   ];
   for (const c of candidates) {
     const r = run(c.cmd, [...c.pre, "--version"], { env });
-    if (r.ok && r.out.split(/\r?\n/).pop()?.trim() === version) {
+    // Solo stdout: al primo uso corepack scrive "Downloading…" su stderr.
+    if (r.ok && r.stdout.split(/\r?\n/).pop()?.trim() === version) {
       info(`pnpm ${version} tramite ${c.label} ✓`);
       return { cmd: c.cmd, pre: c.pre, env };
     }
