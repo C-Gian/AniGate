@@ -29,6 +29,11 @@
           "episodes": 28,
           "season": "FALL",
           "seasonYear": 2023,
+          "startDate": {
+            "year": 2023,
+            "month": 9,
+            "day": 29
+          },
           "averageScore": 90,
           "genres": [
             "Adventure",
@@ -52,6 +57,11 @@
           "episodes": null,
           "season": "FALL",
           "seasonYear": 2027,
+          "startDate": {
+            "year": 2027,
+            "month": 10,
+            "day": null
+          },
           "averageScore": null,
           "genres": [
             "Adventure",
@@ -75,6 +85,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2023,
+          "startDate": {
+            "year": 2023,
+            "month": 10,
+            "day": 11
+          },
           "averageScore": 73,
           "genres": [
             "Comedy",
@@ -97,6 +112,11 @@
           "episodes": 10,
           "season": "WINTER",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 1,
+            "day": 16
+          },
           "averageScore": 87,
           "genres": [
             "Adventure",
@@ -120,6 +140,11 @@
           "episodes": 6,
           "season": "SPRING",
           "seasonYear": 2025,
+          "startDate": {
+            "year": 2025,
+            "month": 4,
+            "day": 2
+          },
           "averageScore": 71,
           "genres": [
             "Comedy",
@@ -142,6 +167,11 @@
           "episodes": 6,
           "season": "WINTER",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 1,
+            "day": 19
+          },
           "averageScore": 70,
           "genres": [
             "Comedy",

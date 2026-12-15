@@ -30,6 +30,11 @@
           "episodes": 28,
           "season": "FALL",
           "seasonYear": 2023,
+          "startDate": {
+            "year": 2023,
+            "month": 9,
+            "day": 29
+          },
           "averageScore": 90,
           "genres": [
             "Adventure",
@@ -53,6 +58,11 @@
           "episodes": null,
           "season": "FALL",
           "seasonYear": 2027,
+          "startDate": {
+            "year": 2027,
+            "month": 10,
+            "day": null
+          },
           "averageScore": null,
           "genres": [
             "Adventure",
@@ -76,6 +86,11 @@
           "episodes": 10,
           "season": "WINTER",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 1,
+            "day": 16
+          },
           "averageScore": 87,
           "genres": [
             "Adventure",

@@ -1,0 +1,2746 @@
+{
+  "operation": "detail",
+  "variables": {
+    "id": 21
+  },
+  "data": {
+    "Media": {
+      "id": 21,
+      "isAdult": false,
+      "title": {
+        "romaji": "ONE PIECE",
+        "english": "ONE PIECE"
+      },
+      "coverImage": {
+        "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+      },
+      "format": "TV",
+      "status": "RELEASING",
+      "episodes": null,
+      "season": "FALL",
+      "seasonYear": 1999,
+      "startDate": {
+        "year": 1999,
+        "month": 10,
+        "day": 20
+      },
+      "averageScore": 87,
+      "genres": [
+        "Action",
+        "Adventure",
+        "Comedy",
+        "Drama",
+        "Fantasy"
+      ],
+      "nextAiringEpisode": {
+        "episode": 1181,
+        "airingAt": 1798985760
+      },
+      "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg",
+      "description": "Gold Roger was known as the Pirate King, the strongest and most infamous being to have sailed the Grand Line. The capture and death of Roger by the World Government brought a change throughout the world. His last words before his death revealed the location of the greatest treasure in the world, One Piece. It was this revelation that brought about the Grand Age of Pirates, men who dreamed of finding One Piece (which promises an unlimited amount of riches and fame), and quite possibly the most coveted of titles for the person who found it, the title of the Pirate King.<br><br>\nEnter Monkey D. Luffy, a 17-year-old boy that defies your standard definition of a pirate. Rather than the popular persona of a wicked, hardened, toothless pirate who ransacks villages for fun, Luffy’s reason for being a pirate is one of pure wonder; the thought of an exciting adventure and meeting new and intriguing people, along with finding One Piece, are his reasons of becoming a pirate. Following in the footsteps of his childhood hero, Luffy and his crew travel across the Grand Line, experiencing crazy adventures, unveiling dark mysteries and battling strong enemies, all in order to reach One Piece.<br><br>\n<b>*This includes the following special episodes:</b><br>\n- Chopperman to the Rescue! Protect the TV Station by the Shore! (Episode 336)<br>\n- The Strongest Tag-Team! Luffy and Toriko's Hard Struggle! (Episode 492)<br>\n- Team Formation! Save Chopper (Episode 542)<br>\n- History's Strongest Collaboration vs. Glutton of the Sea (Episode 590)<br>\n- 20th Anniversary! Special Romance Dawn (Episode 907)",
+      "duration": 24,
+      "favourites": 111697,
+      "studios": {
+        "nodes": [
+          {
+            "name": "Toei Animation"
+          }
+        ]
+      },
+      "streamingEpisodes": [
+        {
+          "title": "Episode 130 - Scent of Danger! the Seventh Member Is Nico Robin!"
+        },
+        {
+          "title": "Episode 129 - It All Started On That Day! Vivi Tells the Story of Her Adventure!"
+        },
+        {
+          "title": "Episode 128 - The Pirates' Banquet and Operation Escape from Alabasta!"
+        },
+        {
+          "title": "Episode 127 - A Farewell to Arms! Pirates and Different Ideas of Justice!"
+        },
+        {
+          "title": "Episode 126 - I Will Surpass You! Rain Falls in Alabasta!"
+        },
+        {
+          "title": "Episode 125 - Magnificent Wings! My Name Is Pell, Guardian Deity of the Country!"
+        },
+        {
+          "title": "Episode 124 - The Nightmare Draws Near! This Is the Sand-Sand Clan's Secret Base!"
+        },
+        {
+          "title": "Episode 123 - That Looks Croc-ish! Luffy, Run to the Royal Tomb!"
+        },
+        {
+          "title": "Episode 122 - Sand Croc and Water Luffy! the Second Round of the Duel!"
+        },
+        {
+          "title": "Episode 121 - Where Vivi's Voice Gets Heard! the Hero Descends!"
+        },
+        {
+          "title": "Episode 120 - The Battle Is Over! Koza Raises the White Flag!"
+        },
+        {
+          "title": "Episode 119 - Secret of Powerful Swordplay! Ability to Cut Steel and the Rhythm Things Have!"
+        },
+        {
+          "title": "Episode 118 - Secret Passed Down in the Royal Family! the Ancient Weapon Pluton!"
+        },
+        {
+          "title": "Episode 117 - Nami's Cyclone Advisory! Clima Takt Burst!"
+        },
+        {
+          "title": "Episode 116 - Transformed Into Nami! Bon Clay's Rapid-Fire Ballet Kenpo!"
+        },
+        {
+          "title": "Episode 115 - Big Opening Day Today! the Copy-Copy Montage!"
+        },
+        {
+          "title": "Episode 114 - Sworn On a Friend's Dream! the Battle of Molehill, Block 4!"
+        },
+        {
+          "title": "Episode 113 - Alubarna Grieves! the Fierce Captain Karoo!"
+        },
+        {
+          "title": "Episode 112 - Rebel Army Vs. Royal Army! Showdown at Alubarna!"
+        },
+        {
+          "title": "Episode 111 - Dash for a Miracle! Alabasta Animal Land!"
+        },
+        {
+          "title": "Episode 110 - Merciless Mortal Combat! Luffy Vs. Crocodile!"
+        },
+        {
+          "title": "Episode 109 - The Key to a Great Comeback Escape! the Wax-Wax Ball!"
+        },
+        {
+          "title": "Episode 108 - The Terrifying Banana Gators and Mr. Prince!"
+        },
+        {
+          "title": "Episode 107 - Operation Utopia Commences! the Swell of Rebellion Stirs!"
+        },
+        {
+          "title": "Episode 106 - The Trap of Certain Defeat! Storming Raindinners!"
+        },
+        {
+          "title": "Episode 105 - The Battlefront of Alabasta! Rainbase, the City of Dreams!"
+        },
+        {
+          "title": "Episode 104 - Luffy Vs. Vivi! the Tearful Vow to Put Friends On the Line!"
+        },
+        {
+          "title": "Episode 103 - Spider's Cafe at 8 O'Clock! the Enemy Leaders Gather!"
+        },
+        {
+          "title": "Episode 102 - Ruins and Lost Ways! Vivi, Her Friends and the Country's Form!"
+        },
+        {
+          "title": "Episode 101 - Showdown in a Heat Haze! Ace Vs. the Gallant Scorpion!"
+        },
+        {
+          "title": "Episode 100 - Rebel Warrior Koza! the Dream Vowed to Vivi!"
+        },
+        {
+          "title": "Episode 99 - False Fortitude! Camu, Rebel Soldier at Heart!"
+        },
+        {
+          "title": "Episode 98 - Enter the Desert Pirates! the Men Who Live Freely!"
+        },
+        {
+          "title": "Episode 97 - Adventure in the Country of Sand! the Monsters That Live in the Scorching Land!"
+        },
+        {
+          "title": "Episode 96 - Erumalu, the City of Green and the Kung Fu Dugongs!"
+        },
+        {
+          "title": "Episode 95 - Ace and Luffy! Hot Emotions and Brotherly Bonds!"
+        },
+        {
+          "title": "Episode 94 - The Heroes' Reunion! His Name Is Fire Fist Ace!"
+        },
+        {
+          "title": "Episode 93 - Off to the Desert Kingdom! the Rain-Summoning Powder and the Rebel Army!"
+        },
+        {
+          "title": "Episode 92 - Alabasta's Hero and a Ballerina On the Ship!"
+        },
+        {
+          "title": "Episode 91 - Goodbye Drum Island! I'm Going Out to Sea!"
+        },
+        {
+          "title": "Episode 90 - Hiriluk's Cherry Blossoms! Miracle in the Drum Rockies!"
+        },
+        {
+          "title": "Episode 89 - When the Kingdom's Rule Ends! the Flag of Faith Flies Forever!"
+        },
+        {
+          "title": "Episode 88 - Zoan-type Devil Fruit! Chopper's Seven-form Transformation!"
+        },
+        {
+          "title": "Episode 87 - Fight Wapol's Crew! the Power of the Munch Munch Fruit!"
+        },
+        {
+          "title": "Episode 86 - Hiriluk's Cherry Blossoms and the Will That Gets Carried On!"
+        },
+        {
+          "title": "Episode 85 - An Outcast's Dream! Hiriluk the Quack!"
+        },
+        {
+          "title": "Episode 84 - Blue-nosed Reindeer! Chopper's Secret!"
+        },
+        {
+          "title": "Episode 83 - The Island Where Snow Lives! Climb the Drum Rockies!"
+        },
+        {
+          "title": "Episode 82 - Dalton's Resolve! Wapol's Corps Land On the Island!"
+        },
+        {
+          "title": "Episode 81 - Are You Happy? the Doctor Called Witch!"
+        },
+        {
+          "title": "Episode 80 - An Island Without Doctors? Adventure in a Nameless Land!"
+        },
+        {
+          "title": "Episode 79 - A Raid! the Tin Tyrant and Tin Plate Wapol!"
+        },
+        {
+          "title": "Episode 78 - Nami's Sick? Beyond the Snow Falling On the Stars!"
+        },
+        {
+          "title": "Episode 77 - Farewell Giant Island! Head for Alabasta!"
+        },
+        {
+          "title": "Episode 76 - Time to Fight Back! Usopp's Quick Thinking and Fire Star!"
+        },
+        {
+          "title": "Episode 75 - A Hex On Luffy! Colors Trap!"
+        },
+        {
+          "title": "Episode 74 - The Devilish Candle! Tears of Regret and Tears of Anger!"
+        },
+        {
+          "title": "Episode 73 - Broggy's Bitter Tears of Victory! The Conclusion of Elbaf!"
+        },
+        {
+          "title": "Episode 72 - Luffy Gets Angry! a Dirty Trick Violates the Sacred Duel!"
+        },
+        {
+          "title": "Episode 71 - Huge Duel! the Giants Dorry and Broggy!"
+        },
+        {
+          "title": "Episode 70 - An Ancient Island! the Shadow Hiding in Little Garden!"
+        },
+        {
+          "title": "Episode 69 - Coby and Helmeppo's Resolve! Vice-Admiral Garp's Parental Affection!"
+        },
+        {
+          "title": "Episode 68 - Try Hard, Coby! Coby and Helmeppo's Struggles in the Marines!"
+        },
+        {
+          "title": "Episode 67 - Deliver Princess Vivi! the Luffy Pirates Set Sail!"
+        },
+        {
+          "title": "Episode 66 - All-out Battle! Luffy Vs. Zoro, Mysterious Grand Duel!"
+        },
+        {
+          "title": "Episode 65 - Explosion! the Three Swords Style! Zoro Vs. Baroque Works!"
+        },
+        {
+          "title": "Episode 64 - A Town That Welcomes Pirates? Setting Foot On Whisky Peak!"
+        },
+        {
+          "title": "Episode 63 - A Promise Between Men! Luffy and the Whale Vow to Meet Again!"
+        },
+        {
+          "title": "Episode 62 - The First Line of Defense? the Giant Whale Laboon Appears!"
+        }
+      ],
+      "relations": {
+        "edges": [
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 466,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Taose! Kaizoku Ganzack",
+                "english": "One Piece: Defeat the Pirate Ganzack!"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx466-bVP54I7dCB2F.jpg"
+              },
+              "format": "OVA",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 1998,
+              "startDate": {
+                "year": 1998,
+                "month": 7,
+                "day": 26
+              },
+              "averageScore": 65,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 1094,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE TV Special: Umi no Heso no Daibouken-hen",
+                "english": "One Piece: Umi no Heso no Daibouken-hen"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1094-H3YFJ1TR0ZZi.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2000,
+              "startDate": {
+                "year": 2000,
+                "month": 12,
+                "day": 20
+              },
+              "averageScore": 67,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 1237,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Oounabara ni Hirake! Dekkai Dekkai Chichi no Yume!",
+                "english": "One Piece Special: Open Upon the Great Sea! A Father's Huge, HUGE Dream!"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/1237.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2003,
+              "startDate": {
+                "year": 2003,
+                "month": 4,
+                "day": 6
+              },
+              "averageScore": 67,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 1238,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Mamore! Saigo no Oobutai",
+                "english": "One Piece Special: Protect! The Last Great Performance"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1238-Rf2wqBrCwgvO.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "WINTER",
+              "seasonYear": 2003,
+              "startDate": {
+                "year": 2003,
+                "month": 12,
+                "day": 14
+              },
+              "averageScore": 69,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 2020,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Nenmatsu Tokubetsu Kikaku! Mugiwara no Luffy Oyabun Torimonochou",
+                "english": "One Piece Special: The Detective Memoirs of Chief Straw Hat Luffy"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/2020.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2005,
+              "startDate": {
+                "year": 2005,
+                "month": 12,
+                "day": 18
+              },
+              "averageScore": 68,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 2386,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Yume no Soccer Ou!",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/2386-NQQkq1taHJ08.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2002,
+              "startDate": {
+                "year": 2002,
+                "month": 3,
+                "day": 2
+              },
+              "averageScore": 66,
+              "genres": [
+                "Comedy",
+                "Fantasy",
+                "Sports"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 2490,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Mezase! Kaizoku Yakyuu Ou",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/2490-AL4WmnCJ5zvE.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2004,
+              "startDate": {
+                "year": 2004,
+                "month": 3,
+                "day": 6
+              },
+              "averageScore": 64,
+              "genres": [
+                "Comedy",
+                "Fantasy",
+                "Sports"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 12001,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE 3D: Gekisou! Trap Coaster",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx12001-XX0NNNfaKZ3e.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2011,
+              "startDate": {
+                "year": 2011,
+                "month": 12,
+                "day": 1
+              },
+              "averageScore": 61,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 16239,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Luffy - Hand Island no Bouken",
+                "english": "One Piece: Episode of Luffy - Hand Island Adventure"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b16239-XzoVjd7JK8xJ.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2012,
+              "startDate": {
+                "year": 2012,
+                "month": 12,
+                "day": 15
+              },
+              "averageScore": 72,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 16468,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: Z - GLORIOUS ISLAND",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b16468-pMKFwfY8lYZX.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 2,
+              "season": "FALL",
+              "seasonYear": 2012,
+              "startDate": {
+                "year": 2012,
+                "month": 12,
+                "day": 23
+              },
+              "averageScore": 69,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 15323,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Nami - Koukaishi no Namida to Nakama no Kizuna",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/15323.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2012,
+              "startDate": {
+                "year": 2012,
+                "month": 8,
+                "day": 25
+              },
+              "averageScore": 78,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 19123,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Merry - Mou Hitori no Nakama no Monogatari",
+                "english": "One Piece: Episode of Merry - The Tale of One More Friend"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx19123-leET1CrSJknT.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2013,
+              "startDate": {
+                "year": 2013,
+                "month": 8,
+                "day": 24
+              },
+              "averageScore": 78,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 20835,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE \"3D2Y\": Ace no shi wo Koete! Luffy Nakama to no Chikai",
+                "english": "One Piece 3D2Y: Overcome Ace’s Death! Luffy’s Vow to his Friends"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20835-QVV6LpJlqe1A.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2014,
+              "startDate": {
+                "year": 2014,
+                "month": 8,
+                "day": 30
+              },
+              "averageScore": 76,
+              "genres": [
+                "Action",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 21230,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Sabo - 3-Kyoudai no Kizuna Kiseki no Saikai to Uketsugareru Ishi",
+                "english": "One Piece - Episode of Sabo: Bond of Three Brothers - A Miraculous Reunion and an Inherited Will"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21230-rfoUZud1Jn0L.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2015,
+              "startDate": {
+                "year": 2015,
+                "month": 8,
+                "day": 22
+              },
+              "averageScore": 74,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 21485,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Adventure of Nebulandia",
+                "english": "One Piece: Adventure of Nebulandia"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/21485-KR1sv4rYSe6V.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2015,
+              "startDate": {
+                "year": 2015,
+                "month": 12,
+                "day": 19
+              },
+              "averageScore": 69,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 21831,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Heart of Gold",
+                "english": "One Piece: Heart of Gold"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21831-qj5IKYiPOupF.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2016,
+              "startDate": {
+                "year": 2016,
+                "month": 7,
+                "day": 16
+              },
+              "averageScore": 73,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 99302,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of East Blue - Luffy to 4-nin no Nakama no Daibouken",
+                "english": "One Piece: Episode of East Blue"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx99302-b40WIhc5dylo.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2017,
+              "startDate": {
+                "year": 2017,
+                "month": 8,
+                "day": 26
+              },
+              "averageScore": 76,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Drama"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 459,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE (Movie)",
+                "english": "ONE PIECE: The Movie"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx459-Ivw65mUXackh.png"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "WINTER",
+              "seasonYear": 2000,
+              "startDate": {
+                "year": 2000,
+                "month": 3,
+                "day": 4
+              },
+              "averageScore": 68,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 460,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Nejimaki-jima no Bouken",
+                "english": "One Piece: Clockwork Island Adventure"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx460-p9HObfGUhWn0.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2001,
+              "startDate": {
+                "year": 2001,
+                "month": 3,
+                "day": 3
+              },
+              "averageScore": 67,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 461,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Chinjuu-jima no Chopper Oukoku",
+                "english": "One Piece: Chopper’s Kingdom on the Island of Strange Animals"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx461-DC9fMDl3AaK1.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2002,
+              "startDate": {
+                "year": 2002,
+                "month": 3,
+                "day": 2
+              },
+              "averageScore": 64,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 462,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE THE MOVIE: Dead End no Bouken",
+                "english": "One Piece The Movie: The Dead End Adventure"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx462-Ig8zfdsFWcql.png"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2003,
+              "startDate": {
+                "year": 2003,
+                "month": 3,
+                "day": 1
+              },
+              "averageScore": 72,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 463,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Norowareta Seiken",
+                "english": "One Piece: The Curse of the Sacred Sword"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx463-QDnETPoHp9oD.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2004,
+              "startDate": {
+                "year": 2004,
+                "month": 3,
+                "day": 6
+              },
+              "averageScore": 67,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 464,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE THE MOVIE: Omatsuri Danshaku to Himitsu no Shima",
+                "english": "One Piece: Baron Omatsuri and the Secret Island"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx464-g4wcZPjbhY5j.png"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2005,
+              "startDate": {
+                "year": 2005,
+                "month": 3,
+                "day": 5
+              },
+              "averageScore": 78,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 465,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE THE MOVIE: Karakuri-jou no Mecha Kyohei",
+                "english": "One Piece: Mega Mecha Soldier of Karakuri Castle"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx465-qSRr0MKYhS0I.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2006,
+              "startDate": {
+                "year": 2006,
+                "month": 3,
+                "day": 4
+              },
+              "averageScore": 67,
+              "genres": [
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 2107,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Alabasta - Sabaku no Oujo to Kaizoku-tachi",
+                "english": "One Piece: The Desert Princess and the Pirates, Adventures in Alabasta"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx2107-H8bRuRRbhCIJ.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2007,
+              "startDate": {
+                "year": 2007,
+                "month": 3,
+                "day": 3
+              },
+              "averageScore": 70,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 3848,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE THE MOVIE: Episode of Chopper Plus - Fuyu ni Saku, Kiseki no Sakura",
+                "english": "One Piece: Episode Of Chopper +: The Miracle Winter Cherry Blossom"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx3848-SCnYGTn34Llt.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2008,
+              "startDate": {
+                "year": 2008,
+                "month": 3,
+                "day": 1
+              },
+              "averageScore": 71,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 4155,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: STRONG WORLD",
+                "english": "One Piece Film: Strong World"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx4155-P5TDf6t6qFwX.png"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2009,
+              "startDate": {
+                "year": 2009,
+                "month": 12,
+                "day": 12
+              },
+              "averageScore": 78,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 9999,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE 3D: Mugiwara Chase",
+                "english": "One Piece 3D: Mugiwara Chase"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx9999-2icUDMDtpH2L.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2011,
+              "startDate": {
+                "year": 2011,
+                "month": 3,
+                "day": 19
+              },
+              "averageScore": 64,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 12859,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: Z",
+                "english": "One Piece Film: Z"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx12859-uQFENDPzMWz6.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2012,
+              "startDate": {
+                "year": 2012,
+                "month": 12,
+                "day": 15
+              },
+              "averageScore": 79,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 21335,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: GOLD",
+                "english": "One Piece Film: Gold"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx21335-XsXdE0AeOkkZ.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2016,
+              "startDate": {
+                "year": 2016,
+                "month": 7,
+                "day": 23
+              },
+              "averageScore": 77,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "id": 96427,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Loguetown-hen",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx96427-XiDc44cTlf29.png"
+              },
+              "format": "NOVEL",
+              "status": "FINISHED",
+              "episodes": null,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2000,
+                "month": 7,
+                "day": 17
+              },
+              "averageScore": 73,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "MANGA"
+            }
+          },
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "id": 30013,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE",
+                "english": "One Piece"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx30013-BeslEMqiPhlk.jpg"
+              },
+              "format": "MANGA",
+              "status": "RELEASING",
+              "episodes": null,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 1997,
+                "month": 7,
+                "day": 22
+              },
+              "averageScore": 91,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "MANGA"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 101918,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Sorajima",
+                "english": "One Piece: Episode of Skypiea"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101918-3uyCYHw1syki.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2018,
+              "startDate": {
+                "year": 2018,
+                "month": 8,
+                "day": 25
+              },
+              "averageScore": 70,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 8740,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: STRONG WORLD - EPISODE:0",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b8740-oZajT3brPn7b.jpg"
+              },
+              "format": "OVA",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2010,
+              "startDate": {
+                "year": 2010,
+                "month": 4,
+                "day": 16
+              },
+              "averageScore": 76,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 105143,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE STAMPEDE",
+                "english": "One Piece: Stampede"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx105143-5uBDmhvMr6At.png"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2019,
+              "startDate": {
+                "year": 2019,
+                "month": 8,
+                "day": 9
+              },
+              "averageScore": 80,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 102639,
+              "isAdult": false,
+              "title": {
+                "romaji": "Nissan SERENA × One Piece: Sennyuu Sauzando Sanii-gou",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx102639-AjxqMLkusd2Y.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2011,
+                "month": 3,
+                "day": 5
+              },
+              "averageScore": 56,
+              "genres": [
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 106492,
+              "isAdult": false,
+              "title": {
+                "romaji": "Kyutai Panic Adventure!",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b106492-ciLSI5nTJsV7.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2003,
+                "month": null,
+                "day": null
+              },
+              "averageScore": 44,
+              "genres": [
+                "Action"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 106572,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Episode of Alabasta - Sabaku no Oujo to Kaizoku-tachi",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/n106572-k1gqIsDcqGaV.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2011,
+              "startDate": {
+                "year": 2011,
+                "month": 8,
+                "day": 20
+              },
+              "averageScore": 69,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "OTHER",
+            "node": {
+              "id": 107110,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Cry heart",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/n107110-pF0sMxDe3aLi.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 3,
+              "season": "WINTER",
+              "seasonYear": 2014,
+              "startDate": {
+                "year": 2014,
+                "month": 1,
+                "day": 19
+              },
+              "averageScore": 59,
+              "genres": [
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 107256,
+              "isAdult": false,
+              "title": {
+                "romaji": "Kyutai Panic Adventure Returns!!!",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b107256-Pvgk6VnCmMZq.png"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2004,
+                "month": null,
+                "day": null
+              },
+              "averageScore": 47,
+              "genres": [
+                "Action"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 2385,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Nejimaki-jima no Bouken - Jango no Dance Carnival",
+                "english": "One Piece: Django's Dance Carnival"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx2385-06iBj9aNIadt.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SPRING",
+              "seasonYear": 2001,
+              "startDate": {
+                "year": 2001,
+                "month": 3,
+                "day": 3
+              },
+              "averageScore": 67,
+              "genres": [
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 101099,
+              "isAdult": false,
+              "title": {
+                "romaji": "HUNGRY DAYS: Aoharu ka yo.",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b101099-3AoCbJWTj2cV.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 11,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2017,
+                "month": 6,
+                "day": 7
+              },
+              "averageScore": 62,
+              "genres": [
+                "Romance",
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 21880,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: GOLD - episode 0 711ver.",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx21880-uxsZ880LXSdY.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2016,
+              "startDate": {
+                "year": 2016,
+                "month": 7,
+                "day": 2
+              },
+              "averageScore": 69,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "ALTERNATIVE",
+            "node": {
+              "id": 5252,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: ROMANCE DAWN STORY",
+                "english": "One Piece: Romance Dawn Story"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/5252.jpg"
+              },
+              "format": "OVA",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2008,
+              "startDate": {
+                "year": 2008,
+                "month": 11,
+                "day": 24
+              },
+              "averageScore": 70,
+              "genres": [
+                "Action",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "id": 30793,
+              "isAdult": false,
+              "title": {
+                "romaji": "WANTED! Oda Eiichiro Tanpenshuu",
+                "english": "Wanted! Eiichiro Oda Before One Piece"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx30793-Zca4SIWG5j8e.png"
+              },
+              "format": "MANGA",
+              "status": "FINISHED",
+              "episodes": null,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 1998,
+                "month": 11,
+                "day": 4
+              },
+              "averageScore": 70,
+              "genres": [
+                "Action",
+                "Comedy",
+                "Fantasy",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null,
+              "type": "MANGA"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 113308,
+              "isAdult": false,
+              "title": {
+                "romaji": "Kinen Satsuei",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx113308-u6wWW3d01DSt.jpg"
+              },
+              "format": "MUSIC",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2019,
+                "month": 11,
+                "day": 2
+              },
+              "averageScore": 76,
+              "genres": [
+                "Drama"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 114761,
+              "isAdult": false,
+              "title": {
+                "romaji": "A-RA-SHI : Reborn",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b114761-C2xOMuA44zKY.png"
+              },
+              "format": "MUSIC",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2020,
+                "month": 1,
+                "day": 4
+              },
+              "averageScore": 58,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 10033,
+              "isAdult": false,
+              "title": {
+                "romaji": "Toriko",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/nx10033-V7xnlgAVtaVR.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 147,
+              "season": "SPRING",
+              "seasonYear": 2011,
+              "startDate": {
+                "year": 2011,
+                "month": 4,
+                "day": 3
+              },
+              "averageScore": 70,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 813,
+              "isAdult": false,
+              "title": {
+                "romaji": "Dragon Ball Z",
+                "english": "Dragon Ball Z"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx813-ZhnFNOeCU5dQ.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 291,
+              "season": "SPRING",
+              "seasonYear": 1989,
+              "startDate": {
+                "year": 1989,
+                "month": 4,
+                "day": 26
+              },
+              "averageScore": 81,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 126649,
+              "isAdult": false,
+              "title": {
+                "romaji": "Tokyo One Piece Tower: Tongari Shima no Dai Hihou",
+                "english": "The Great Tongari Island Treasure Hunting Adventure"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b126649-sbuKTAghtsln.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2016,
+              "startDate": {
+                "year": 2016,
+                "month": 11,
+                "day": 1
+              },
+              "averageScore": 61,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "id": 134184,
+              "isAdult": false,
+              "title": {
+                "romaji": "Romance Dawn",
+                "english": "Romance Dawn"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx134184-25CEkbRJEzXB.png"
+              },
+              "format": "ONE_SHOT",
+              "status": "FINISHED",
+              "episodes": null,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 1996,
+                "month": 9,
+                "day": 23
+              },
+              "averageScore": 71,
+              "genres": [
+                "Action",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "MANGA"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 141902,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: RED",
+                "english": "One Piece Film: Red"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx141902-fTyoTk8F8qOl.jpg"
+              },
+              "format": "MOVIE",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2022,
+              "startDate": {
+                "year": 2022,
+                "month": 8,
+                "day": 6
+              },
+              "averageScore": 78,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy",
+                "Music"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "OTHER",
+            "node": {
+              "id": 143293,
+              "isAdult": false,
+              "title": {
+                "romaji": "One Piece: Annecy Festival 60th Anniversary",
+                "english": "One Piece: Annecy Festival 60th Anniversary"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx143293-1ngwckHDsK95.jpg"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2021,
+                "month": 6,
+                "day": 16
+              },
+              "averageScore": 54,
+              "genres": [
+                "Action",
+                "Adventure"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "PREQUEL",
+            "node": {
+              "id": 167404,
+              "isAdult": false,
+              "title": {
+                "romaji": "MONSTERS: Ippaku Sanjou Hiryuu Jigoku",
+                "english": "MONSTERS: 103 Mercies Dragon Damnation"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx167404-QMZJVARntkbv.jpg"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "WINTER",
+              "seasonYear": 2024,
+              "startDate": {
+                "year": 2024,
+                "month": 1,
+                "day": 21
+              },
+              "averageScore": 76,
+              "genres": [
+                "Action",
+                "Comedy",
+                "Drama"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "ALTERNATIVE",
+            "node": {
+              "id": 171630,
+              "isAdult": false,
+              "title": {
+                "romaji": "THE ONE PIECE",
+                "english": "THE ONE PIECE"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx171630-JDUHqR6V2prg.jpg"
+              },
+              "format": "ONA",
+              "status": "NOT_YET_RELEASED",
+              "episodes": 7,
+              "season": "WINTER",
+              "seasonYear": 2027,
+              "startDate": {
+                "year": 2027,
+                "month": 2,
+                "day": 4
+              },
+              "averageScore": null,
+              "genres": [
+                "Adventure"
+              ],
+              "nextAiringEpisode": {
+                "episode": 1,
+                "airingAt": 1801728000
+              },
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "OTHER",
+            "node": {
+              "id": 177475,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE×KAWAISOUNI! Kono Boushi wo Omae ni Azukeru",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx177475-8HlvUgopoH0S.png"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2024,
+                "month": 3,
+                "day": 3
+              },
+              "averageScore": 59,
+              "genres": [
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 182469,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FAN LETTER",
+                "english": "ONE PIECE FAN LETTER"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx182469-JQ808NBPxmgn.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "FALL",
+              "seasonYear": 2024,
+              "startDate": {
+                "year": 2024,
+                "month": 10,
+                "day": 20
+              },
+              "averageScore": 89,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SUMMARY",
+            "node": {
+              "id": 183423,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Gyojin Tou-hen",
+                "english": "One Piece Log: Fish-Man Island Saga"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx183423-6Iiu194UDxD0.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 21,
+              "season": "FALL",
+              "seasonYear": 2024,
+              "startDate": {
+                "year": 2024,
+                "month": 11,
+                "day": 3
+              },
+              "averageScore": 77,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "CHARACTER",
+            "node": {
+              "id": 187225,
+              "isAdult": false,
+              "title": {
+                "romaji": "LOS ANGELES LAKERS x ONE PIECE",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx187225-H0ppAOkOYMxM.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "WINTER",
+              "seasonYear": 2025,
+              "startDate": {
+                "year": 2025,
+                "month": 2,
+                "day": 28
+              },
+              "averageScore": 76,
+              "genres": [
+                "Action",
+                "Comedy",
+                "Fantasy",
+                "Sports"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 188668,
+              "isAdult": false,
+              "title": {
+                "romaji": "Koisuru ONE PIECE",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx188668-rOB7rkgOz89w.jpg"
+              },
+              "format": "ONA",
+              "status": "FINISHED",
+              "episodes": 5,
+              "season": "SPRING",
+              "seasonYear": 2025,
+              "startDate": {
+                "year": 2025,
+                "month": 4,
+                "day": 1
+              },
+              "averageScore": 66,
+              "genres": [
+                "Comedy",
+                "Romance"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 197178,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE HEROINES",
+                "english": "ONE PIECE HEROINES"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx197178-Ui8PY9HQbNgu.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2026,
+              "startDate": {
+                "year": 2026,
+                "month": 7,
+                "day": 5
+              },
+              "averageScore": 77,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 187380,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE: Original Episode/Luffy, Law",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx187380-RZmxpJyB3A6Y.jpg"
+              },
+              "format": "SPECIAL",
+              "status": "FINISHED",
+              "episodes": 1,
+              "season": "WINTER",
+              "seasonYear": 2025,
+              "startDate": {
+                "year": 2025,
+                "month": 1,
+                "day": 19
+              },
+              "averageScore": 64,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SPIN_OFF",
+            "node": {
+              "id": 204432,
+              "isAdult": false,
+              "title": {
+                "romaji": "CHOPPER's",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx204432-h8U4bVnSU6bM.png"
+              },
+              "format": "TV_SHORT",
+              "status": "FINISHED",
+              "episodes": 12,
+              "season": "WINTER",
+              "seasonYear": 2026,
+              "startDate": {
+                "year": 2026,
+                "month": 1,
+                "day": 5
+              },
+              "averageScore": 58,
+              "genres": [
+                "Slice of Life"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 215855,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: GOD VALLEY",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b215855-z86bqRqVcr13.png"
+              },
+              "format": "MOVIE",
+              "status": "NOT_YET_RELEASED",
+              "episodes": 1,
+              "season": "SUMMER",
+              "seasonYear": 2027,
+              "startDate": {
+                "year": 2027,
+                "month": null,
+                "day": null
+              },
+              "averageScore": null,
+              "genres": [],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "SIDE_STORY",
+            "node": {
+              "id": 215856,
+              "isAdult": false,
+              "title": {
+                "romaji": "ONE PIECE FILM: BAAD",
+                "english": null
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b215856-0V3mzYbhODqZ.png"
+              },
+              "format": "MOVIE",
+              "status": "NOT_YET_RELEASED",
+              "episodes": 1,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2029,
+                "month": null,
+                "day": null
+              },
+              "averageScore": null,
+              "genres": [],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          }
+        ]
+      },
+      "recommendations": {
+        "nodes": [
+          {
+            "mediaRecommendation": {
+              "id": 11061,
+              "isAdult": false,
+              "title": {
+                "romaji": "HUNTER×HUNTER (2011)",
+                "english": "Hunter x Hunter (2011)"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx11061-y5gsT1hoHuHw.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 148,
+              "season": "FALL",
+              "seasonYear": 2011,
+              "startDate": {
+                "year": 2011,
+                "month": 10,
+                "day": 2
+              },
+              "averageScore": 89,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 20,
+              "isAdult": false,
+              "title": {
+                "romaji": "NARUTO",
+                "english": "Naruto"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20-dE6UHbFFg1A5.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 220,
+              "season": "FALL",
+              "seasonYear": 2002,
+              "startDate": {
+                "year": 2002,
+                "month": 10,
+                "day": 3
+              },
+              "averageScore": 80,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 1735,
+              "isAdult": false,
+              "title": {
+                "romaji": "NARUTO: Shippuuden",
+                "english": "Naruto: Shippuden"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 500,
+              "season": "WINTER",
+              "seasonYear": 2007,
+              "startDate": {
+                "year": 2007,
+                "month": 2,
+                "day": 15
+              },
+              "averageScore": 82,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Drama",
+                "Fantasy",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 97940,
+              "isAdult": false,
+              "title": {
+                "romaji": "Black Clover",
+                "english": "Black Clover"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx97940-fyh8o7gNbha0.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 170,
+              "season": "FALL",
+              "seasonYear": 2017,
+              "startDate": {
+                "year": 2017,
+                "month": 10,
+                "day": 3
+              },
+              "averageScore": 79,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 223,
+              "isAdult": false,
+              "title": {
+                "romaji": "Dragon Ball",
+                "english": "Dragon Ball"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx223-scE5uJfXqqj8.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 153,
+              "season": "WINTER",
+              "seasonYear": 1986,
+              "startDate": {
+                "year": 1986,
+                "month": 2,
+                "day": 26
+              },
+              "averageScore": 78,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy",
+                "Sci-Fi",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 813,
+              "isAdult": false,
+              "title": {
+                "romaji": "Dragon Ball Z",
+                "english": "Dragon Ball Z"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx813-ZhnFNOeCU5dQ.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 291,
+              "season": "SPRING",
+              "seasonYear": 1989,
+              "startDate": {
+                "year": 1989,
+                "month": 4,
+                "day": 26
+              },
+              "averageScore": 81,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 269,
+              "isAdult": false,
+              "title": {
+                "romaji": "BLEACH",
+                "english": "Bleach"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx269-d2GmRkJbMopq.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 366,
+              "season": "FALL",
+              "seasonYear": 2004,
+              "startDate": {
+                "year": 2004,
+                "month": 10,
+                "day": 5
+              },
+              "averageScore": 79,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 6702,
+              "isAdult": false,
+              "title": {
+                "romaji": "FAIRY TAIL",
+                "english": "Fairy Tail"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b6702-KI4qgSMyI8Pm.png"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 175,
+              "season": "FALL",
+              "seasonYear": 2009,
+              "startDate": {
+                "year": 2009,
+                "month": 10,
+                "day": 12
+              },
+              "averageScore": 72,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 5114,
+              "isAdult": false,
+              "title": {
+                "romaji": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+                "english": "Fullmetal Alchemist: Brotherhood"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx5114-nSWCgQlmOMtj.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 64,
+              "season": "SPRING",
+              "seasonYear": 2009,
+              "startDate": {
+                "year": 2009,
+                "month": 4,
+                "day": 5
+              },
+              "averageScore": 90,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 116674,
+              "isAdult": false,
+              "title": {
+                "romaji": "BLEACH: Sennen Kessen-hen",
+                "english": "BLEACH: Thousand-Year Blood War"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx116674-p3zK4PUX2Aag.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 13,
+              "season": "FALL",
+              "seasonYear": 2022,
+              "startDate": {
+                "year": 2022,
+                "month": 10,
+                "day": 11
+              },
+              "averageScore": 88,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Supernatural"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 136,
+              "isAdult": false,
+              "title": {
+                "romaji": "HUNTER×HUNTER",
+                "english": "Hunter x Hunter"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx136-gj0bbCpDNrKG.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 62,
+              "season": "FALL",
+              "seasonYear": 1999,
+              "startDate": {
+                "year": 1999,
+                "month": 10,
+                "day": 16
+              },
+              "averageScore": 83,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null
+            }
+          },
+          {
+            "mediaRecommendation": {
+              "id": 21459,
+              "isAdult": false,
+              "title": {
+                "romaji": "Boku no Hero Academia",
+                "english": "My Hero Academia"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21459-nYh85uj2Fuwr.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 13,
+              "season": "SPRING",
+              "seasonYear": 2016,
+              "startDate": {
+                "year": 2016,
+                "month": 4,
+                "day": 3
+              },
+              "averageScore": 76,
+              "genres": [
+                "Action",
+                "Adventure",
+                "Comedy"
+              ],
+              "nextAiringEpisode": null
+            }
+          }
+        ]
+      }
+    }
+  }
+}

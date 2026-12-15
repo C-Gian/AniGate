@@ -3,7 +3,8 @@
   "variables": {
     "sort": [
       "POPULARITY_DESC"
-    ]
+    ],
+    "perPage": 18
   },
   "data": {
     "Page": {
@@ -23,6 +24,11 @@
           "episodes": 10,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 20
+          },
           "averageScore": 82,
           "genres": [
             "Action",
@@ -46,6 +52,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 2
+          },
           "averageScore": 85,
           "genres": [
             "Drama",
@@ -71,6 +82,11 @@
           "episodes": null,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 3
+          },
           "averageScore": 88,
           "genres": [
             "Action",
@@ -96,6 +112,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 9,
+            "day": 27
+          },
           "averageScore": 80,
           "genres": [
             "Action",
@@ -120,6 +141,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 9
+          },
           "averageScore": 77,
           "genres": [
             "Drama",
@@ -145,6 +171,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 4
+          },
           "averageScore": 75,
           "genres": [
             "Comedy",
@@ -171,6 +202,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 7
+          },
           "averageScore": 73,
           "genres": [
             "Adventure",
@@ -198,6 +234,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 1
+          },
           "averageScore": 75,
           "genres": [
             "Action",
@@ -224,6 +265,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 11,
+            "day": 26
+          },
           "averageScore": 82,
           "genres": [
             "Drama",
@@ -248,6 +294,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 4
+          },
           "averageScore": 83,
           "genres": [
             "Romance",
@@ -274,6 +325,11 @@
           "episodes": 11,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 9,
+            "day": 25
+          },
           "averageScore": 86,
           "genres": [
             "Action",
@@ -299,6 +355,11 @@
           "episodes": 1,
           "season": "FALL",
           "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 23
+          },
           "averageScore": 80,
           "genres": [
             "Adventure",
@@ -307,6 +368,188 @@
             "Horror",
             "Mystery",
             "Sci-Fi"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 213805,
+          "isAdult": false,
+          "title": {
+            "romaji": "Koori no Jouheki 2nd Season",
+            "english": "The Ramparts of Ice Season 2"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213805-Nokui3uWlIlw.png"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 13,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 2
+          },
+          "averageScore": 84,
+          "genres": [
+            "Comedy",
+            "Drama",
+            "Romance",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": {
+            "episode": 12,
+            "airingAt": 1797519360
+          }
+        },
+        {
+          "id": 143103,
+          "isAdult": false,
+          "title": {
+            "romaji": "Mahoutsukai no Yoru",
+            "english": "Witch on the Holy Night"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx143103-hTYstc586JAL.jpg"
+          },
+          "format": "MOVIE",
+          "status": "FINISHED",
+          "episodes": 1,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 11,
+            "day": 20
+          },
+          "averageScore": 78,
+          "genres": [
+            "Action",
+            "Drama",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 178083,
+          "isAdult": false,
+          "title": {
+            "romaji": "Tokyo Revengers: Santen Sensou-hen",
+            "english": "Tokyo Revengers: War of the Three Titans Arc"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx178083-bg7pg6TCHwtG.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 13,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 3
+          },
+          "averageScore": 78,
+          "genres": [
+            "Action",
+            "Drama",
+            "Romance",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": {
+            "episode": 12,
+            "airingAt": 1797610980
+          }
+        },
+        {
+          "id": 207191,
+          "isAdult": false,
+          "title": {
+            "romaji": "Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.",
+            "english": "Hello, I am a Witch and my Crush Wants me to Make a Love Potion!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207191-VgkIzfH92WoZ.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 12,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 5
+          },
+          "averageScore": 76,
+          "genres": [
+            "Fantasy",
+            "Romance"
+          ],
+          "nextAiringEpisode": {
+            "episode": 12,
+            "airingAt": 1797856200
+          }
+        },
+        {
+          "id": 172192,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kikansha no Mahou wa Tokubetsu desu 2nd Season",
+            "english": "A Returner's Magic Should be Special Season 2"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx172192-W7P5xEUaxF3y.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 12,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 8
+          },
+          "averageScore": 69,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": {
+            "episode": 11,
+            "airingAt": 1797435900
+          }
+        },
+        {
+          "id": 199340,
+          "isAdult": false,
+          "title": {
+            "romaji": "Seishun Buta Yarou wa Dear Friend no Yume wo Minai",
+            "english": "Rascal Does Not Dream of a Dear Friend"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx199340-YQlmzvmcJzyt.jpg"
+          },
+          "format": "MOVIE",
+          "status": "FINISHED",
+          "episodes": 1,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 16
+          },
+          "averageScore": 85,
+          "genres": [
+            "Drama",
+            "Psychological",
+            "Romance",
+            "Supernatural"
           ],
           "nextAiringEpisode": null
         }

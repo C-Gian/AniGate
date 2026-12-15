@@ -1,0 +1,724 @@
+{
+  "operation": "search",
+  "variables": {
+    "page": 2,
+    "sort": [
+      "POPULARITY_DESC"
+    ]
+  },
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "currentPage": 2,
+        "hasNextPage": true
+      },
+      "media": [
+        {
+          "id": 104578,
+          "isAdult": false,
+          "title": {
+            "romaji": "Shingeki no Kyojin Season 3 Part 2",
+            "english": "Attack on Titan Season 3 Part 2"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx104578-k61nx3LPjvgd.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 10,
+          "season": "SPRING",
+          "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 4,
+            "day": 29
+          },
+          "averageScore": 89,
+          "genres": [
+            "Action",
+            "Drama",
+            "Fantasy",
+            "Mystery"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 1735,
+          "isAdult": false,
+          "title": {
+            "romaji": "NARUTO: Shippuuden",
+            "english": "Naruto: Shippuden"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 500,
+          "season": "WINTER",
+          "seasonYear": 2007,
+          "startDate": {
+            "year": 2007,
+            "month": 2,
+            "day": 15
+          },
+          "averageScore": 82,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama",
+            "Fantasy",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21234,
+          "isAdult": false,
+          "title": {
+            "romaji": "Boku dake ga Inai Machi",
+            "english": "ERASED"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21234-XmqW39aQ9o7O.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "WINTER",
+          "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 1,
+            "day": 8
+          },
+          "averageScore": 81,
+          "genres": [
+            "Drama",
+            "Mystery",
+            "Psychological",
+            "Supernatural",
+            "Thriller"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 100166,
+          "isAdult": false,
+          "title": {
+            "romaji": "Boku no Hero Academia 3",
+            "english": "My Hero Academia Season 3"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx100166-jUCZYbzn2XLw.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 25,
+          "season": "SPRING",
+          "seasonYear": 2018,
+          "startDate": {
+            "year": 2018,
+            "month": 4,
+            "day": 7
+          },
+          "averageScore": 79,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 97940,
+          "isAdult": false,
+          "title": {
+            "romaji": "Black Clover",
+            "english": "Black Clover"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx97940-fyh8o7gNbha0.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 170,
+          "season": "FALL",
+          "seasonYear": 2017,
+          "startDate": {
+            "year": 2017,
+            "month": 10,
+            "day": 3
+          },
+          "averageScore": 79,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 9253,
+          "isAdult": false,
+          "title": {
+            "romaji": "Steins;Gate",
+            "english": "Steins;Gate"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx9253-tIUXF2gfU8Sg.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 24,
+          "season": "SPRING",
+          "seasonYear": 2011,
+          "startDate": {
+            "year": 2011,
+            "month": 4,
+            "day": 6
+          },
+          "averageScore": 89,
+          "genres": [
+            "Drama",
+            "Psychological",
+            "Sci-Fi",
+            "Thriller"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 20464,
+          "isAdult": false,
+          "title": {
+            "romaji": "Haikyuu!!",
+            "english": "HAIKYU!!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20464-ooZUyBe4ptp9.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 25,
+          "season": "SPRING",
+          "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 4,
+            "day": 6
+          },
+          "averageScore": 83,
+          "genres": [
+            "Comedy",
+            "Drama",
+            "Sports"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 101291,
+          "isAdult": false,
+          "title": {
+            "romaji": "Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai",
+            "english": "Rascal Does Not Dream of Bunny Girl Senpai"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101291-wfEdgPqtfU0l.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 13,
+          "season": "FALL",
+          "seasonYear": 2018,
+          "startDate": {
+            "year": 2018,
+            "month": 10,
+            "day": 4
+          },
+          "averageScore": 81,
+          "genres": [
+            "Comedy",
+            "Drama",
+            "Mystery",
+            "Psychological",
+            "Romance",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 140960,
+          "isAdult": false,
+          "title": {
+            "romaji": "SPY×FAMILY",
+            "english": "SPY x FAMILY"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx140960-Kb6R5nYQfjmP.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "SPRING",
+          "seasonYear": 2022,
+          "startDate": {
+            "year": 2022,
+            "month": 4,
+            "day": 9
+          },
+          "averageScore": 83,
+          "genres": [
+            "Action",
+            "Comedy",
+            "Slice of Life",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 101921,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen",
+            "english": "Kaguya-sama: Love is War"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101921-ufrjLzhSz7L1.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "WINTER",
+          "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 1,
+            "day": 12
+          },
+          "averageScore": 83,
+          "genres": [
+            "Comedy",
+            "Psychological",
+            "Romance",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 105333,
+          "isAdult": false,
+          "title": {
+            "romaji": "Dr. STONE",
+            "english": "Dr. STONE"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx105333-GybuoSoOZfpH.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 24,
+          "season": "SUMMER",
+          "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 7,
+            "day": 5
+          },
+          "averageScore": 81,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Sci-Fi"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 101348,
+          "isAdult": false,
+          "title": {
+            "romaji": "VINLAND SAGA",
+            "english": "Vinland Saga"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101348-2fhDFPCuMNiz.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 24,
+          "season": "SUMMER",
+          "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 7,
+            "day": 8
+          },
+          "averageScore": 87,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Drama"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21827,
+          "isAdult": false,
+          "title": {
+            "romaji": "Violet Evergarden",
+            "english": "Violet Evergarden"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21827-ubzq619ZA2E9.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 13,
+          "season": "WINTER",
+          "seasonYear": 2018,
+          "startDate": {
+            "year": 2018,
+            "month": 1,
+            "day": 11
+          },
+          "averageScore": 85,
+          "genres": [
+            "Drama",
+            "Fantasy",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 124080,
+          "isAdult": false,
+          "title": {
+            "romaji": "Horimiya",
+            "english": "Horimiya"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx124080-3i22mRVPBS0T.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 13,
+          "season": "WINTER",
+          "seasonYear": 2021,
+          "startDate": {
+            "year": 2021,
+            "month": 1,
+            "day": 10
+          },
+          "averageScore": 81,
+          "genres": [
+            "Comedy",
+            "Romance",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 4224,
+          "isAdult": false,
+          "title": {
+            "romaji": "Toradora!",
+            "english": "Toradora!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx4224-PXVMBLNwy2aF.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 25,
+          "season": "FALL",
+          "seasonYear": 2008,
+          "startDate": {
+            "year": 2008,
+            "month": 10,
+            "day": 2
+          },
+          "averageScore": 77,
+          "genres": [
+            "Comedy",
+            "Drama",
+            "Romance",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 20613,
+          "isAdult": false,
+          "title": {
+            "romaji": "Akame ga Kill!",
+            "english": "Akame ga Kill!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20613-HXHpec4bemk5.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 24,
+          "season": "SUMMER",
+          "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 7,
+            "day": 7
+          },
+          "averageScore": 73,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Drama",
+            "Fantasy",
+            "Horror",
+            "Psychological",
+            "Thriller"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 19815,
+          "isAdult": false,
+          "title": {
+            "romaji": "No Game No Life",
+            "english": "No Game, No Life"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b19815-sEOQ9yQaPKlk.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "SPRING",
+          "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 4,
+            "day": 9
+          },
+          "averageScore": 77,
+          "genres": [
+            "Adventure",
+            "Comedy",
+            "Ecchi",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 20447,
+          "isAdult": false,
+          "title": {
+            "romaji": "Noragami",
+            "english": "Noragami"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20447-EoQXeygHaVCK.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 12,
+          "season": "WINTER",
+          "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 1,
+            "day": 5
+          },
+          "averageScore": 78,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 104276,
+          "isAdult": false,
+          "title": {
+            "romaji": "Boku no Hero Academia 4",
+            "english": "My Hero Academia Season 4"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx104276-SnEowMvesWIE.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 25,
+          "season": "FALL",
+          "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 10,
+            "day": 12
+          },
+          "averageScore": 78,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama",
+            "Sci-Fi"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 269,
+          "isAdult": false,
+          "title": {
+            "romaji": "BLEACH",
+            "english": "Bleach"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx269-d2GmRkJbMopq.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 366,
+          "season": "FALL",
+          "seasonYear": 2004,
+          "startDate": {
+            "year": 2004,
+            "month": 10,
+            "day": 5
+          },
+          "averageScore": 79,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 20789,
+          "isAdult": false,
+          "title": {
+            "romaji": "Nanatsu no Taizai",
+            "english": "The Seven Deadly Sins"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx20789-Ma5ouSYPkru9.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 24,
+          "season": "FALL",
+          "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 10,
+            "day": 5
+          },
+          "averageScore": 72,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Ecchi",
+            "Fantasy",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21202,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kono Subarashii Sekai ni Shukufuku wo!",
+            "english": "KONOSUBA -God's blessing on this wonderful world!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21202-mPOr80AEjUcZ.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 10,
+          "season": "WINTER",
+          "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 1,
+            "day": 14
+          },
+          "averageScore": 79,
+          "genres": [
+            "Adventure",
+            "Comedy",
+            "Ecchi",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 112151,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kimetsu no Yaiba: Mugen Ressha-hen",
+            "english": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx112151-1qlQwPB1RrJe.png"
+          },
+          "format": "MOVIE",
+          "status": "FINISHED",
+          "episodes": 1,
+          "season": "FALL",
+          "seasonYear": 2020,
+          "startDate": {
+            "year": 2020,
+            "month": 10,
+            "day": 16
+          },
+          "averageScore": 83,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Drama",
+            "Fantasy",
+            "Mystery",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 1575,
+          "isAdult": false,
+          "title": {
+            "romaji": "Code Geass: Hangyaku no Lelouch",
+            "english": "Code Geass: Lelouch of the Rebellion"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1575-hsmWM2ydNm1m.jpg"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 25,
+          "season": "FALL",
+          "seasonYear": 2006,
+          "startDate": {
+            "year": 2006,
+            "month": 10,
+            "day": 6
+          },
+          "averageScore": 85,
+          "genres": [
+            "Action",
+            "Drama",
+            "Mecha",
+            "Sci-Fi",
+            "Thriller"
+          ],
+          "nextAiringEpisode": null
+        }
+      ]
+    }
+  }
+}

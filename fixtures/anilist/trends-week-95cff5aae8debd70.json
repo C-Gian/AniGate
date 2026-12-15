@@ -1,0 +1,1849 @@
+{
+  "operation": "trends-week",
+  "variables": {
+    "page": 1
+  },
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "hasNextPage": true
+      },
+      "mediaTrends": [
+        {
+          "mediaId": 212888,
+          "date": 1797174000,
+          "trending": 18162,
+          "media": {
+            "id": 212888,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tempal: Item no Chikara",
+              "english": "Overgeared"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212888-NhyvqPt5aIuJ.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195604,
+          "date": 1797087600,
+          "trending": 12338,
+          "media": {
+            "id": 195604,
+            "isAdult": false,
+            "title": {
+              "romaji": "Black Clover 2nd Season",
+              "english": "Black Clover Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 88,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797688800
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195516,
+          "date": 1797001200,
+          "trending": 11797,
+          "media": {
+            "id": 195516,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kusuriya no Hitorigoto 3rd Season",
+              "english": "The Apothecary Diaries Season 3"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 2
+            },
+            "averageScore": 85,
+            "genres": [
+              "Drama",
+              "Mystery"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797602400
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 212888,
+          "date": 1797260400,
+          "trending": 8774,
+          "media": {
+            "id": 212888,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tempal: Item no Chikara",
+              "english": "Overgeared"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212888-NhyvqPt5aIuJ.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 180136,
+          "date": 1796914800,
+          "trending": 7289,
+          "media": {
+            "id": 180136,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru",
+              "english": "The Exiled Heavy Knight Knows How to Game the System"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx180136-gtMTCRlOD4OE.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 26,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 7,
+              "day": 3
+            },
+            "averageScore": 68,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 25,
+              "airingAt": 1797521160
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 213805,
+          "date": 1796914800,
+          "trending": 6869,
+          "media": {
+            "id": 213805,
+            "isAdult": false,
+            "title": {
+              "romaji": "Koori no Jouheki 2nd Season",
+              "english": "The Ramparts of Ice Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213805-Nokui3uWlIlw.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 2
+            },
+            "averageScore": 84,
+            "genres": [
+              "Comedy",
+              "Drama",
+              "Romance",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797519360
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195516,
+          "date": 1797087600,
+          "trending": 6602,
+          "media": {
+            "id": 195516,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kusuriya no Hitorigoto 3rd Season",
+              "english": "The Apothecary Diaries Season 3"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 2
+            },
+            "averageScore": 85,
+            "genres": [
+              "Drama",
+              "Mystery"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797602400
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 191656,
+          "date": 1797087600,
+          "trending": 6185,
+          "media": {
+            "id": 191656,
+            "isAdult": false,
+            "title": {
+              "romaji": "Seitokai ni mo Ana wa Aru!",
+              "english": "Even the Student Council Has Its Holes!"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191656-xFHtxM8SUTdU.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 75,
+            "genres": [
+              "Comedy",
+              "Ecchi",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797694200
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195604,
+          "date": 1797174000,
+          "trending": 6090,
+          "media": {
+            "id": 195604,
+            "isAdult": false,
+            "title": {
+              "romaji": "Black Clover 2nd Season",
+              "english": "Black Clover Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 88,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797688800
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 207191,
+          "date": 1797260400,
+          "trending": 5661,
+          "media": {
+            "id": 207191,
+            "isAdult": false,
+            "title": {
+              "romaji": "Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.",
+              "english": "Hello, I am a Witch and my Crush Wants me to Make a Love Potion!"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207191-VgkIzfH92WoZ.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": 76,
+            "genres": [
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797856200
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 204389,
+          "date": 1797087600,
+          "trending": 5508,
+          "media": {
+            "id": 204389,
+            "isAdult": false,
+            "title": {
+              "romaji": "Yasei no Last Boss ga Arawareta! 2nd Season",
+              "english": "A Wild Last Boss Appeared! Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx204389-jCoFCeTthDMy.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 26
+            },
+            "averageScore": 76,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 205909,
+          "date": 1797001200,
+          "trending": 5463,
+          "media": {
+            "id": 205909,
+            "isAdult": false,
+            "title": {
+              "romaji": "Hotaru no Yomeiri",
+              "english": "Firefly Wedding"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205909-DM0fAzNQulod.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 9
+            },
+            "averageScore": 77,
+            "genres": [
+              "Drama",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797604200
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 189123,
+          "date": 1797174000,
+          "trending": 5187,
+          "media": {
+            "id": 189123,
+            "isAdult": false,
+            "title": {
+              "romaji": "Ao no Hako Season 2",
+              "english": "Blue Box Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx189123-0secXELIhkIW.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 83,
+            "genres": [
+              "Romance",
+              "Slice of Life",
+              "Sports"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797751800
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 186541,
+          "date": 1797174000,
+          "trending": 4890,
+          "media": {
+            "id": 186541,
+            "isAdult": false,
+            "title": {
+              "romaji": "Mezametara Saikyou Soubi to Uchuusen-mochi datta node, Ikkodate Mezashite Youhei to shite Jiyuu ni Ikitai",
+              "english": "Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx186541-caYpLsLmbCh7.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 68,
+            "genres": [
+              "Action",
+              "Comedy",
+              "Drama",
+              "Mecha",
+              "Romance",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797769800
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 205896,
+          "date": 1797174000,
+          "trending": 4858,
+          "media": {
+            "id": 205896,
+            "isAdult": false,
+            "title": {
+              "romaji": "Shinja Zero no Megami-sama to Hajimeru Isekai Kouryaku",
+              "english": "Full Clearing Another World under a Goddess with Zero Believers"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205896-ElrV8oVAsuax.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            },
+            "averageScore": 65,
+            "genres": [
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797777000
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 159042,
+          "date": 1796828400,
+          "trending": 4714,
+          "media": {
+            "id": 159042,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tensei Shitara Ken Deshita 2nd Season",
+              "english": "Reincarnated as a Sword Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx159042-GGFwlDskc5vR.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 1
+            },
+            "averageScore": 75,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797435000
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 185756,
+          "date": 1797174000,
+          "trending": 4681,
+          "media": {
+            "id": 185756,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
+              "english": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World Season 3"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx185756-xPCl0RyQ7fXD.jpg"
+            },
+            "format": "TV",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 28
+            },
+            "averageScore": 71,
+            "genres": [
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195516,
+          "date": 1797174000,
+          "trending": 4554,
+          "media": {
+            "id": 195516,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kusuriya no Hitorigoto 3rd Season",
+              "english": "The Apothecary Diaries Season 3"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 2
+            },
+            "averageScore": 85,
+            "genres": [
+              "Drama",
+              "Mystery"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797602400
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 202250,
+          "date": 1797087600,
+          "trending": 4548,
+          "media": {
+            "id": 202250,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kashita Maryoku wa [Revo Barai] de Kyousei Choushuu",
+              "english": "Magic Repo Man: Dumped by My Party, I’ll Cash In With a Cute Support Fairy to Become the Strongest!"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx202250-mpm2cvr92Au2.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 62,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797697800
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 211778,
+          "date": 1796828400,
+          "trending": 4335,
+          "media": {
+            "id": 211778,
+            "isAdult": false,
+            "title": {
+              "romaji": "Sekai Saikyou no Majo, Hajimemashita",
+              "english": "The World's Strongest Witch"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx211778-0MXK5HqVFBYH.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 7
+            },
+            "averageScore": 71,
+            "genres": [
+              "Action",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797426000
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 206814,
+          "date": 1797174000,
+          "trending": 4062,
+          "media": {
+            "id": 206814,
+            "isAdult": false,
+            "title": {
+              "romaji": "Dragon Ball Super: Beerus",
+              "english": "Dragon Ball Super: Beerus"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206814-PVVzRbf1IQpe.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 11
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797776100
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 21,
+          "date": 1797087600,
+          "trending": 3873,
+          "media": {
+            "id": 21,
+            "isAdult": false,
+            "title": {
+              "romaji": "ONE PIECE",
+              "english": "ONE PIECE"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 1999,
+            "startDate": {
+              "year": 1999,
+              "month": 10,
+              "day": 20
+            },
+            "averageScore": 87,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1181,
+              "airingAt": 1798985760
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 191788,
+          "date": 1797174000,
+          "trending": 3863,
+          "media": {
+            "id": 191788,
+            "isAdult": false,
+            "title": {
+              "romaji": "Aoashi 2nd Season",
+              "english": "Aoashi Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191788-XC6F24LdX6a4.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 24,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 82,
+            "genres": [
+              "Sports"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797753600
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 209219,
+          "date": 1797260400,
+          "trending": 3861,
+          "media": {
+            "id": 209219,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tensei Goblin Dakedo Shitsumon Aru?",
+              "english": "So What's Wrong with Getting Reborn as a Goblin?"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209219-3yhKlRx0LX3p.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": 64,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797858000
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 21,
+          "date": 1796828400,
+          "trending": 3829,
+          "media": {
+            "id": 21,
+            "isAdult": false,
+            "title": {
+              "romaji": "ONE PIECE",
+              "english": "ONE PIECE"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 1999,
+            "startDate": {
+              "year": 1999,
+              "month": 10,
+              "day": 20
+            },
+            "averageScore": 87,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1181,
+              "airingAt": 1798985760
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 169581,
+          "date": 1797087600,
+          "trending": 3789,
+          "media": {
+            "id": 169581,
+            "isAdult": false,
+            "title": {
+              "romaji": "Magical★Explorer: Eroge no Yuujin Chara ni Tensei Shitakedo, Game Chishiki Tsukatte Jiyuu ni Ikiru",
+              "english": "Magical Explorer"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx169581-UlAviVH36Hxi.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 69,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Ecchi",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 13,
+              "airingAt": 1797692400
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 191656,
+          "date": 1797174000,
+          "trending": 3776,
+          "media": {
+            "id": 191656,
+            "isAdult": false,
+            "title": {
+              "romaji": "Seitokai ni mo Ana wa Aru!",
+              "english": "Even the Student Council Has Its Holes!"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191656-xFHtxM8SUTdU.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 75,
+            "genres": [
+              "Comedy",
+              "Ecchi",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797694200
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 212888,
+          "date": 1796828400,
+          "trending": 3745,
+          "media": {
+            "id": 212888,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tempal: Item no Chikara",
+              "english": "Overgeared"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212888-NhyvqPt5aIuJ.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 180136,
+          "date": 1797001200,
+          "trending": 3718,
+          "media": {
+            "id": 180136,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru",
+              "english": "The Exiled Heavy Knight Knows How to Game the System"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx180136-gtMTCRlOD4OE.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 26,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 7,
+              "day": 3
+            },
+            "averageScore": 68,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 25,
+              "airingAt": 1797521160
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 178083,
+          "date": 1797001200,
+          "trending": 3710,
+          "media": {
+            "id": 178083,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tokyo Revengers: Santen Sensou-hen",
+              "english": "Tokyo Revengers: War of the Three Titans Arc"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx178083-bg7pg6TCHwtG.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 78,
+            "genres": [
+              "Action",
+              "Drama",
+              "Romance",
+              "Supernatural"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797610980
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 207329,
+          "date": 1796828400,
+          "trending": 3677,
+          "media": {
+            "id": 207329,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu?",
+              "english": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 7
+            },
+            "averageScore": 73,
+            "genres": [
+              "Adventure",
+              "Comedy",
+              "Fantasy",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797951600
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 21,
+          "date": 1797174000,
+          "trending": 3673,
+          "media": {
+            "id": 21,
+            "isAdult": false,
+            "title": {
+              "romaji": "ONE PIECE",
+              "english": "ONE PIECE"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 1999,
+            "startDate": {
+              "year": 1999,
+              "month": 10,
+              "day": 20
+            },
+            "averageScore": 87,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1181,
+              "airingAt": 1798985760
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 21,
+          "date": 1797260400,
+          "trending": 3528,
+          "media": {
+            "id": 21,
+            "isAdult": false,
+            "title": {
+              "romaji": "ONE PIECE",
+              "english": "ONE PIECE"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 1999,
+            "startDate": {
+              "year": 1999,
+              "month": 10,
+              "day": 20
+            },
+            "averageScore": 87,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1181,
+              "airingAt": 1798985760
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195604,
+          "date": 1797260400,
+          "trending": 3527,
+          "media": {
+            "id": 195604,
+            "isAdult": false,
+            "title": {
+              "romaji": "Black Clover 2nd Season",
+              "english": "Black Clover Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195604-tSZcfKbVqSEG.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 88,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797688800
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 180894,
+          "date": 1797087600,
+          "trending": 3486,
+          "media": {
+            "id": 180894,
+            "isAdult": false,
+            "title": {
+              "romaji": "Romelia Senki: Maou wo Taoshita nochi mo Jinrui Yabasou dakara Guntai Soshiki Shita",
+              "english": "Romelia War Chronicle"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx180894-o3pz4DWFm3je.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 74,
+            "genres": [
+              "Adventure",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797681600
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 21,
+          "date": 1797001200,
+          "trending": 3481,
+          "media": {
+            "id": 21,
+            "isAdult": false,
+            "title": {
+              "romaji": "ONE PIECE",
+              "english": "ONE PIECE"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 1999,
+            "startDate": {
+              "year": 1999,
+              "month": 10,
+              "day": 20
+            },
+            "averageScore": 87,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1181,
+              "airingAt": 1798985760
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 187402,
+          "date": 1797087600,
+          "trending": 3460,
+          "media": {
+            "id": 187402,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu",
+              "english": "A Tale of the Secret Saint"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx187402-ReKkLwFmMV3q.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 69,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 13,
+              "airingAt": 1797685200
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 21,
+          "date": 1796914800,
+          "trending": 3352,
+          "media": {
+            "id": 21,
+            "isAdult": false,
+            "title": {
+              "romaji": "ONE PIECE",
+              "english": "ONE PIECE"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-ELSYx3yMPcKM.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 1999,
+            "startDate": {
+              "year": 1999,
+              "month": 10,
+              "day": 20
+            },
+            "averageScore": 87,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1181,
+              "airingAt": 1798985760
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 213805,
+          "date": 1797001200,
+          "trending": 3169,
+          "media": {
+            "id": 213805,
+            "isAdult": false,
+            "title": {
+              "romaji": "Koori no Jouheki 2nd Season",
+              "english": "The Ramparts of Ice Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213805-Nokui3uWlIlw.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 13,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 2
+            },
+            "averageScore": 84,
+            "genres": [
+              "Comedy",
+              "Drama",
+              "Romance",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797519360
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 212888,
+          "date": 1797087600,
+          "trending": 3148,
+          "media": {
+            "id": 212888,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tempal: Item no Chikara",
+              "english": "Overgeared"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212888-NhyvqPt5aIuJ.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 195516,
+          "date": 1797260400,
+          "trending": 3129,
+          "media": {
+            "id": 195516,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kusuriya no Hitorigoto 3rd Season",
+              "english": "The Apothecary Diaries Season 3"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 2
+            },
+            "averageScore": 85,
+            "genres": [
+              "Drama",
+              "Mystery"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797602400
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 212888,
+          "date": 1796914800,
+          "trending": 3122,
+          "media": {
+            "id": 212888,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tempal: Item no Chikara",
+              "english": "Overgeared"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212888-NhyvqPt5aIuJ.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 205909,
+          "date": 1797087600,
+          "trending": 3119,
+          "media": {
+            "id": 205909,
+            "isAdult": false,
+            "title": {
+              "romaji": "Hotaru no Yomeiri",
+              "english": "Firefly Wedding"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205909-DM0fAzNQulod.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 9
+            },
+            "averageScore": 77,
+            "genres": [
+              "Drama",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797604200
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 172192,
+          "date": 1796828400,
+          "trending": 3031,
+          "media": {
+            "id": 172192,
+            "isAdult": false,
+            "title": {
+              "romaji": "Kikansha no Mahou wa Tokubetsu desu 2nd Season",
+              "english": "A Returner's Magic Should be Special Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx172192-W7P5xEUaxF3y.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 8
+            },
+            "averageScore": 69,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797435900
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 212888,
+          "date": 1797001200,
+          "trending": 3020,
+          "media": {
+            "id": 212888,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tempal: Item no Chikara",
+              "english": "Overgeared"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212888-NhyvqPt5aIuJ.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 9,
+              "day": 27
+            },
+            "averageScore": 80,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 207329,
+          "date": 1797346800,
+          "trending": 2838,
+          "media": {
+            "id": 207329,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu?",
+              "english": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 7
+            },
+            "averageScore": 73,
+            "genres": [
+              "Adventure",
+              "Comedy",
+              "Fantasy",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797951600
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 213457,
+          "date": 1796828400,
+          "trending": 2827,
+          "media": {
+            "id": 213457,
+            "isAdult": false,
+            "title": {
+              "romaji": "Fool Night",
+              "english": "Fool Night"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213457-gN5p1GZjK3zi.jpg"
+            },
+            "format": "ONA",
+            "status": "FINISHED",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 11,
+              "day": 26
+            },
+            "averageScore": 82,
+            "genres": [
+              "Drama",
+              "Psychological",
+              "Sci-Fi",
+              "Thriller"
+            ],
+            "nextAiringEpisode": null,
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 136220,
+          "date": 1797001200,
+          "trending": 2541,
+          "media": {
+            "id": 136220,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tusinjeonsaenggi",
+              "english": "Doom Breaker"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx136220-u9sewv3u02mN.jpg"
+            },
+            "format": "MANGA",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": null,
+            "seasonYear": null,
+            "startDate": {
+              "year": 2021,
+              "month": 6,
+              "day": 25
+            },
+            "averageScore": 79,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": null,
+            "type": "MANGA"
+          }
+        },
+        {
+          "mediaId": 180136,
+          "date": 1797087600,
+          "trending": 2525,
+          "media": {
+            "id": 180136,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru",
+              "english": "The Exiled Heavy Knight Knows How to Game the System"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx180136-gtMTCRlOD4OE.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 26,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 7,
+              "day": 3
+            },
+            "averageScore": 68,
+            "genres": [
+              "Action",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 25,
+              "airingAt": 1797521160
+            },
+            "type": "ANIME"
+          }
+        },
+        {
+          "mediaId": 189123,
+          "date": 1797087600,
+          "trending": 2507,
+          "media": {
+            "id": 189123,
+            "isAdult": false,
+            "title": {
+              "romaji": "Ao no Hako Season 2",
+              "english": "Blue Box Season 2"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx189123-0secXELIhkIW.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 4
+            },
+            "averageScore": 83,
+            "genres": [
+              "Romance",
+              "Slice of Life",
+              "Sports"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797751800
+            },
+            "type": "ANIME"
+          }
+        }
+      ]
+    }
+  }
+}

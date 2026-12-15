@@ -1,0 +1,119 @@
+{
+  "operation": "detail",
+  "variables": {
+    "id": 209939
+  },
+  "data": {
+    "Media": {
+      "id": 209939,
+      "isAdult": false,
+      "title": {
+        "romaji": "Sousou no Frieren 3rd Season",
+        "english": null
+      },
+      "coverImage": {
+        "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209939-g2Njkml1rheG.jpg"
+      },
+      "format": "TV",
+      "status": "NOT_YET_RELEASED",
+      "episodes": null,
+      "season": "FALL",
+      "seasonYear": 2027,
+      "startDate": {
+        "year": 2027,
+        "month": 10,
+        "day": null
+      },
+      "averageScore": null,
+      "genres": [
+        "Adventure",
+        "Drama",
+        "Fantasy"
+      ],
+      "nextAiringEpisode": null,
+      "bannerImage": null,
+      "description": "The third season of <i>Sousou no Frieren</i>.",
+      "duration": null,
+      "favourites": 590,
+      "studios": {
+        "nodes": [
+          {
+            "name": "MADHOUSE"
+          }
+        ]
+      },
+      "streamingEpisodes": [],
+      "relations": {
+        "edges": [
+          {
+            "relationType": "PREQUEL",
+            "node": {
+              "id": 182255,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sousou no Frieren 2nd Season",
+                "english": "Frieren: Beyond Journey’s End Season 2"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx182255-butzrqd4I0aC.jpg"
+              },
+              "format": "TV",
+              "status": "FINISHED",
+              "episodes": 10,
+              "season": "WINTER",
+              "seasonYear": 2026,
+              "startDate": {
+                "year": 2026,
+                "month": 1,
+                "day": 16
+              },
+              "averageScore": 87,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "ANIME"
+            }
+          },
+          {
+            "relationType": "ADAPTATION",
+            "node": {
+              "id": 118586,
+              "isAdult": false,
+              "title": {
+                "romaji": "Sousou no Frieren",
+                "english": "Frieren: Beyond Journey’s End"
+              },
+              "coverImage": {
+                "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx118586-CXKgWikBFQgS.jpg"
+              },
+              "format": "MANGA",
+              "status": "RELEASING",
+              "episodes": null,
+              "season": null,
+              "seasonYear": null,
+              "startDate": {
+                "year": 2020,
+                "month": 4,
+                "day": 28
+              },
+              "averageScore": 87,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Fantasy"
+              ],
+              "nextAiringEpisode": null,
+              "type": "MANGA"
+            }
+          }
+        ]
+      },
+      "recommendations": {
+        "nodes": []
+      }
+    }
+  }
+}

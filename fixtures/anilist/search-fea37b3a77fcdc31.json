@@ -28,6 +28,11 @@
           "episodes": 25,
           "season": "SPRING",
           "seasonYear": 2013,
+          "startDate": {
+            "year": 2013,
+            "month": 4,
+            "day": 7
+          },
           "averageScore": 85,
           "genres": [
             "Action",
@@ -52,6 +57,11 @@
           "episodes": 26,
           "season": "SPRING",
           "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 4,
+            "day": 6
+          },
           "averageScore": 82,
           "genres": [
             "Action",
@@ -77,6 +87,11 @@
           "episodes": 24,
           "season": "FALL",
           "seasonYear": 2020,
+          "startDate": {
+            "year": 2020,
+            "month": 10,
+            "day": 3
+          },
           "averageScore": 84,
           "genres": [
             "Action",
@@ -100,6 +115,11 @@
           "episodes": 37,
           "season": "FALL",
           "seasonYear": 2006,
+          "startDate": {
+            "year": 2006,
+            "month": 10,
+            "day": 4
+          },
           "averageScore": 84,
           "genres": [
             "Mystery",
@@ -124,6 +144,11 @@
           "episodes": 13,
           "season": "SPRING",
           "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 4,
+            "day": 3
+          },
           "averageScore": 76,
           "genres": [
             "Action",
@@ -147,6 +172,11 @@
           "episodes": 148,
           "season": "FALL",
           "seasonYear": 2011,
+          "startDate": {
+            "year": 2011,
+            "month": 10,
+            "day": 2
+          },
           "averageScore": 89,
           "genres": [
             "Action",
@@ -170,6 +200,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2015,
+          "startDate": {
+            "year": 2015,
+            "month": 10,
+            "day": 5
+          },
           "averageScore": 82,
           "genres": [
             "Action",
@@ -194,6 +229,11 @@
           "episodes": null,
           "season": "FALL",
           "seasonYear": 1999,
+          "startDate": {
+            "year": 1999,
+            "month": 10,
+            "day": 20
+          },
           "averageScore": 87,
           "genres": [
             "Action",
@@ -222,6 +262,11 @@
           "episodes": 12,
           "season": "SUMMER",
           "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 7,
+            "day": 4
+          },
           "averageScore": 76,
           "genres": [
             "Action",
@@ -248,6 +293,11 @@
           "episodes": 12,
           "season": "SPRING",
           "seasonYear": 2017,
+          "startDate": {
+            "year": 2017,
+            "month": 4,
+            "day": 1
+          },
           "averageScore": 85,
           "genres": [
             "Action",
@@ -272,6 +322,11 @@
           "episodes": 64,
           "season": "SPRING",
           "seasonYear": 2009,
+          "startDate": {
+            "year": 2009,
+            "month": 4,
+            "day": 5
+          },
           "averageScore": 90,
           "genres": [
             "Action",
@@ -296,6 +351,11 @@
           "episodes": 220,
           "season": "FALL",
           "seasonYear": 2002,
+          "startDate": {
+            "year": 2002,
+            "month": 10,
+            "day": 3
+          },
           "averageScore": 80,
           "genres": [
             "Action",
@@ -322,6 +382,11 @@
           "episodes": 1,
           "season": "SUMMER",
           "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 9,
+            "day": 17
+          },
           "averageScore": 88,
           "genres": [
             "Drama",
@@ -345,6 +410,11 @@
           "episodes": 25,
           "season": "SUMMER",
           "seasonYear": 2012,
+          "startDate": {
+            "year": 2012,
+            "month": 7,
+            "day": 8
+          },
           "averageScore": 70,
           "genres": [
             "Action",
@@ -369,6 +439,11 @@
           "episodes": 1,
           "season": "SUMMER",
           "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 8,
+            "day": 26
+          },
           "averageScore": 85,
           "genres": [
             "Drama",
@@ -392,6 +467,11 @@
           "episodes": 12,
           "season": "SUMMER",
           "seasonYear": 2018,
+          "startDate": {
+            "year": 2018,
+            "month": 7,
+            "day": 23
+          },
           "averageScore": 86,
           "genres": [
             "Action",
@@ -416,6 +496,11 @@
           "episodes": 25,
           "season": "SPRING",
           "seasonYear": 2017,
+          "startDate": {
+            "year": 2017,
+            "month": 4,
+            "day": 1
+          },
           "averageScore": 79,
           "genres": [
             "Action",
@@ -439,6 +524,11 @@
           "episodes": 16,
           "season": "WINTER",
           "seasonYear": 2021,
+          "startDate": {
+            "year": 2020,
+            "month": 12,
+            "day": 7
+          },
           "averageScore": 87,
           "genres": [
             "Action",
@@ -463,6 +553,11 @@
           "episodes": 12,
           "season": "FALL",
           "seasonYear": 2022,
+          "startDate": {
+            "year": 2022,
+            "month": 10,
+            "day": 12
+          },
           "averageScore": 83,
           "genres": [
             "Action",
@@ -487,6 +582,11 @@
           "episodes": 12,
           "season": "WINTER",
           "seasonYear": 2019,
+          "startDate": {
+            "year": 2019,
+            "month": 1,
+            "day": 10
+          },
           "averageScore": 83,
           "genres": [
             "Drama",
@@ -513,6 +613,11 @@
           "episodes": 25,
           "season": "SPRING",
           "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 4,
+            "day": 4
+          },
           "averageScore": 81,
           "genres": [
             "Action",
@@ -540,6 +645,11 @@
           "episodes": 12,
           "season": "SUMMER",
           "seasonYear": 2016,
+          "startDate": {
+            "year": 2016,
+            "month": 7,
+            "day": 12
+          },
           "averageScore": 84,
           "genres": [
             "Action",
@@ -566,6 +676,11 @@
           "episodes": 22,
           "season": "WINTER",
           "seasonYear": 2015,
+          "startDate": {
+            "year": 2015,
+            "month": 1,
+            "day": 10
+          },
           "averageScore": 79,
           "genres": [
             "Action",
@@ -590,6 +705,11 @@
           "episodes": 22,
           "season": "FALL",
           "seasonYear": 2014,
+          "startDate": {
+            "year": 2014,
+            "month": 10,
+            "day": 10
+          },
           "averageScore": 84,
           "genres": [
             "Drama",
