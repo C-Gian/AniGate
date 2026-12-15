@@ -84,6 +84,8 @@ export type RetryOptions = {
   fetchImpl?: FetchLike;
   random?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** false = un 429 non si ritenta qui: lo gestisce il chiamante (es. coda AniList con Retry-After). */
+  retryOn429?: boolean;
 };
 
 const defaultSleep = (ms: number) =>
@@ -95,8 +97,8 @@ export function backoffDelay(attempt: number, random: () => number = Math.random
   return Math.floor(random() * cap);
 }
 
-function isRetryableStatus(status: number): boolean {
-  return status === 429 || status >= 500;
+function isRetryableStatus(status: number, retryOn429: boolean): boolean {
+  return (status === 429 && retryOn429) || status >= 500;
 }
 
 /**
@@ -132,7 +134,7 @@ export async function fetchWithRetry(
       const response = await doFetch(url, { ...init, signal: controller.signal });
       if (scope === "headers") clearTimeout(timer);
 
-      if (isRetryableStatus(response.status) && attempt < retries) {
+      if (isRetryableStatus(response.status, options.retryOn429 ?? true) && attempt < retries) {
         clearTimeout(timer);
         await response.body?.cancel().catch(() => undefined);
         lastError = new UpstreamError("status", `HTTP ${response.status}`, response.status);
@@ -162,6 +164,8 @@ export type JsonRequest = {
   /** Serializzato come JSON se presente (implica POST se method manca). */
   body?: unknown;
   headers?: Record<string, string>;
+  /** Vede ogni risposta (anche di errore) prima della validazione: es. header di rate limit. */
+  onResponse?: (response: Response) => void;
 };
 
 export async function fetchJson<T>(
@@ -185,6 +189,7 @@ export async function fetchJson<T>(
     },
     options,
   );
+  request.onResponse?.(response);
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
     throw new UpstreamError("status", `HTTP ${response.status}`, response.status);

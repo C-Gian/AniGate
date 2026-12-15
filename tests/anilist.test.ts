@@ -8,7 +8,10 @@ import {
   AniListError,
   anilistQuery,
   cacheKeyFor,
-  createSerialQueue,
+  AniListRateLimited,
+  createAniListQueue,
+  intervalForLimit,
+  readRateInfo,
   EMPTY_OR_ERROR_TTL,
   FIXTURE_COVER,
   fixtureFileFor,
@@ -59,24 +62,85 @@ describe("chiave di cache", () => {
   });
 });
 
-describe("coda seriale", () => {
-  it("distanzia l'avvio delle richieste e le esegue in ordine", async () => {
+describe("coda adattiva (SPEC §8)", () => {
+  function clockQueue(limitPerMin = 90) {
     let clock = 0;
     const waits: number[] = [];
-    const enqueue = createSerialQueue(700, () => clock, async (ms) => {
-      waits.push(ms);
-      clock += ms;
+    const q = createAniListQueue({
+      limitPerMin,
+      now: () => clock,
+      sleep: async (ms) => {
+        waits.push(ms);
+        clock += ms;
+      },
     });
-    const order: number[] = [];
-    await Promise.all([1, 2, 3].map((n) => enqueue(async () => order.push(n))));
-    expect(order).toEqual([1, 2, 3]);
-    expect(waits).toEqual([700, 700]);
+    return { q, waits, tick: (ms: number) => (clock += ms), now: () => clock };
+  }
+
+  it("intervallo = 60 s / limite + margine", () => {
+    expect(intervalForLimit(90)).toBe(767);
+    expect(intervalForLimit(30)).toBe(2100);
   });
 
-  it("un errore non blocca la coda", async () => {
-    const enqueue = createSerialQueue(0);
-    await expect(enqueue(() => Promise.reject(new Error("x")))).rejects.toThrow("x");
-    await expect(enqueue(async () => 42)).resolves.toBe(42);
+  it("serializza e distanzia; si adatta a X-RateLimit-Limit", async () => {
+    const { q, waits } = clockQueue();
+    const order: number[] = [];
+    await Promise.all([1, 2].map((n) => q.enqueue(async () => order.push(n))));
+    expect(order).toEqual([1, 2]);
+    expect(waits).toEqual([767]);
+    q.observe({ limit: 30 });
+    await q.enqueue(async () => 0);
+    expect(waits).toEqual([767, 2100]);
+  });
+
+  it("remaining = 0: aspetta il reset", async () => {
+    const { q, waits, tick } = clockQueue();
+    tick(1_000);
+    q.observe({ limit: 30, remaining: 0, resetAtMs: 21_000 });
+    await q.enqueue(async () => 0);
+    expect(waits).toEqual([20_000]);
+  });
+
+  it("429: tutta la coda si ferma per Retry-After e la richiesta si ritenta una volta", async () => {
+    const { q, waits } = clockQueue();
+    let calls = 0;
+    const first = q.enqueue(async () => {
+      calls++;
+      if (calls === 1) throw new AniListRateLimited(5_000);
+      return "ok";
+    });
+    const second = q.enqueue(async () => "dopo");
+    await expect(first).resolves.toBe("ok");
+    await expect(second).resolves.toBe("dopo");
+    expect(calls).toBe(2);
+    expect(waits).toEqual([5_000, 767]);
+  });
+
+  it("429 ripetuto: errore dopo un solo retry; Retry-After oltre 60 s: nessun retry", async () => {
+    const { q } = clockQueue();
+    const always = vi.fn(async () => {
+      throw new AniListRateLimited(1_000);
+    });
+    await expect(q.enqueue(always)).rejects.toBeInstanceOf(AniListRateLimited);
+    expect(always).toHaveBeenCalledTimes(2);
+    const tooLong = vi.fn(async () => {
+      throw new AniListRateLimited(120_000);
+    });
+    await expect(q.enqueue(tooLong)).rejects.toBeInstanceOf(AniListRateLimited);
+    expect(tooLong).toHaveBeenCalledTimes(1);
+  });
+
+  it("un errore qualsiasi non blocca la coda", async () => {
+    const { q } = clockQueue();
+    await expect(q.enqueue(() => Promise.reject(new Error("x")))).rejects.toThrow("x");
+    await expect(q.enqueue(async () => 42)).resolves.toBe(42);
+  });
+
+  it("legge gli header di rate limit", () => {
+    const h = new Headers({ "x-ratelimit-limit": "30", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "100", "retry-after": "12" });
+    expect(readRateInfo(h)).toEqual({ limit: 30, remaining: 0, resetAtMs: 100_000, retryAfterMs: 12_000 });
+    expect(readRateInfo(new Headers({ "retry-after": "Thu, 01 Jan 1970 00:00:05 GMT" }), 1_000).retryAfterMs).toBe(4_000);
+    expect(readRateInfo(new Headers())).toEqual({ limit: undefined, remaining: undefined, resetAtMs: undefined, retryAfterMs: undefined });
   });
 });
 

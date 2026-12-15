@@ -42,6 +42,18 @@ describe("retry", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it("429: ritenta di default, non con retryOn429: false", async () => {
+    const twice = sequence(
+      () => new Response("x", { status: 429 }),
+      () => new Response("ok", { status: 200 }),
+    );
+    expect((await fetchWithRetry("https://a.test/", {}, { fetchImpl: twice, sleep: noSleep })).status).toBe(200);
+    const once = sequence(() => new Response("x", { status: 429 }));
+    const res = await fetchWithRetry("https://a.test/", {}, { fetchImpl: once, sleep: noSleep, retryOn429: false });
+    expect(res.status).toBe(429);
+    expect(once).toHaveBeenCalledTimes(1);
+  });
+
   it("massimo 2 retry (3 tentativi) poi errore di rete", async () => {
     const boom = () => {
       throw new TypeError("fetch failed");
@@ -123,6 +135,17 @@ describe("Zod su risposte esterne", () => {
     await expect(fetchJson("https://a.test/eps", Schema, { fetchImpl: f })).rejects.toMatchObject({
       kind: "invalid",
     });
+  });
+
+  it("onResponse vede gli header anche sulle risposte di errore", async () => {
+    const f = sequence(() => new Response("", { status: 429, headers: { "retry-after": "7" } }));
+    const seen: string[] = [];
+    await expect(
+      fetchJson("https://a.test/eps", Schema, { fetchImpl: f, retryOn429: false }, {
+        onResponse: (r) => seen.push(r.headers.get("retry-after") ?? ""),
+      }),
+    ).rejects.toMatchObject({ status: 429 });
+    expect(seen).toEqual(["7"]);
   });
 
   it("status non 2xx → errore con status", async () => {

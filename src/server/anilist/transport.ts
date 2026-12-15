@@ -2,7 +2,14 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
-import { ANILIST_ENDPOINT, ANILIST_IMAGE_HOST, ANILIST_MIN_INTERVAL_MS } from "@/config/anilist";
+import {
+  ANILIST_DEFAULT_LIMIT_PER_MIN,
+  ANILIST_DEFAULT_RETRY_AFTER_MS,
+  ANILIST_ENDPOINT,
+  ANILIST_IMAGE_HOST,
+  ANILIST_INTERVAL_MARGIN_MS,
+  ANILIST_MAX_RETRY_AFTER_MS,
+} from "@/config/anilist";
 import { kvGet, kvSet } from "../cache";
 import { getEnv, isAniListFixtureMode, isAniListRecordMode } from "../env";
 import { fetchJson, UpstreamError } from "../http";
@@ -77,31 +84,102 @@ export function replaceImageUrls(value: unknown): unknown {
   return value;
 }
 
-/** Coda seriale con intervallo minimo tra l'avvio di due richieste. */
-export function createSerialQueue(
-  minIntervalMs: number,
-  now: () => number = Date.now,
-  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+/** 429 da AniList: la coda si ferma per `retryAfterMs` e ritenta una volta. */
+export class AniListRateLimited extends AniListError {
+  readonly retryAfterMs: number;
+  constructor(retryAfterMs: number) {
+    super("HTTP 429 (limite di richieste AniList)");
+    this.name = "AniListRateLimited";
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+/** Header di rate limit di una risposta AniList. */
+export type RateInfo = { limit?: number; remaining?: number; resetAtMs?: number; retryAfterMs?: number };
+
+const positiveNumber = (value: string | null): number | undefined => {
+  if (value === null || value.trim() === "") return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+};
+
+export function readRateInfo(headers: { get(name: string): string | null }, nowMs: number = Date.now()): RateInfo {
+  const retryAfter = headers.get("retry-after");
+  let retryAfterMs: number | undefined;
+  const seconds = positiveNumber(retryAfter);
+  if (seconds !== undefined) retryAfterMs = seconds * 1000;
+  else if (retryAfter) {
+    const at = Date.parse(retryAfter);
+    if (Number.isFinite(at)) retryAfterMs = Math.max(0, at - nowMs);
+  }
+  const reset = positiveNumber(headers.get("x-ratelimit-reset"));
+  return {
+    limit: positiveNumber(headers.get("x-ratelimit-limit")),
+    remaining: positiveNumber(headers.get("x-ratelimit-remaining")),
+    resetAtMs: reset === undefined ? undefined : reset * 1000,
+    retryAfterMs,
+  };
+}
+
+export const intervalForLimit = (limitPerMin: number) =>
+  Math.ceil(60_000 / limitPerMin) + ANILIST_INTERVAL_MARGIN_MS;
+
+/**
+ * Coda seriale adattiva (SPEC §8): una richiesta alla volta, distanziate di
+ * 60 s / limite + margine. Il limite si aggiorna da X-RateLimit-Limit; con
+ * X-RateLimit-Remaining = 0 si aspetta X-RateLimit-Reset. Su 429 tutta la coda
+ * si ferma per Retry-After (max 60 s) e la richiesta si ritenta una volta.
+ */
+export function createAniListQueue(
+  options: {
+    limitPerMin?: number;
+    now?: () => number;
+    sleep?: (ms: number) => Promise<void>;
+  } = {},
 ) {
-  let tail: Promise<unknown> = Promise.resolve();
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let intervalMs = intervalForLimit(options.limitPerMin ?? ANILIST_DEFAULT_LIMIT_PER_MIN);
   let lastStart = -Infinity;
-  return function enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const run = async () => {
-      const wait = lastStart + minIntervalMs - now();
-      if (wait > 0) await sleep(wait);
-      lastStart = now();
-      return task();
+  let pausedUntil = -Infinity;
+  let tail: Promise<unknown> = Promise.resolve();
+
+  function observe(info: RateInfo): void {
+    if (info.limit && info.limit > 0) intervalMs = intervalForLimit(info.limit);
+    if (info.remaining === 0 && info.resetAtMs !== undefined) {
+      pausedUntil = Math.max(pausedUntil, Math.min(info.resetAtMs, now() + ANILIST_MAX_RETRY_AFTER_MS));
+    }
+  }
+
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = async (): Promise<T> => {
+      for (let attempt = 0; ; attempt++) {
+        const wait = Math.max(lastStart + intervalMs, pausedUntil) - now();
+        if (wait > 0) await sleep(wait);
+        lastStart = now();
+        try {
+          return await task();
+        } catch (error) {
+          if (!(error instanceof AniListRateLimited)) throw error;
+          if (error.retryAfterMs > ANILIST_MAX_RETRY_AFTER_MS) throw error;
+          pausedUntil = Math.max(pausedUntil, now() + error.retryAfterMs);
+          if (attempt >= 1) throw error;
+        }
+      }
     };
     const result = tail.then(run, run);
     tail = result.catch(() => undefined);
     return result;
-  };
+  }
+
+  return { enqueue, observe, intervalMs: () => intervalMs };
 }
 
-type QueueHolder = { __anistreamAniListQueue?: ReturnType<typeof createSerialQueue> };
-function queue() {
+type AniListQueue = ReturnType<typeof createAniListQueue>;
+type QueueHolder = { __anistreamAniListQueue?: AniListQueue };
+function sharedQueue(): AniListQueue {
   const holder = globalThis as typeof globalThis & QueueHolder;
-  holder.__anistreamAniListQueue ??= createSerialQueue(ANILIST_MIN_INTERVAL_MS);
+  holder.__anistreamAniListQueue ??= createAniListQueue();
   return holder.__anistreamAniListQueue;
 }
 
@@ -111,12 +189,20 @@ export type AniListTransport = (query: string, variables: Vars) => Promise<unkno
 export const networkTransport: AniListTransport = async (query, variables) => {
   const token = getEnv().ANILIST_TOKEN;
   let envelope: z.infer<typeof GraphQLEnvelope>;
+  let rate: RateInfo = {};
   try {
-    envelope = await fetchJson(ANILIST_ENDPOINT, GraphQLEnvelope, {}, {
+    envelope = await fetchJson(ANILIST_ENDPOINT, GraphQLEnvelope, { retryOn429: false }, {
       body: { query, variables },
       headers: token ? { Authorization: `Bearer ${token}` } : {},
+      onResponse: (response) => {
+        rate = readRateInfo(response.headers);
+        sharedQueue().observe(rate);
+      },
     });
   } catch (error) {
+    if (error instanceof UpstreamError && error.status === 429) {
+      throw new AniListRateLimited(rate.retryAfterMs ?? ANILIST_DEFAULT_RETRY_AFTER_MS);
+    }
     if (error instanceof UpstreamError && error.status === 404) {
       throw new AniListError("non trovato su AniList", true);
     }
@@ -160,7 +246,7 @@ function writeFixture(file: string, operation: string, variables: Vars, data: un
 
 /**
  * Esegue una query AniList passando da: cache kv_cache (hash query+variabili),
- * coda seriale (≤ ~85 richieste/min) e validazione Zod.
+ * coda seriale adattiva al rate limit di AniList e validazione Zod.
  * Con ANILIST_FIXTURES=1 legge solo da `fixtures/anilist/` e non usa la rete.
  */
 export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps = {}): Promise<T> {
@@ -184,7 +270,7 @@ export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps 
   }
 
   const transport = deps.transport ?? networkTransport;
-  const enqueue = deps.enqueue ?? queue();
+  const enqueue = deps.enqueue ?? sharedQueue().enqueue;
   try {
     const raw = await enqueue(() => transport(req.query, allVars));
     const parsed = req.schema.safeParse(raw);
