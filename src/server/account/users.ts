@@ -91,3 +91,27 @@ export async function authenticate(rawUsername: string, password: string, db: Db
   if (!row) return null;
   return (await verifyPassword(password, row.passwordHash)) ? { id: row.id, username: row.username } : null;
 }
+
+/** Nome utente e data di iscrizione (profilo, task 006). */
+export function getAccountInfo(id: string, db: Db = getDb()): { username: string; createdAt: string } | undefined {
+  return db
+    .select({ username: users.username, createdAt: users.createdAt })
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .get();
+}
+
+/**
+ * Cambio password (profilo, task 006): serve la password attuale. Il nuovo
+ * hash è una modifica della riga `users` e arriva con la sync agli altri
+ * dispositivi, dove la vecchia password non vale più.
+ */
+export async function changePassword(id: string, currentPassword: string, newPassword: string, db: Db = getDb()): Promise<void> {
+  const row = db.select().from(users).where(and(eq(users.id, id), isNull(users.deletedAt))).get();
+  if (!row) throw new AccountError("Account inesistente.");
+  if (!(await verifyPassword(currentPassword, row.passwordHash))) throw new AccountError("La password attuale non è corretta.");
+  PasswordSchema.parse(newPassword);
+  const passwordHash = await hashPassword(newPassword);
+  db.update(users).set({ passwordHash, ...stamp(db, nowIso()) }).where(eq(users.id, id)).run();
+  notifyLocalChange();
+}

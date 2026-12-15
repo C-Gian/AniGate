@@ -24,15 +24,24 @@ export type Playback =
 
 const resolveKey = (provider: string, epId: string) => `resolve:${provider}:${epId}`;
 
-/** Righe di quell'episodio, in ordine di priorità, solo provider attivi con adapter. */
-function candidates(mediaId: number, episode: number, registered: RegisteredAdapter[]) {
+/**
+ * Righe di quell'episodio, in ordine di priorità, solo provider attivi con
+ * adapter. `preferred` (sorgente scelta a mano, task 006) va per prima.
+ */
+function candidates(mediaId: number, episode: number, registered: RegisteredAdapter[], preferred?: string) {
   const adapters = new Map(registered.map((r) => [r.adapter.name, r]));
+  const rank = (name: string, priority: number) => (name === preferred ? -Infinity : priority);
   return episodeRows(mediaId, episode)
     .flatMap((row) => {
       const reg = adapters.get(row.provider);
       return reg && isProviderEnabled(row.provider) ? [{ row, reg }] : [];
     })
-    .sort((a, b) => a.reg.priority - b.reg.priority);
+    .sort((a, b) => rank(a.row.provider, a.reg.priority) - rank(b.row.provider, b.reg.priority));
+}
+
+/** Sorgenti (provider attivi) che hanno l'episodio, in ordine di priorità: per il selettore del player. */
+export function playbackSources(mediaId: number, episode: number, registered: RegisteredAdapter[] = getAllAdapters()): string[] {
+  return candidates(mediaId, episode, registered).map((c) => c.row.provider);
 }
 
 /**
@@ -42,9 +51,9 @@ function candidates(mediaId: number, episode: number, registered: RegisteredAdap
 export async function resolvePlayback(
   mediaId: number,
   episode: number,
-  options: { refresh?: boolean; adapters?: RegisteredAdapter[] } = {},
+  options: { refresh?: boolean; adapters?: RegisteredAdapter[]; provider?: string } = {},
 ): Promise<Playback> {
-  const list = candidates(mediaId, episode, options.adapters ?? getAllAdapters());
+  const list = candidates(mediaId, episode, options.adapters ?? getAllAdapters(), options.provider);
   if (list.length === 0) return { ok: false, reason: "Nessuna sorgente per questo episodio." };
 
   for (const { row, reg } of list) {

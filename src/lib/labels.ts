@@ -37,3 +37,37 @@ export function formatSeconds(total: number): string {
   const m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** Punteggio AniList (0-100) in decimi, come "7.9". */
+export const formatScore = (score: number | null | undefined) => (score ? (score / 10).toFixed(1) : "—");
+
+export const SORT_LABELS: Record<string, string> = {
+  SEARCH_MATCH: "Pertinenza",
+  POPULARITY_DESC: "Popolarità",
+  SCORE_DESC: "Punteggio",
+  TRENDING_DESC: "Trending",
+  START_DATE_DESC: "Più recenti",
+  START_DATE: "Meno recenti",
+  TITLE_ROMAJI: "Titolo A-Z",
+  TITLE_ROMAJI_DESC: "Titolo Z-A",
+};
+
+/** Data (senza ora) nel formato italiano; accetta anche "YYYY" e "YYYY-MM". */
+export function formatDate(value: string | null): string {
+  if (!value) return "—";
+  const [y, m, d] = value.split("-").map(Number);
+  if (!m) return String(y);
+  const opts: Intl.DateTimeFormatOptions = d ? { dateStyle: "medium" } : { month: "long", year: "numeric" };
+  return new Intl.DateTimeFormat("it-IT", opts).format(new Date(y, m - 1, d || 1));
+}
+
+/** "Uscito" oppure il conto alla rovescia, es. "tra 1h 12m". */
+export function airingStatus(airingAt: string, nowMs: number): string {
+  const diff = Date.parse(airingAt) - nowMs;
+  if (diff <= 0) return "Uscito";
+  const minutes = Math.ceil(diff / 60_000);
+  const d = Math.floor(minutes / 1440);
+  const h = Math.floor((minutes % 1440) / 60);
+  const m = minutes % 60;
+  return `tra ${[d ? `${d}g` : "", h ? `${h}h` : "", !d && (m || !h) ? `${m}m` : ""].filter(Boolean).join(" ")}`;
+}

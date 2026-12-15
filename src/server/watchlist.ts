@@ -8,21 +8,9 @@ import { getPreferences, type PreferenceKey } from "./preferences";
 import { stamp } from "./sync/meta";
 import { notifyLocalChange } from "./sync/signal";
 import { nowIso } from "./time";
+import { isWatchlistState, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
 
-/**
- * Le 4 liste della watchlist (SPEC §5, task 006), nell'ordine delle schede.
- * I codici sono un sottoinsieme di quelli di prima (`planning` resta il codice
- * di "Planned"): un dispositivo non ancora aggiornato li accetta tutti.
- */
-export const WATCHLIST_STATES = ["watching", "completed", "dropped", "planning"] as const;
-export type WatchlistState = (typeof WATCHLIST_STATES)[number];
-
-export const WATCHLIST_LABELS: Record<WatchlistState, string> = {
-  watching: "Watching",
-  completed: "Completed",
-  dropped: "Dropped",
-  planning: "Planned",
-};
+export { isWatchlistState, WATCHLIST_LABELS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
 
 /**
  * Stati di prima del task 006 che non esistono più → lista attuale. La
@@ -42,10 +30,6 @@ export const NOTIFY_PREFERENCE: Record<WatchlistState, PreferenceKey> = {
   dropped: "notifyDropped",
   planning: "notifyPlanning",
 };
-
-export function isWatchlistState(v: unknown): v is WatchlistState {
-  return typeof v === "string" && (WATCHLIST_STATES as readonly string[]).includes(v);
-}
 
 /** Stato attuale per un valore letto da DB, rete o backup; `null` se sconosciuto. */
 export function normalizeWatchlistState(v: unknown): WatchlistState | null {

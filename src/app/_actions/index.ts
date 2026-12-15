@@ -9,7 +9,9 @@ import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
 import { prefetchEpisode, resolvePlayback, type Playback } from "@/server/playback";
 import { saveProgress } from "@/server/progress";
-import { removeFromWatchlist, setWatchlistState, WATCHLIST_STATES } from "@/server/watchlist";
+import { setOpeningAt } from "@/server/opening";
+import { setPreference } from "@/server/preferences";
+import { NOTIFY_PREFERENCE, removeFromWatchlist, setWatchlistState, WATCHLIST_STATES } from "@/server/watchlist";
 
 /**
  * Server action: unico punto d'ingresso delle mutazioni dalla UI. Input sempre
@@ -48,15 +50,37 @@ export async function prefetchNextAction(mediaId: number, episode: number): Prom
   return prefetchEpisode(input.mediaId, input.episode);
 }
 
-export async function setWatchlistAction(formData: FormData): Promise<void> {
+/** Menu "Aggiungi alla lista": una delle 4 liste, oppure "none" per togliere il titolo. */
+export async function setWatchlistStateAction(mediaId: number, state: string): Promise<void> {
   const user = await requireUser();
-  const input = z
-    .object({ mediaId: Id, anilistId: Id, state: z.enum([...WATCHLIST_STATES, "none"]) })
-    .parse({ mediaId: formData.get("mediaId"), anilistId: formData.get("anilistId"), state: formData.get("state") });
+  const input = z.object({ mediaId: Id, state: z.enum([...WATCHLIST_STATES, "none"]) }).parse({ mediaId, state });
   if (input.state === "none") removeFromWatchlist(user.id, input.mediaId);
   else setWatchlistState(user.id, input.mediaId, input.state);
-  revalidatePath(`/anime/${input.anilistId}`);
-  revalidatePath("/watchlist");
+  revalidatePath("/", "layout");
+}
+
+/** "Ricevi notifiche per gli elementi di questa lista" (task 006). */
+export async function setListNotifyAction(state: string, enabled: boolean): Promise<void> {
+  const user = await requireUser();
+  const input = z.object({ state: z.enum(WATCHLIST_STATES), enabled: z.boolean() }).parse({ state, enabled });
+  setPreference(user.id, NOTIFY_PREFERENCE[input.state], input.enabled);
+  revalidatePath("/profile");
+}
+
+const PLAYER_OPTIONS = ["autoplay", "autoplayNext", "autoSkip"] as const;
+
+/** Toggle sotto il player: Auto play, Auto next, Auto skip (preferenze sincronizzate). */
+export async function setPlayerOptionAction(key: string, enabled: boolean): Promise<void> {
+  const user = await requireUser();
+  const input = z.object({ key: z.enum(PLAYER_OPTIONS), enabled: z.boolean() }).parse({ key, enabled });
+  setPreference(user.id, input.key, input.enabled);
+}
+
+/** "Salta 85 s" premuto a mano: il punto dell'opening per questo anime (Auto skip). */
+export async function saveOpeningAtAction(anilistId: number, seconds: number): Promise<void> {
+  const user = await requireUser();
+  const input = z.object({ anilistId: Id, seconds: z.number().finite().min(0) }).parse({ anilistId, seconds });
+  setOpeningAt(user.id, input.anilistId, input.seconds);
 }
 
 export async function retryEpisodesAction(formData: FormData): Promise<void> {
@@ -66,19 +90,19 @@ export async function retryEpisodesAction(formData: FormData): Promise<void> {
     anilistId: formData.get("anilistId"),
   });
   await retryEpisodes(input.mediaId);
-  revalidatePath(`/anime/${input.anilistId}`);
+  revalidatePath(`/watch/${input.anilistId}`, "layout");
 }
 
 export async function markNotificationSeenAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   markSeen(user.id, z.uuid().parse(formData.get("id")));
-  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
 }
 
 export async function markAllNotificationsSeenAction(): Promise<void> {
   const user = await requireUser();
   markAllSeen(user.id);
-  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
 }
 
 export async function clearCacheAction(): Promise<void> {
