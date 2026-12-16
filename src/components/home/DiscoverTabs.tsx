@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { moreLinkClass } from "@/components/media/Section";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Tab = { value: string; label: string; href: string; content: React.ReactNode };
 
-/** Discover (task 006): schede Season / Popular / Top rated; "Vedi tutti" segue la scheda attiva. */
+/** Discover (task 006, aspetto task 007): schede segmentate Season / Popular / Top rated; "Vedi tutti" segue la scheda attiva. */
 export function DiscoverTabs({ tabs }: { tabs: Tab[] }) {
   const [active, setActive] = useState(tabs[0]?.value ?? "");
   const current = tabs.find((t) => t.value === active) ?? tabs[0];
   return (
     <Tabs value={active} onValueChange={setActive}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <TabsList aria-label="Discover">
           {tabs.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>
@@ -21,7 +22,7 @@ export function DiscoverTabs({ tabs }: { tabs: Tab[] }) {
           ))}
         </TabsList>
         {current && (
-          <Link href={current.href} className="text-sm hover:underline" data-testid="discover-more">
+          <Link href={current.href} className={moreLinkClass} data-testid="discover-more">
             Vedi tutti →
           </Link>
         )}

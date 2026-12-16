@@ -1,6 +1,7 @@
 import { ContinueWatchingList } from "@/components/home/ContinueWatchingList";
 import { DiscoverTabs } from "@/components/home/DiscoverTabs";
 import { HeroCarousel, type HeroSlide } from "@/components/home/HeroCarousel";
+import { HeroFrame } from "@/components/home/HeroFrame";
 import { ScheduleTabs, type ScheduleDay } from "@/components/home/ScheduleTabs";
 import { TopAnimeTabs } from "@/components/home/TopAnimeTabs";
 import { MediaGrid } from "@/components/media/MediaGrid";
@@ -37,7 +38,12 @@ const shortText = (text: string) => (text.length > SYNOPSIS_CHARS ? `${text.slic
 export async function HeroSection() {
   const user = await requireUser();
   const r = await attempt(() => getHero());
-  if (!r.ok) return <ErrorState detail={r.error} />;
+  if (!r.ok)
+    return (
+      <HeroFrame centered>
+        <ErrorState text="Titoli in evidenza non disponibili." detail={r.error} className="w-full max-w-lg" />
+      </HeroFrame>
+    );
   const slides: HeroSlide[] = r.value.flatMap((h) => {
     const row = getMediaByAnilistId(h.anilistId);
     if (!row) return [];
@@ -51,6 +57,7 @@ export async function HeroSection() {
         year: h.seasonYear,
         score: h.score,
         episodes: h.episodes ?? (h.nextEpisode ? h.nextEpisode.episode - 1 : null),
+        genres: h.genres,
         synopsis: shortText(h.description),
         imageUrl: h.bannerUrl ?? h.coverUrl,
         episode: next.episode,
