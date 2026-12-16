@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ListVideo, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { setListNotifyAction } from "@/app/_actions";
 import { CoverImage } from "@/components/media/CoverImage";
+import { EmptyState } from "@/components/states/StateBlocks";
 import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -46,7 +50,7 @@ function NotifySwitch({ state, enabled }: { state: WatchlistState; enabled: bool
   const [, start] = useTransition();
   const [value, setValue] = useOptimistic(enabled);
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex w-fit cursor-pointer items-center gap-2.5 text-body-sm text-ink-muted">
       <Switch
         checked={value}
         aria-label={`Ricevi notifiche per gli elementi di questa lista (${WATCHLIST_LABELS[state]})`}
@@ -81,9 +85,9 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
   }, [entries, query, sort, dir]);
 
   return (
-    <Tabs defaultValue="watching">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList aria-label="Liste">
+    <Tabs defaultValue="watching" className="gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TabsList aria-label="Liste" size="lg" className="max-w-full overflow-x-auto scrollbar-none">
           {WATCHLIST_STATES.map((s) => (
             <TabsTrigger key={s} value={s}>
               {WATCHLIST_LABELS[s]} ({entries.filter((e) => e.state === s).length})
@@ -91,29 +95,27 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
           ))}
         </TabsList>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            aria-label="Cerca nella lista"
-            placeholder="Cerca titolo…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-8 rounded-md border bg-transparent px-2 text-sm"
-          />
-          <select
-            aria-label="Ordina per"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="h-8 rounded-md border bg-transparent px-2 text-sm"
-          >
+          <span className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
+            <input
+              type="search"
+              aria-label="Cerca nella lista"
+              placeholder="Cerca titolo…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className={cn(fieldClass, "w-56 pl-9")}
+            />
+          </span>
+          <NativeSelect aria-label="Ordina per" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} wrapperClassName="w-48">
             {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
               <option key={k} value={k}>
                 {SORT_LABELS[k]}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <Button
             variant="soft"
-            size="icon-sm"
+            size="icon"
             onClick={() => setDir((d) => (d === 1 ? -1 : 1))}
             aria-label={dir === 1 ? "Ordine crescente (cambia in decrescente)" : "Ordine decrescente (cambia in crescente)"}
           >
@@ -122,10 +124,12 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
         </div>
       </div>
       {WATCHLIST_STATES.map((s) => (
-        <TabsContent key={s} value={s} className="space-y-3">
-          <NotifySwitch state={s} enabled={notify[s]} />
+        <TabsContent key={s} value={s} className="overflow-hidden rounded-lg border border-line bg-surface-100">
+          <div className="border-b border-line px-4 py-3">
+            <NotifySwitch state={s} enabled={notify[s]} />
+          </div>
           {byState[s].length === 0 ? (
-            <p className="text-sm text-muted-foreground">{query ? "Nessun titolo trovato." : "Nessun titolo in questa lista."}</p>
+            <EmptyState plain icon={ListVideo} text={query ? "Nessun titolo trovato." : "Nessun titolo in questa lista."} />
           ) : (
             <Table>
               <TableHeader>
@@ -142,21 +146,30 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
               <TableBody>
                 {byState[s].map((e, i) => (
                   <TableRow key={e.mediaId} data-testid="watchlist-row">
-                    <TableCell className="tabular-nums">{i + 1}</TableCell>
+                    <TableCell className="font-mono text-ink-subtle">{i + 1}</TableCell>
                     <TableCell>
-                      <span className="block w-10">
+                      <span className="block w-10 overflow-hidden rounded-xs">
                         <CoverImage src={e.coverUrl} alt="" width={40} />
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Link href={animeHref(e.anilistId)} className="hover:underline">
+                      <Link href={animeHref(e.anilistId)} className="font-semibold text-ink transition-colors hover:text-brand">
                         {e.title}
                       </Link>
                     </TableCell>
-                    <TableCell>{formatScore(e.score)}</TableCell>
-                    <TableCell>{label(FORMAT_LABELS, e.format)}</TableCell>
-                    <TableCell>{e.episodes ?? "—"}</TableCell>
-                    <TableCell>{e.year ?? "—"}</TableCell>
+                    <TableCell>
+                      {e.score ? (
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Star aria-hidden className="size-3.5 fill-rank-gold text-rank-gold" />
+                          {formatScore(e.score)}
+                        </span>
+                      ) : (
+                        formatScore(e.score)
+                      )}
+                    </TableCell>
+                    <TableCell className="text-ink-muted">{label(FORMAT_LABELS, e.format)}</TableCell>
+                    <TableCell className="font-mono text-ink-muted">{e.episodes ?? "—"}</TableCell>
+                    <TableCell className="font-mono text-ink-muted">{e.year ?? "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

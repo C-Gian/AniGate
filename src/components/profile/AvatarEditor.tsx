@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ImageUp, Trash2 } from "lucide-react";
+import { InlineMessage } from "@/components/states/StateBlocks";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { AVATAR_MAX_BYTES, AVATAR_SIZE, AVATAR_TYPES, AvatarError, deleteAvatar, resizeAvatar, saveAvatar } from "@/lib/avatar-store";
 import { UserAvatar } from "./UserAvatar";
 
@@ -35,34 +38,40 @@ export function AvatarEditor({ userId, name }: { userId: string; name: string })
   };
 
   return (
-    <div className="space-y-3" data-testid="avatar-editor">
-      <div className="flex items-center gap-4">
+    <div className="space-y-4" data-testid="avatar-editor">
+      <div className="flex flex-wrap items-center gap-5">
         <UserAvatar userId={userId} name={name} size={96} />
         <div className="space-y-2">
-          <input
-            ref={input}
-            id="avatar-file"
-            type="file"
-            accept={AVATAR_TYPES.join(",")}
-            aria-label="Scegli immagine profilo"
-            disabled={busy}
-            onChange={(e) => void onPick(e.target.files?.[0])}
-            className="block text-sm"
-          />
-          <Button type="button" variant="ghost" size="sm" onClick={() => void onRemove()}>
-            Rimuovi immagine
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <label
+              className={cn(
+                "inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-surface-200 px-4 text-body font-semibold text-ink transition-colors duration-150 hover:bg-surface-300 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
+                busy && "pointer-events-none opacity-45",
+              )}
+            >
+              <ImageUp aria-hidden className="size-4" />
+              Scegli immagine
+              <input
+                ref={input}
+                id="avatar-file"
+                type="file"
+                accept={AVATAR_TYPES.join(",")}
+                aria-label="Scegli immagine profilo"
+                disabled={busy}
+                onChange={(e) => void onPick(e.target.files?.[0])}
+                className="sr-only"
+              />
+            </label>
+            <Button type="button" variant="ghost" onClick={() => void onRemove()}>
+              <Trash2 aria-hidden /> Rimuovi immagine
+            </Button>
+          </div>
+          <p className="text-caption text-ink-subtle">
+            PNG, JPG o WebP, massimo {AVATAR_MAX_BYTES / 1024 / 1024} MB; ridimensionata a {AVATAR_SIZE}×{AVATAR_SIZE}.
+          </p>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        PNG, JPG o WebP, massimo {AVATAR_MAX_BYTES / 1024 / 1024} MB; ridimensionata a {AVATAR_SIZE}×{AVATAR_SIZE}. Resta solo in questo
-        browser: non va sul server né sugli altri dispositivi.
-      </p>
-      {message && (
-        <p role={message.error ? "alert" : "status"} className={`text-sm ${message.error ? "text-destructive" : ""}`}>
-          {message.text}
-        </p>
-      )}
+      {message && <InlineMessage kind={message.error ? "error" : "ok"}>{message.text}</InlineMessage>}
     </div>
   );
 }

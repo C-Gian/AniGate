@@ -1,4 +1,6 @@
+import { Pencil } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { ActivityCalendar } from "@/components/profile/ActivityCalendar";
 import { ProfileWatchlist } from "@/components/profile/ProfileWatchlist";
 import { UserAvatar } from "@/components/profile/UserAvatar";
@@ -14,17 +16,17 @@ import { getPreferences } from "@/server/preferences";
 import { activityCalendar, countWatchedEpisodes } from "@/server/progress";
 import { countByState, listWatchlist, NOTIFY_PREFERENCE, WATCHLIST_LABELS, WATCHLIST_STATES, type WatchlistState } from "@/server/watchlist";
 
-/** Colori della barra di distribuzione (neutri, distinguibili anche in scala di grigi). */
+/** Colori di stato del design (task 007), sempre accompagnati dal nome nella legenda. */
 const BAR_CLASS: Record<WatchlistState, string> = {
-  watching: "bg-primary",
-  completed: "bg-primary/70",
-  planning: "bg-primary/45",
-  dropped: "bg-primary/20",
+  watching: "bg-brand",
+  completed: "bg-success",
+  planning: "bg-info",
+  dropped: "bg-danger",
 };
 /** Ordine dei contatori e della barra come nel task: Watching, Completed, Planned, Dropped. */
 const ORDER: WatchlistState[] = ["watching", "completed", "planning", "dropped"];
 
-/** Profilo (task 006): intestazione, contatori, distribuzione, watchlist a schede, activity calendar. */
+/** Profilo (task 006, aspetto task 007): intestazione in scheda con i contatori, contatori, distribuzione, watchlist a schede, activity calendar. */
 export default async function ProfilePage() {
   const user = await requireUser();
   const account = getAccountInfo(user.id);
@@ -38,51 +40,65 @@ export default async function ProfilePage() {
   const total = entries.length;
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-center gap-4">
-        <UserAvatar userId={user.id} name={displayName} size={80} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold" data-testid="profile-name">
-            {displayName}
-          </h1>
-          <p className="text-sm text-muted-foreground">@{user.username}</p>
-          {account && <p className="text-sm text-muted-foreground">Iscritto il {formatDate(account.createdAt.slice(0, 10))}</p>}
+    <div className="space-y-10">
+      <header className="relative overflow-hidden rounded-xl border border-line bg-surface-100 p-6 sm:p-8">
+        <span aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand/15 blur-3xl" />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <UserAvatar userId={user.id} name={displayName} size={96} />
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1 className="text-display-lg" data-testid="profile-name">
+              {displayName}
+            </h1>
+            <p className="text-body text-ink-muted">
+              @{user.username}
+              {account && (
+                <>
+                  <span aria-hidden className="px-2 text-ink-subtle">·</span>
+                  Iscritto il {formatDate(account.createdAt.slice(0, 10))}
+                </>
+              )}
+            </p>
+          </div>
+          <Button asChild variant="soft">
+            <Link href="/profile/edit">
+              <Pencil aria-hidden /> Modifica profilo
+            </Link>
+          </Button>
         </div>
-        <Button asChild variant="secondary">
-          <Link href="/profile/edit">Modifica profilo</Link>
-        </Button>
-      </header>
-
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Contatori">
-        {ORDER.map((s) => (
-          <div key={s} className="rounded-md border p-3">
-            <dt className="text-xs text-muted-foreground">{WATCHLIST_LABELS[s]}</dt>
-            <dd className="text-xl font-semibold tabular-nums" data-testid={`count-${s}`}>
-              {counts[s]}
+        <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5" aria-label="Contatori">
+          {ORDER.map((s) => (
+            <div key={s} className="bg-surface-100 px-4 py-3.5">
+              <dt className="flex items-center gap-1.5 text-overline text-ink-subtle uppercase">
+                <span aria-hidden className={cn("size-2 rounded-full", BAR_CLASS[s])} />
+                {WATCHLIST_LABELS[s]}
+              </dt>
+              <dd className="mt-1 text-stat tabular-nums" data-testid={`count-${s}`}>
+                {counts[s]}
+              </dd>
+            </div>
+          ))}
+          <div className="col-span-2 bg-surface-100 px-4 py-3.5 sm:col-span-1">
+            <dt className="text-overline text-ink-subtle uppercase">Episodi visti</dt>
+            <dd className="mt-1 text-stat text-brand tabular-nums" data-testid="count-episodes">
+              {watched}
             </dd>
           </div>
-        ))}
-        <div className="rounded-md border p-3">
-          <dt className="text-xs text-muted-foreground">Episodi visti</dt>
-          <dd className="text-xl font-semibold tabular-nums" data-testid="count-episodes">
-            {watched}
-          </dd>
-        </div>
-      </dl>
+        </dl>
+      </header>
 
-      <section aria-labelledby="p-dist" className="space-y-2">
-        <h2 id="p-dist" className="text-base font-semibold">
+      <section aria-labelledby="p-dist" className="space-y-3">
+        <h2 id="p-dist" className="text-title-md">
           Distribuzione
         </h2>
-        <div className="flex h-3 w-full overflow-hidden rounded bg-muted" role="img" aria-label={ORDER.map((s) => `${WATCHLIST_LABELS[s]} ${counts[s]}`).join(", ")} data-testid="distribution">
+        <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-200" role="img" aria-label={ORDER.map((s) => `${WATCHLIST_LABELS[s]} ${counts[s]}`).join(", ")} data-testid="distribution">
           {total > 0 && ORDER.map((s) => (counts[s] > 0 ? <div key={s} className={BAR_CLASS[s]} style={{ width: `${(counts[s] / total) * 100}%` }} /> : null))}
         </div>
-        <ul className="flex flex-wrap gap-4 text-sm" aria-label="Legenda">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm" aria-label="Legenda">
           {ORDER.map((s) => (
-            <li key={s} className="flex items-center gap-1.5">
-              <span className={`size-3 rounded-sm ${BAR_CLASS[s]}`} aria-hidden />
-              {WATCHLIST_LABELS[s]} {counts[s]}
-              {total > 0 && <span className="text-muted-foreground">({Math.round((counts[s] / total) * 100)}%)</span>}
+            <li key={s} className="flex items-center gap-2 font-semibold">
+              <span className={cn("size-2.5 rounded-full", BAR_CLASS[s])} aria-hidden />
+              {WATCHLIST_LABELS[s]} <span className="font-mono">{counts[s]}</span>
+              {total > 0 && <span className="font-normal text-ink-subtle">({Math.round((counts[s] / total) * 100)}%)</span>}
             </li>
           ))}
         </ul>
