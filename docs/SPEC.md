@@ -315,6 +315,10 @@ interface Adapter {
 - `next/image` solo con `remotePatterns` espliciti: s4.anilist.co. Le
   copertine le scarica il server di Next (timeout interno di 7 s), il
   browser chiede solo `/_next/image` su localhost.
+  Caricamento (task 008): `sizes` uguale alla larghezza mostrata, lazy
+  fuori dallo schermo; il primo banner dell'hero con `preload` e
+  `fetchPriority="high"`, gli altri banner solo quando servono (slide già
+  mostrate e la successiva).
 
 ### 9.1 Content Security Policy
 

@@ -55,6 +55,9 @@ function usePrefersReducedMotion(): boolean {
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Banner da caricare (task 008): quelli già mostrati e il successivo, non tutti e 8 insieme.
+  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
+  if (!shown.has(index)) setShown(new Set(shown).add(index));
   const reduceMotion = usePrefersReducedMotion();
   const count = slides.length;
   const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
@@ -87,15 +90,28 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      {/* Banner di tutte le slide, in dissolvenza: solo quello attivo è visibile. */}
+      {/*
+        Banner in dissolvenza: solo quello attivo è visibile. Il primo ha la
+        priorità (preload, fetchpriority alta); gli altri si caricano quando
+        servono: slide già mostrate e la prossima.
+      */}
       {slides.map((slide, i) => (
         <div
           key={slide.anilistId}
           aria-hidden
           className={cn("absolute inset-0 -z-20 transition-opacity duration-400 ease-out", i === index ? "opacity-100" : "opacity-0")}
         >
-          {slide.imageUrl ? (
-            <Image src={slide.imageUrl} alt="" fill sizes="100vw" priority={i === 0} className="object-cover" />
+          {slide.imageUrl && (shown.has(i) || i === (index + 1) % count) ? (
+            <Image
+              src={slide.imageUrl}
+              alt=""
+              fill
+              sizes="100vw"
+              preload={i === 0}
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "low"}
+              className="object-cover"
+            />
           ) : (
             <div className="size-full bg-surface-100" />
           )}

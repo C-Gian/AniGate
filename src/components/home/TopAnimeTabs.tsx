@@ -48,7 +48,8 @@ function Ranking({ items }: { items: MediaCardData[] }) {
             className="group relative isolate grid grid-cols-[58px_46px_minmax(0,1fr)_40px] items-center gap-3 overflow-hidden rounded-lg border border-line bg-surface-100 py-3 pr-3 transition-colors duration-150 hover:border-line-strong"
           >
             <span aria-hidden className="absolute -inset-6 -z-20 opacity-40 blur-[10px] saturate-[1.15]">
-              {m.coverUrl && <Image src={m.coverUrl} alt="" fill sizes="372px" className="object-cover" />}
+              {/* Sfondo sfocato: basta una copertina piccola. */}
+              {m.coverUrl && <Image src={m.coverUrl} alt="" fill sizes="128px" className="object-cover" />}
             </span>
             <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim to-transparent" />
             <RankNumber n={i + 1} />
