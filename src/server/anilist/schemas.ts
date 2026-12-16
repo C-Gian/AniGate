@@ -70,6 +70,23 @@ export const TrendsDataSchema = z.object({
   }),
 });
 
+const MediaPageSchema = z.object({ media: z.array(CardSchema) });
+
+/** Liste della home in una sola richiesta (task 008): un alias per lista. */
+export const HomeDataSchema = z.object({
+  hero: HeroDataSchema.shape.Page,
+  trending: MediaPageSchema,
+  popular: MediaPageSchema,
+  topRated: MediaPageSchema,
+  seasonal: MediaPageSchema,
+  comingSoon: MediaPageSchema,
+  trendsDay: TrendsDataSchema.shape.Page,
+  trendsWeek1: TrendsDataSchema.shape.Page,
+  trendsWeek2: TrendsDataSchema.shape.Page,
+});
+export type HomeRaw = z.infer<typeof HomeDataSchema>;
+export type TrendRowRaw = HomeRaw["trendsDay"]["mediaTrends"][number];
+
 export const ScheduleDataSchema = z.object({
   Page: z.object({
     pageInfo: z.object({ hasNextPage: z.boolean() }),

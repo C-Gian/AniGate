@@ -6,15 +6,15 @@ import {
   AiredDataSchema,
   DetailDataSchema,
   GenresDataSchema,
-  HeroDataSchema,
+  HomeDataSchema,
   ListDataSchema,
   ScheduleDataSchema,
   SearchDataSchema,
   StudioMediaDataSchema,
   TagsDataSchema,
-  TrendsDataSchema,
   type CardRaw,
   type DetailRaw,
+  type TrendRowRaw,
 } from "./schemas";
 import { AniListError, anilistQuery, type AniListDeps } from "./transport";
 import type {
@@ -219,64 +219,23 @@ async function searchStudio(filters: SearchFilters, deps?: AniListDeps): Promise
   };
 }
 
-async function list(
-  operation: string,
-  variables: Record<string, unknown>,
-  deps?: AniListDeps,
-  timeVariables?: Record<string, unknown>,
-): Promise<MediaCardData[]> {
-  const data = await anilistQuery(
-    {
-      operation,
-      query: Q.LIST,
-      variables,
-      timeVariables,
-      kind: "list",
-      schema: ListDataSchema,
-      isEmpty: (d) => d.Page.media.length === 0,
-    },
-    deps,
-  );
-  const items = data.Page.media.filter((m) => !m.isAdult).map(toCard);
-  upsertMany(items);
-  return items;
-}
-
-/** Quanti titoli per le righe e le griglie della home. */
-export const ROW_SIZE = 20;
-export const GRID_SIZE = 18;
+export { GRID_SIZE, ROW_SIZE } from "./queries";
 export const TOP_SIZE = 10;
 
-export const getTrending = (deps?: AniListDeps) => list("trending", { sort: ["TRENDING_DESC"], perPage: ROW_SIZE }, deps);
-export const getPopular = (deps?: AniListDeps) => list("popular", { sort: ["POPULARITY_DESC"], perPage: GRID_SIZE }, deps);
-export const getTopRated = (deps?: AniListDeps) => list("toprated", { sort: ["SCORE_DESC"], perPage: GRID_SIZE }, deps);
-export const getComingSoon = (deps?: AniListDeps) =>
-  list("comingsoon", { sort: ["POPULARITY_DESC"], status: "NOT_YET_RELEASED", perPage: ROW_SIZE }, deps);
-export function getSeasonal(deps?: AniListDeps, now = new Date()) {
-  const { season, year } = currentSeason(now);
-  return list("seasonal", { sort: ["POPULARITY_DESC"], perPage: GRID_SIZE }, deps, { season, seasonYear: year });
-}
-
-/** Hero della home: anime in trending con episodi in uscita, con banner e sinossi. */
-export async function getHero(deps?: AniListDeps): Promise<HeroItem[]> {
-  const data = await anilistQuery(
-    {
-      operation: "hero",
-      query: Q.HERO,
-      kind: "list",
-      schema: HeroDataSchema,
-      isEmpty: (d) => d.Page.media.length === 0,
-    },
-    deps,
-  );
-  const items = data.Page.media
-    .filter((m) => !m.isAdult)
-    .map((m) => ({ ...toCard(m), bannerUrl: m.bannerImage, description: plainText(m.description) }));
-  upsertMany(items);
-  return items;
-}
-
 export type TopPeriod = "day" | "week" | "all";
+
+/** Liste della home (task 008: arrivano tutte da una sola richiesta AniList). */
+export type HomeLists = {
+  hero: HeroItem[];
+  trending: MediaCardData[];
+  popular: MediaCardData[];
+  topRated: MediaCardData[];
+  seasonal: MediaCardData[];
+  comingSoon: MediaCardData[];
+  top: Record<TopPeriod, MediaCardData[]>;
+};
+
+const floorDayUnix = (ms: number) => Math.floor(ms / DAY) * (DAY / 1000);
 
 /**
  * Top anime 1-10 (task 006). AniList non ha classifiche per visualizzazioni;
@@ -285,41 +244,72 @@ export type TopPeriod = "day" | "week" | "all";
  * - "week": somma del trending degli ultimi 7 giorni (le 100 righe più alte);
  * - "all": i più popolari di sempre (POPULARITY_DESC).
  */
-export async function getTopAnime(period: TopPeriod, deps?: AniListDeps, nowMs = Date.now()): Promise<MediaCardData[]> {
-  if (period === "all") return (await getPopular(deps)).slice(0, TOP_SIZE);
-  const from = floorHourUnix(nowMs) - (period === "day" ? 2 : 7) * (DAY / 1000);
-  const pages = period === "day" ? [1] : [1, 2];
-  const rows: { mediaId: number; date: number; trending: number; card: MediaCardData }[] = [];
-  for (const page of pages) {
-    const data = await anilistQuery(
-      {
-        operation: `trends-${period}`,
-        query: Q.TRENDS,
-        variables: { page },
-        timeVariables: { from },
-        kind: "list",
-        schema: TrendsDataSchema,
-        isEmpty: (d) => d.Page.mediaTrends.length === 0,
-      },
-      deps,
-    );
-    for (const t of data.Page.mediaTrends) {
-      if (t.media && t.media.type === "ANIME" && !t.media.isAdult) {
-        rows.push({ mediaId: t.mediaId, date: t.date, trending: t.trending, card: toCard(t.media) });
-      }
-    }
-    if (!data.Page.pageInfo.hasNextPage) break;
-  }
-  const latest = Math.max(...rows.map((r) => r.date));
+export function rankTrends(rows: TrendRowRaw[], period: "day" | "week"): MediaCardData[] {
+  const anime = rows.filter((t) => t.media && t.media.type === "ANIME" && !t.media.isAdult);
+  const latest = Math.max(...anime.map((r) => r.date));
   const score = new Map<number, { card: MediaCardData; value: number }>();
-  for (const r of rows) {
-    if (period === "day" && r.date !== latest) continue;
+  for (const r of anime) {
+    if (!r.media || (period === "day" && r.date !== latest)) continue;
     const prev = score.get(r.mediaId);
-    score.set(r.mediaId, { card: r.card, value: (prev?.value ?? 0) + r.trending });
+    score.set(r.mediaId, { card: prev?.card ?? toCard(r.media), value: (prev?.value ?? 0) + r.trending });
   }
-  const top = [...score.values()].sort((a, b) => b.value - a.value).slice(0, TOP_SIZE).map((s) => s.card);
-  upsertMany(top);
-  return top;
+  return [...score.values()]
+    .sort((a, b) => b.value - a.value)
+    .slice(0, TOP_SIZE)
+    .map((s) => s.card);
+}
+
+/**
+ * Tutte le liste della home con una sola richiesta GraphQL (alias, task 008):
+ * la coda AniList (§8.1) non le serializza più a ~2 s l'una. Le finestre dei
+ * trend partono dalla mezzanotte UTC (i trend sono giornalieri): la chiave di
+ * cache cambia una volta al giorno. Fa l'upsert in `media` di tutti i titoli.
+ */
+export async function getHomeLists(deps?: AniListDeps, nowMs = Date.now()): Promise<HomeLists> {
+  const { season, year } = currentSeason(new Date(nowMs));
+  const today = floorDayUnix(nowMs);
+  const data = await anilistQuery(
+    {
+      operation: "home",
+      query: Q.HOME,
+      timeVariables: { season, seasonYear: year, dayFrom: today - 2 * (DAY / 1000), weekFrom: today - 7 * (DAY / 1000) },
+      kind: "list",
+      schema: HomeDataSchema,
+      isEmpty: (d) => d.hero.media.length === 0 && d.trending.media.length === 0,
+    },
+    deps,
+  );
+  const cards = (page: { media: CardRaw[] }) => page.media.filter((m) => !m.isAdult).map(toCard);
+  const popular = cards(data.popular);
+  const lists: HomeLists = {
+    hero: data.hero.media
+      .filter((m) => !m.isAdult)
+      .map((m) => ({ ...toCard(m), bannerUrl: m.bannerImage, description: plainText(m.description) })),
+    trending: cards(data.trending),
+    popular,
+    topRated: cards(data.topRated),
+    seasonal: cards(data.seasonal),
+    comingSoon: cards(data.comingSoon),
+    top: {
+      day: rankTrends(data.trendsDay.mediaTrends, "day"),
+      week: rankTrends(
+        [...data.trendsWeek1.mediaTrends, ...(data.trendsWeek1.pageInfo.hasNextPage ? data.trendsWeek2.mediaTrends : [])],
+        "week",
+      ),
+      all: popular.slice(0, TOP_SIZE),
+    },
+  };
+  const all = new Map<number, MediaCardData>();
+  for (const item of [...lists.hero, ...lists.trending, ...lists.popular, ...lists.topRated, ...lists.seasonal, ...lists.comingSoon, ...lists.top.day, ...lists.top.week]) {
+    all.set(item.anilistId, item);
+  }
+  upsertMany([...all.values()]);
+  return lists;
+}
+
+/** Inizio dello schedule della home: mezzanotte locale di oggi (anche per il warm-up, task 008). */
+export function scheduleStart(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 /** Pagine massime dello schedule (50 uscite l'una). */

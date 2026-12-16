@@ -272,9 +272,22 @@ function inflight(): Map<string, Promise<unknown>> {
 const toAniListError = (error: unknown): AniListError =>
   error instanceof AniListError ? error : new AniListError(error instanceof Error ? error.message : "errore AniList");
 
+/** Chiavi di una richiesta: esatta e, per le query con variabili di tempo, "ultima risposta". */
+type Keys = { exact: string; latest?: string };
+
+/**
+ * Chiave dell'ultima risposta di una query con variabili di tempo (task 008):
+ * `anilist:latest:` + hash di query + variabili stabili. Quando la finestra di
+ * tempo cambia (nuovo giorno) la chiave esatta è nuova: l'ultima risposta si
+ * mostra subito come dato scaduto mentre arriva quella giusta.
+ */
+export function latestKeyFor(query: string, stableVariables: Vars): string {
+  return cacheKeyFor(query, stableVariables).replace(/^anilist:/, "anilist:latest:");
+}
+
 /** Va in rete passando dalla coda, valida con Zod e salva. Un errore non entra mai in cache. */
-function fetchAndStore<T>(req: AniListRequest<T>, key: string, allVars: Vars, stableVars: Vars, deps: AniListDeps): Promise<T> {
-  const running = inflight().get(key);
+function fetchAndStore<T>(req: AniListRequest<T>, keys: Keys, allVars: Vars, stableVars: Vars, deps: AniListDeps): Promise<T> {
+  const running = inflight().get(keys.exact);
   if (running) return running as Promise<T>;
   const transport = deps.transport ?? networkTransport;
   const enqueue = deps.enqueue ?? sharedQueue().enqueue;
@@ -295,16 +308,26 @@ function fetchAndStore<T>(req: AniListRequest<T>, key: string, allVars: Vars, st
       }
       const freshMs = req.isEmpty(parsed.data) ? EMPTY_TTL : ANILIST_TTL[req.kind];
       const entry: Cached<T> = { ok: true, data: parsed.data, freshUntil: isoIn(freshMs) };
-      kvSet(key, entry, freshMs + STALE_KEEP_MS);
+      kvSet(keys.exact, entry, freshMs + STALE_KEEP_MS);
+      if (keys.latest) kvSet(keys.latest, entry, freshMs + STALE_KEEP_MS);
       return parsed.data;
     } catch (error) {
       throw toAniListError(error);
     } finally {
-      inflight().delete(key);
+      inflight().delete(keys.exact);
     }
   })();
-  inflight().set(key, task);
+  inflight().set(keys.exact, task);
   return task;
+}
+
+/** Legge una entry valida dalla cache (gli errori di prima del task 008 si ignorano). */
+function readCached<T>(key: string, schema: z.ZodType<T>): { data: T; fresh: boolean } | undefined {
+  const cached = kvGet<Cached<unknown> | LegacyError>(key);
+  if (!cached?.ok) return undefined;
+  const parsed = schema.safeParse(cached.data);
+  if (!parsed.success) return undefined;
+  return { data: parsed.data, fresh: !cached.freshUntil || cached.freshUntil > nowIso() };
 }
 
 /**
@@ -314,13 +337,15 @@ function fetchAndStore<T>(req: AniListRequest<T>, key: string, allVars: Vars, st
  * non usa la rete.
  *
  * - dato fresco in cache: subito;
- * - dato scaduto (fino a 7 giorni): subito, e intanto parte l'aggiornamento in
- *   background (una sola richiesta per chiave);
+ * - dato scaduto (fino a 7 giorni), o l'ultima risposta di una query con
+ *   variabili di tempo: subito, e intanto parte l'aggiornamento in background
+ *   (una sola richiesta per chiave);
  * - niente in cache: si aspetta AniList; un errore non va in cache.
  */
 export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps = {}): Promise<T> {
   const stableVars = cleanVariables(req.variables ?? {});
-  const allVars = { ...stableVars, ...cleanVariables(req.timeVariables ?? {}) };
+  const timeVars = cleanVariables(req.timeVariables ?? {});
+  const allVars = { ...stableVars, ...timeVars };
 
   if (isAniListFixtureMode()) {
     const parsed = req.schema.safeParse(readFixture(fixtureFileFor(req.operation, req.query, stableVars)));
@@ -328,23 +353,27 @@ export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps 
     return parsed.data;
   }
 
-  const key = cacheKeyFor(req.query, allVars);
+  const keys: Keys = {
+    exact: cacheKeyFor(req.query, allVars),
+    latest: Object.keys(timeVars).length > 0 ? latestKeyFor(req.query, stableVars) : undefined,
+  };
   // In registrazione si salta la cache: ogni query deve arrivare dalla rete e finire su disco.
-  const cached = isAniListRecordMode() ? undefined : kvGet<Cached<unknown> | LegacyError>(key);
-  const hit = cached?.ok ? req.schema.safeParse(cached.data) : undefined;
-  if (cached?.ok && hit?.success) {
-    if (!cached.freshUntil || cached.freshUntil > nowIso()) return hit.data;
-    if (req.staleWhileRevalidate !== false) {
-      fetchAndStore(req, key, allVars, stableVars, deps).catch((error: unknown) => {
-        console.warn(`[anilist] aggiornamento in background non riuscito (${req.operation}): ${toAniListError(error).message}`);
-      });
-      return hit.data;
-    }
-    try {
-      return await fetchAndStore(req, key, allVars, stableVars, deps);
-    } catch {
-      return hit.data;
-    }
+  if (isAniListRecordMode()) return fetchAndStore(req, keys, allVars, stableVars, deps);
+
+  const swr = req.staleWhileRevalidate !== false;
+  const exact = readCached(keys.exact, req.schema);
+  if (exact?.fresh) return exact.data;
+  const stale = exact ?? (swr && keys.latest ? readCached(keys.latest, req.schema) : undefined);
+  if (!stale) return fetchAndStore(req, keys, allVars, stableVars, deps);
+  if (swr) {
+    fetchAndStore(req, keys, allVars, stableVars, deps).catch((error: unknown) => {
+      console.warn(`[anilist] aggiornamento in background non riuscito (${req.operation}): ${toAniListError(error).message}`);
+    });
+    return stale.data;
   }
-  return fetchAndStore(req, key, allVars, stableVars, deps);
+  try {
+    return await fetchAndStore(req, keys, allVars, stableVars, deps);
+  } catch {
+    return stale.data;
+  }
 }

@@ -235,7 +235,10 @@ interface Adapter {
   dettaglio 24h, liste della home (hero, trending, popolari, stagionali,
   top rated, coming soon, trend giornalieri `mediaTrends`, metadati per id)
   6h, airingSchedule (schedule, uscite per le notifiche) 1h, generi e tag
-  24h.
+  24h. Le liste della home arrivano da **una sola richiesta GraphQL** con un
+  alias per lista (task 008, `HOME` in `src/server/anilist/queries.ts`):
+  così la coda (§8.1) non le serializza a ~2 s l'una. Lo schedule resta a
+  parte (TTL 1h, numero di pagine variabile).
   Risultato vuoto: 10 minuti, mai il TTL pieno. Errori (compresi 429 e
   risposte non valide): **mai in cache** (task 008).
 - **Stale-while-revalidate AniList (task 008).** Il TTL qui sopra è il
@@ -248,7 +251,12 @@ interface Adapter {
   AniList e usa lo scaduto solo se AniList fallisce. Episodi e `resolve` non
   cambiano: senza stale.
 - Chiave di cache AniList = `anilist:` + SHA-256 di query + variabili
-  (chiavi ordinate: l'ordine non cambia la chiave).
+  (chiavi ordinate: l'ordine non cambia la chiave). Le query con variabili
+  di tempo (finestre di trend e schedule, stagione corrente) salvano anche
+  l'ultima risposta in `anilist:latest:` + SHA-256 di query + variabili
+  stabili: quando la finestra cambia (nuovo giorno) la si mostra subito come
+  dato scaduto mentre arriva quella giusta (task 008). Il job delle notifiche
+  non la usa.
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
   salvato con upsert in `media` (lo schedule no: la scheda lo salva
   all'apertura).
@@ -368,11 +376,16 @@ di Claude Design, export in `docs/design/`, fuori da git):
   (riga orizzontale); Discover (schede Season / Popular / Top rated) a
   sinistra e Top anime 1-10 (schede Oggi / Settimana / Sempre) a destra;
   Schedule (7 giorni da oggi, ora locale, "Uscito" o countdown); Coming soon
-  (badge "Presto"). Ogni sezione carica e fallisce da sola.
+  (badge "Presto"). Ogni sezione carica e fallisce da sola, con il suo stato
+  di errore. Le liste AniList arrivano da una sola richiesta (§8, task 008):
+  se quella fallisce, tutte le sezioni che ne dipendono mostrano il proprio
+  errore; Continua a guardare (dati locali) e Schedule (richiesta a parte)
+  restano indipendenti.
   Top anime: AniList non ha classifiche per periodo. Oggi = trend AniList
-  (`mediaTrends`) del giorno più recente disponibile (ultime 48 h);
-  Settimana = somma dei trend degli ultimi 7 giorni; Sempre = i più
-  popolari di sempre.
+  (`mediaTrends`) del giorno più recente disponibile (finestra dalla
+  mezzanotte UTC di due giorni fa); Settimana = somma dei trend degli ultimi
+  7 giorni (finestra dalla mezzanotte UTC); Sempre = i più popolari di
+  sempre.
 - `/search`: testo, formato, anno, stagione, stato, tag, studio,
   ordinamento, "Pulisci"; generi come chip a scelta multipla; filtro per
   iniziale A-Z e "#". Parametri GET validati con Zod: tutto lo stato è

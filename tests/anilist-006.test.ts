@@ -4,7 +4,7 @@ import {
   episodeTitles,
   getFranchise,
   getSchedule,
-  getTopAnime,
+  getHomeLists,
   refreshMediaMeta,
   searchAnime,
 } from "@/server/anilist/api";
@@ -123,11 +123,43 @@ describe("home", () => {
       { mediaId: 1, date: day(1), trending: 500, media: { ...raw(1), type: "ANIME" } },
       { mediaId: 4, date: day(2), trending: 999, media: { ...raw(4), type: "MANGA" } },
     ];
-    const transport = vi.fn<AniListTransport>(async () => ({ Page: { pageInfo: { hasNextPage: false }, mediaTrends: rows } }));
-    const today = await getTopAnime("day", { transport, enqueue: immediate });
-    expect(today.map((m) => m.anilistId)).toEqual([2, 1]);
-    const week = await getTopAnime("week", { transport, enqueue: immediate });
-    expect(week.map((m) => m.anilistId)).toEqual([3, 1, 2]);
+    const page = (media: unknown[]) => ({ media });
+    const trends = (mediaTrends: unknown[], hasNextPage = false) => ({ pageInfo: { hasNextPage }, mediaTrends });
+    const transport = vi.fn<AniListTransport>(async () => ({
+      hero: page([{ ...raw(9), bannerImage: null, description: "<b>Sinossi</b>" }]),
+      trending: page([raw(9)]),
+      popular: page(Array.from({ length: 12 }, (_, i) => raw(100 + i))),
+      topRated: page([raw(8)]),
+      seasonal: page([raw(7), raw(6, { isAdult: true })]),
+      comingSoon: page([raw(5)]),
+      trendsDay: trends(rows),
+      // Settimana: la pagina 2 vale solo se la 1 dice che ce n'è un'altra.
+      trendsWeek1: trends(rows.slice(0, 3), true),
+      trendsWeek2: trends(rows.slice(3)),
+    }));
+    const now = Date.UTC(2026, 11, 16, 15, 30);
+    const home = await getHomeLists({ transport, enqueue: immediate }, now);
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(home.top.day.map((m) => m.anilistId)).toEqual([2, 1]);
+    expect(home.top.week.map((m) => m.anilistId)).toEqual([3, 1, 2]);
+    expect(home.top.all.map((m) => m.anilistId)).toEqual(Array.from({ length: 10 }, (_, i) => 100 + i));
+    expect(home.hero[0]).toMatchObject({ anilistId: 9, description: "Sinossi" });
+    expect(home.seasonal.map((m) => m.anilistId)).toEqual([7]);
+    expect(getMediaByAnilistId(5)).toBeTruthy();
+    // Finestre dalla mezzanotte UTC: la chiave di cache cambia una volta al giorno.
+    const midnight = Date.UTC(2026, 11, 16) / 1000;
+    expect(transport.mock.calls[0][1]).toEqual({
+      season: "FALL",
+      seasonYear: 2026,
+      dayFrom: midnight - 2 * 86_400,
+      weekFrom: midnight - 7 * 86_400,
+    });
+  });
+
+  it("home: una sola query con un alias per lista", () => {
+    for (const alias of ["hero", "trending", "popular", "topRated", "seasonal", "comingSoon", "trendsDay", "trendsWeek1", "trendsWeek2"]) {
+      expect(Q.HOME).toContain(`${alias}: Page(`);
+    }
   });
 
   it("schedule: legge tutte le pagine della finestra di 7 giorni", async () => {

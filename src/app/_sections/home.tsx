@@ -7,17 +7,8 @@ import { TopAnimeTabs } from "@/components/home/TopAnimeTabs";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { MediaRow } from "@/components/media/MediaRow";
 import { ErrorState } from "@/components/states/StateBlocks";
-import {
-  currentSeason,
-  getComingSoon,
-  getHero,
-  getPopular,
-  getSchedule,
-  getSeasonal,
-  getTopAnime,
-  getTopRated,
-  getTrending,
-} from "@/server/anilist/api";
+import { cache } from "react";
+import { currentSeason, getHomeLists, getSchedule, scheduleStart, type HomeLists } from "@/server/anilist/api";
 import type { MediaCardData } from "@/server/anilist/types";
 import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
@@ -31,13 +22,20 @@ import { searchHref } from "@/lib/links";
  * dalle funzioni server, fallisce da sola e passa ai componenti dati già pronti.
  */
 
+/**
+ * Liste della home: una sola richiesta AniList (task 008), condivisa dalle
+ * sezioni della stessa pagina (`cache` di React vale per una richiesta).
+ */
+const homeLists = cache(() => getHomeLists());
+const pick = <K extends keyof HomeLists>(key: K) => async () => (await homeLists())[key];
+
 const SYNOPSIS_CHARS = 220;
 const shortText = (text: string) => (text.length > SYNOPSIS_CHARS ? `${text.slice(0, SYNOPSIS_CHARS).trimEnd()}…` : text);
 
 /** 1. Hero carousel: trending con episodi in uscita, con stato watchlist ed episodio da cui partire. */
 export async function HeroSection() {
   const user = await requireUser();
-  const r = await attempt(() => getHero());
+  const r = await attempt(pick("hero"));
   if (!r.ok)
     return (
       <HeroFrame centered>
@@ -82,7 +80,7 @@ async function row(load: () => Promise<MediaCardData[]>, badge?: string) {
 }
 
 /** 3. Trending now. */
-export const TrendingSection = () => row(() => getTrending());
+export const TrendingSection = () => row(pick("trending"));
 
 async function grid(load: () => Promise<MediaCardData[]>) {
   const r = await attempt(load);
@@ -92,7 +90,7 @@ async function grid(load: () => Promise<MediaCardData[]>) {
 /** 4a. Discover: Season / Popular / Top rated, ognuna col suo "Vedi tutti". */
 export async function DiscoverSection() {
   const { season, year } = currentSeason();
-  const [seasonal, popular, topRated] = await Promise.all([grid(() => getSeasonal()), grid(() => getPopular()), grid(() => getTopRated())]);
+  const [seasonal, popular, topRated] = await Promise.all([grid(pick("seasonal")), grid(pick("popular")), grid(pick("topRated"))]);
   return (
     <DiscoverTabs
       tabs={[
@@ -104,10 +102,10 @@ export async function DiscoverSection() {
   );
 }
 
-/** 4b. Top anime 1-10: Oggi / Settimana / Sempre (approssimazioni in getTopAnime). */
+/** 4b. Top anime 1-10: Oggi / Settimana / Sempre (approssimazioni in rankTrends). */
 export async function TopAnimeSection() {
   const load = async (period: "day" | "week" | "all") => {
-    const r = await attempt(() => getTopAnime(period));
+    const r = await attempt(async () => (await homeLists()).top[period]);
     return r.ok ? { ok: true as const, items: r.value } : { ok: false as const, error: r.error };
   };
   const [day, week, all] = await Promise.all([load("day"), load("week"), load("all")]);
@@ -132,7 +130,7 @@ const TIME = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digi
  */
 export async function ScheduleSection() {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = scheduleStart(now);
   const r = await attempt(() => getSchedule(start.getTime(), 7));
   if (!r.ok) return <ErrorState detail={r.error} />;
   const days: ScheduleDay[] = Array.from({ length: 7 }, (_, i) => {
@@ -161,4 +159,4 @@ export async function ScheduleSection() {
 }
 
 /** 6. Coming soon, con badge "Presto". */
-export const ComingSoonSection = () => row(() => getComingSoon(), "Presto");
+export const ComingSoonSection = () => row(pick("comingSoon"), "Presto");

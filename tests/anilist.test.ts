@@ -243,6 +243,23 @@ describe("anilistQuery", () => {
     expect((await anilistQuery(strict, { transport: down, enqueue: immediate })).Page.media[0].id).toBe(1);
   });
 
+  it("variabili di tempo nuove: subito l'ultima risposta, intanto quella giusta in background", async () => {
+    const timed = (from: number) => ({ ...req, timeVariables: { from } });
+    const transport = vi
+      .fn<AniListTransport>()
+      .mockResolvedValueOnce(searchData([1]))
+      .mockResolvedValueOnce(searchData([2]));
+    expect((await anilistQuery(timed(1), { transport, enqueue: immediate })).Page.media[0].id).toBe(1);
+    expect((await anilistQuery(timed(2), { transport, enqueue: immediate })).Page.media[0].id).toBe(1);
+    expect(transport.mock.calls[1][1]).toEqual({ search: "x", from: 2 });
+    await flush();
+    expect((await anilistQuery(timed(2), { transport, enqueue: immediate })).Page.media[0].id).toBe(2);
+    expect(transport).toHaveBeenCalledTimes(2);
+    // Il job (staleWhileRevalidate: false) non usa la risposta di un'altra finestra.
+    const strict = vi.fn<AniListTransport>(async () => searchData([3]));
+    expect((await anilistQuery({ ...timed(3), staleWhileRevalidate: false }, { transport: strict, enqueue: immediate })).Page.media[0].id).toBe(3);
+  });
+
   it("richieste uguali in contemporanea: una sola chiamata ad AniList", async () => {
     const transport = vi.fn<AniListTransport>(async () => searchData([1]));
     const results = await Promise.all([1, 2, 3].map(() => anilistQuery(req, { transport, enqueue: immediate })));

@@ -48,44 +48,56 @@ export const STUDIO_MEDIA = /* GraphQL */ `
   ${CARD}
 `;
 
-/** Elenchi della home (trending, stagionali, popolari, migliori, in arrivo). */
-export const LIST = /* GraphQL */ `
-  query List($sort: [MediaSort], $season: MediaSeason, $seasonYear: Int, $status: MediaStatus, $perPage: Int) {
-    Page(page: 1, perPage: $perPage) {
-      media(type: ANIME, isAdult: false, sort: $sort, season: $season, seasonYear: $seasonYear, status: $status) {
-        ...Card
-      }
-    }
+/** Quante voci per le righe, le griglie e l'hero della home. */
+export const ROW_SIZE = 20;
+export const GRID_SIZE = 18;
+export const HERO_SIZE = 8;
+
+/** Una riga di `mediaTrends` (Top anime Oggi / Settimana): un anime in un giorno. */
+const TREND_ROW = /* GraphQL */ `
+  pageInfo { hasNextPage }
+  mediaTrends(date_greater: $FROM, sort: [TRENDING_DESC]) {
+    mediaId
+    date
+    trending
+    media { ...Card type }
   }
-  ${CARD}
 `;
 
-/** Hero della home: trending con episodi in uscita, con banner e sinossi. */
-export const HERO = /* GraphQL */ `
-  query Hero {
-    Page(page: 1, perPage: 8) {
+/**
+ * Tutte le liste della home in una sola richiesta (task 008, alias GraphQL):
+ * hero (trending con episodi in uscita, con banner e sinossi), trending,
+ * popolari, migliori, stagionali, in arrivo e andamento giornaliero per Top
+ * anime (oggi: pagina 1 dalla finestra di 2 giorni; settimana: pagine 1 e 2
+ * dalla finestra di 7). Lo schedule resta a parte: TTL diverso, pagine variabili.
+ */
+export const HOME = /* GraphQL */ `
+  query Home($season: MediaSeason, $seasonYear: Int, $dayFrom: Int, $weekFrom: Int) {
+    hero: Page(page: 1, perPage: ${HERO_SIZE}) {
       media(type: ANIME, isAdult: false, status: RELEASING, sort: [TRENDING_DESC]) {
         ...Card
         bannerImage
         description(asHtml: false)
       }
     }
-  }
-  ${CARD}
-`;
-
-/** Andamento giornaliero (Top anime Oggi / Settimana): una riga per anime e giorno. */
-export const TRENDS = /* GraphQL */ `
-  query Trends($from: Int, $page: Int) {
-    Page(page: $page, perPage: 50) {
-      pageInfo { hasNextPage }
-      mediaTrends(date_greater: $from, sort: [TRENDING_DESC]) {
-        mediaId
-        date
-        trending
-        media { ...Card type }
-      }
+    trending: Page(page: 1, perPage: ${ROW_SIZE}) {
+      media(type: ANIME, isAdult: false, sort: [TRENDING_DESC]) { ...Card }
     }
+    popular: Page(page: 1, perPage: ${GRID_SIZE}) {
+      media(type: ANIME, isAdult: false, sort: [POPULARITY_DESC]) { ...Card }
+    }
+    topRated: Page(page: 1, perPage: ${GRID_SIZE}) {
+      media(type: ANIME, isAdult: false, sort: [SCORE_DESC]) { ...Card }
+    }
+    seasonal: Page(page: 1, perPage: ${GRID_SIZE}) {
+      media(type: ANIME, isAdult: false, season: $season, seasonYear: $seasonYear, sort: [POPULARITY_DESC]) { ...Card }
+    }
+    comingSoon: Page(page: 1, perPage: ${ROW_SIZE}) {
+      media(type: ANIME, isAdult: false, status: NOT_YET_RELEASED, sort: [POPULARITY_DESC]) { ...Card }
+    }
+    trendsDay: Page(page: 1, perPage: 50) { ${TREND_ROW.replace("$FROM", "$dayFrom")} }
+    trendsWeek1: Page(page: 1, perPage: 50) { ${TREND_ROW.replace("$FROM", "$weekFrom")} }
+    trendsWeek2: Page(page: 2, perPage: 50) { ${TREND_ROW.replace("$FROM", "$weekFrom")} }
   }
   ${CARD}
 `;
