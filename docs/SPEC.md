@@ -440,7 +440,8 @@ di Claude Design, export in `docs/design/`, fuori da git):
 
 Tema scuro (unico), stile catalogo, design system del task 007: token
 (colori, font, spazi, raggi, ombre) in `src/app/globals.css`, componenti
-shadcn/ui restilizzati in `src/components/ui/`. Animazioni ammesse, tutte
+shadcn/ui restilizzati in `src/components/ui/`; `cn` (`src/lib/utils.ts`)
+conosce la scala tipografica e i token del design. Animazioni ammesse, tutte
 spente con `prefers-reduced-motion`: hover, pressione, menu e schede
 150–200 ms; slide del carousel 400 ms; sheen degli skeleton 1,4 s;
 sollevamento delle card al passaggio. Stati di caricamento, vuoti, di errore e
