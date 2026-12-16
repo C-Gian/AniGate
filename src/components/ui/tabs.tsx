@@ -4,16 +4,26 @@ import * as React from "react"
 import { cn } from "cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
+/**
+ * Schede (task 007): un solo stile, la pillola segmentata. Segmento attivo
+ * bianco (`primary`), inattivi `ink-muted` sul binario `bg-100`. `size="lg"`
+ * per gli switch di pagina (liste della watchlist).
+ */
 function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
-  return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col gap-2", className)} {...props} />
+  return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col gap-4", className)} {...props} />
 }
 
-function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
+function TabsList({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.List> & { size?: "default" | "lg" }) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
+      data-size={size}
       className={cn(
-        "inline-flex w-fit flex-wrap items-center justify-center rounded-lg bg-muted p-[3px] text-muted-foreground",
+        "group/tabs-list inline-flex w-fit max-w-full items-center gap-0.5 overflow-x-auto scrollbar-none rounded-full border border-line bg-surface-100 p-[3px] text-ink-muted",
         className
       )}
       {...props}
@@ -26,7 +36,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30",
+        "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-body-sm font-semibold whitespace-nowrap transition-colors duration-150 ease-out group-data-[size=lg]/tabs-list:h-[34px] group-data-[size=lg]/tabs-list:px-4 hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=active]:bg-primary data-[state=active]:text-on-primary [&_svg]:size-4",
         className
       )}
       {...props}

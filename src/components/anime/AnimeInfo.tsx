@@ -23,7 +23,7 @@ export function AnimeInfo({ detail, episode, actions }: { detail: MediaDetailDat
         <CoverImage src={detail.coverUrl} alt={detail.title} width={240} />
       </div>
       <div className="flex flex-wrap gap-1">
-        <Badge variant="secondary" data-testid="format-badge">
+        <Badge variant="default" data-testid="format-badge">
           {label(FORMAT_LABELS, detail.format)}
         </Badge>
         <Badge variant="outline" data-testid="status-badge">
@@ -52,7 +52,7 @@ export function AnimeInfo({ detail, episode, actions }: { detail: MediaDetailDat
       <ul aria-label="Generi" className="flex flex-wrap gap-1">
         {detail.genres.map((g) => (
           <li key={g}>
-            <Badge variant="secondary">{g}</Badge>
+            <Badge variant="default">{g}</Badge>
           </li>
         ))}
       </ul>

@@ -3,21 +3,24 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
+/**
+ * Etichette (task 007): punteggio, stato, conteggi, tag di sezione. I colori
+ * di stato vanno sempre con una parola o un'icona.
+ */
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "inline-flex h-[22px] w-fit shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent px-2 text-[11px] leading-none font-bold tracking-[.02em] whitespace-nowrap tabular-nums [&>svg]:pointer-events-none [&>svg]:size-3.5",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "bg-surface-200 text-ink",
+        glass: "glass text-ink",
+        outline: "border-line-strong text-ink-muted",
+        accent: "bg-brand text-on-brand",
+        current: "border-brand bg-brand-soft text-ink",
+        live: "border-success-line bg-success-soft text-success",
+        hot: "bg-hot/15 text-[10px] tracking-[.08em] text-hot uppercase",
+        new: "bg-brand-soft text-[10px] tracking-[.08em] text-brand uppercase",
+        danger: "bg-danger/15 text-danger",
       },
     },
     defaultVariants: {

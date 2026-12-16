@@ -40,7 +40,7 @@ export function ProviderTable({ providers }: { providers: ProviderView[] }) {
             <TableCell>{p.configured ? "Sì" : "No"}</TableCell>
             <TableCell>{p.configured ? (p.enabled ? "Sì" : "No (disattivato)") : "—"}</TableCell>
             <TableCell>
-              <Badge variant={p.health === "fail" ? "destructive" : "secondary"}>{HEALTH_LABELS[p.health]}</Badge>
+              <Badge variant={p.health === "fail" ? "danger" : "default"}>{HEALTH_LABELS[p.health]}</Badge>
             </TableCell>
             <TableCell>{p.consecutiveFailures}</TableCell>
             <TableCell>{p.latencyMs !== null ? `${p.latencyMs} ms` : "—"}</TableCell>

@@ -1,17 +1,22 @@
+import { SearchX } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 type Props = { title: string; message: string; showHome?: boolean };
 
 /** Pagina intera di stato (non trovato, non disponibile): mai schermate bianche. */
 export function StatusPanel({ title, message, showHome = true }: Props) {
   return (
-    <div className="mx-auto my-16 w-full max-w-md rounded-md border p-6 text-center">
-      <h1 className="text-base font-semibold">{title}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+    <div className="mx-auto my-16 flex w-full max-w-md flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+      <span aria-hidden className="flex size-14 items-center justify-center rounded-full bg-surface-200 text-ink-muted">
+        <SearchX className="size-6" />
+      </span>
+      <h1 className="text-title-lg">{title}</h1>
+      <p className="text-ink-muted">{message}</p>
       {showHome && (
-        <Link href="/" className="mt-4 inline-block text-sm underline">
-          Torna alla home
-        </Link>
+        <Button asChild variant="soft" className="mt-2">
+          <Link href="/">Torna alla home</Link>
+        </Button>
       )}
     </div>
   );

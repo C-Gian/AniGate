@@ -129,7 +129,7 @@ export default async function SettingsPage() {
       <Section id="s-cache" title="Cache">
         <p className="text-sm text-muted-foreground">Svuota la cache di AniList, episodi e sorgenti.</p>
         <form action={clearCacheAction}>
-          <Button type="submit" variant="destructive" size="sm">
+          <Button type="submit" variant="danger" size="sm">
             Svuota cache
           </Button>
         </form>

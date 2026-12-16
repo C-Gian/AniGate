@@ -112,7 +112,7 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
             ))}
           </select>
           <Button
-            variant="outline"
+            variant="soft"
             size="icon-sm"
             onClick={() => setDir((d) => (d === 1 ? -1 : 1))}
             aria-label={dir === 1 ? "Ordine crescente (cambia in decrescente)" : "Ordine decrescente (cambia in crescente)"}
