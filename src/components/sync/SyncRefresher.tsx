@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { takeProgressSaved } from "@/lib/progress-saved";
 
 const POLL_MS = 3_000;
 
@@ -15,6 +16,15 @@ export function SyncRefresher() {
   const router = useRouter();
   const pathname = usePathname();
   const last = useRef<number | null>(null);
+  const previousPath = useRef(pathname);
+
+  // Task 008: lasciando un episodio dopo aver salvato il progresso, la pagina nuova
+  // (magari presa dalla cache del router) si ricarica: "Continua a guardare" aggiornato.
+  useEffect(() => {
+    const leftPlayer = previousPath.current.startsWith("/watch/") && previousPath.current !== pathname;
+    previousPath.current = pathname;
+    if (leftPlayer && takeProgressSaved()) router.refresh();
+  }, [pathname, router]);
 
   useEffect(() => {
     if (pathname.startsWith("/watch/")) return;

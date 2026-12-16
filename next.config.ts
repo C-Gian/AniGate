@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     agentFeedback: false,
     // Import del backup JSON da Impostazioni (SPEC §18): fino a 10 MB.
     serverActions: { bodySizeLimit: "11mb" },
+    // Task 008: le pagine visitate restano nella cache del router per 30 s, così
+    // tornare alla home (link o indietro) non rifà tutto. Le modifiche
+    // (server action con revalidatePath, sync, uscita dal player) la svuotano.
+    staleTimes: { dynamic: 30 },
   },
   serverExternalPackages: ["better-sqlite3", "bonjour-service"],
   images: {
