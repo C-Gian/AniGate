@@ -4,6 +4,7 @@ import { LetterFilter } from "@/components/search/LetterFilter";
 import { Pagination } from "@/components/search/Pagination";
 import { SearchForm } from "@/components/search/SearchForm";
 import { ErrorState } from "@/components/states/StateBlocks";
+import { Card } from "@/components/ui/card";
 import { searchHref } from "@/lib/links";
 import { getGenres, getTags, searchAnime } from "@/server/anilist/api";
 import { requireUser } from "@/server/account/current";
@@ -49,7 +50,7 @@ function ModeNotice({ result }: { result: SearchResult }) {
   const ignored = result.ignored.map((k) => FILTER_NAMES[k] ?? k).join(", ");
   if (result.mode === "local") {
     return (
-      <p role="note" className="text-sm text-muted-foreground">
+      <p role="note" className="rounded-md border border-line bg-surface-100 px-4 py-3 text-body-sm text-ink-muted">
         Il filtro per lettera usa solo il catalogo locale (titoli già visti dall&apos;app): AniList non filtra per iniziale.
         {ignored && ` Non applicati: ${ignored}.`}
       </p>
@@ -57,7 +58,7 @@ function ModeNotice({ result }: { result: SearchResult }) {
   }
   if (result.mode === "studio") {
     return (
-      <p role="note" className="text-sm text-muted-foreground">
+      <p role="note" className="rounded-md border border-line bg-surface-100 px-4 py-3 text-body-sm text-ink-muted">
         Anime dello studio {result.studioName ?? ""}: AniList non combina lo studio con gli altri filtri.
         {ignored && ` Non applicati: ${ignored}.`}
       </p>
@@ -75,10 +76,10 @@ function ResultsHeading({ filters, result }: { filters: SearchFilters; result: S
       : `oltre ${result.total} titoli`
     : null;
   return (
-    <div className="flex flex-wrap items-baseline gap-3">
-      <h1 className="text-xl font-semibold">{what ? `Risultati per "${what}"` : "Risultati"}</h1>
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <h1 className="text-display-lg">{what ? `Risultati per "${what}"` : "Risultati"}</h1>
       {count && (
-        <span className="text-sm text-muted-foreground" data-testid="results-count">
+        <span className="text-body text-ink-muted tabular-nums" data-testid="results-count">
           {count}
         </span>
       )}
@@ -105,13 +106,17 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <div className="space-y-6">
       <ResultsHeading filters={filters} result={result.ok ? result.value : null} />
-      {/* key: i campi usano defaultValue, quindi a ogni nuova ricerca (anche da link) il form si ricrea coi filtri dell'URL. */}
-      <SearchForm key={searchHref(params)} filters={filters} genres={genres.ok ? genres.value : []} tags={tags.ok ? tags.value : []} years={years} />
-      <LetterFilter current={filters.letter} hrefFor={letterHref} />
+      <Card className="gap-4">
+        {/* key: i campi usano defaultValue, quindi a ogni nuova ricerca (anche da link) il form si ricrea coi filtri dell'URL. */}
+        <SearchForm key={searchHref(params)} filters={filters} genres={genres.ok ? genres.value : []} tags={tags.ok ? tags.value : []} years={years} />
+        <div className="border-t border-line pt-4">
+          <LetterFilter current={filters.letter} hrefFor={letterHref} />
+        </div>
+      </Card>
       {result.ok ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <ModeNotice result={result.value} />
-          <MediaGrid items={result.value.items} emptyText="Nessun risultato con questi filtri." />
+          <MediaGrid items={result.value.items} columns="7" align="left" emptyText="Nessun risultato con questi filtri." />
           <Pagination page={result.value.page} hasNextPage={result.value.hasNextPage} lastPage={result.value.lastPage} hrefFor={hrefFor} />
         </div>
       ) : (
