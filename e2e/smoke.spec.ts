@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, signIn, test, userMenu } from "./fixtures";
+import { expect, showPlayerControls, signIn, test, userMenu } from "./fixtures";
 
 const QUERY = "Frieren";
 
@@ -51,7 +51,7 @@ async function addToList(page: Page, list: string) {
 test("ricerca: testo e filtri", async ({ page }) => {
   await page.goto("/");
   // Invio a campo vuoto nella ricerca dell'header apre la pagina di ricerca (task 007).
-  await page.getByRole("searchbox", { name: "Cerca anime" }).press("Enter");
+  await page.getByRole("combobox", { name: "Cerca anime" }).press("Enter");
   await expect(page).toHaveURL(/\/search/);
   await page.getByLabel("Testo").fill(QUERY);
   await page.getByRole("button", { name: "Cerca" }).click();
@@ -90,6 +90,7 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
   const video = page.getByTestId("player");
   await expect(video).toBeVisible();
   await expect(page.getByTestId("episode-link").first()).toHaveAttribute("aria-current", "page");
+  await showPlayerControls(page);
   await page.getByRole("button", { name: "Impostazioni" }).click();
   // Qualità: Auto + le due varianti dello stream mock.
   await expect(page.getByRole("menuitemradio", { name: "Auto" })).toBeVisible();
@@ -103,7 +104,8 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(6);
   // Pausa subito (salva la posizione): lo stream mock dura 20 s e a fine episodio Auto next passerebbe al 2.
   await video.evaluate((v: HTMLVideoElement) => v.pause());
-  await expect(page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
+  // Task 008: "Posizione salvata" non è più scritto sotto il player; il dato è sull'elemento.
+  await expect(page.getByTestId("player-box")).toHaveAttribute("data-saved-position", /^[1-9]\d*$/, { timeout: 15_000 });
 
   await userMenu(page, "Cronologia");
   await expect(page.getByTestId("history-row")).toHaveCount(1);
@@ -112,7 +114,7 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
   const resume = page.getByTestId("continue-item").first();
   await expect(resume).toContainText("Ep. 1");
   await resume.click();
-  await expect(page.getByTestId("progress-status")).toContainText("Ripresa da");
+  await expect(page.getByTestId("player-box")).toHaveAttribute("data-resume-from", /^[1-9]\d*$/);
 });
 
 test("notifiche e impostazioni raggiungibili; health check del mock", async ({ page }) => {
@@ -163,6 +165,7 @@ test("impostazioni: preferenze dell'account, servizio di sync, backup JSON", asy
   await page.goto("/watchlist");
   await page.getByTestId("watchlist-row").first().getByRole("link").first().click();
   await page.getByTestId("episode-link").first().click();
+  await showPlayerControls(page);
   await page.getByRole("button", { name: "Impostazioni" }).click();
   await expect(page.getByRole("menuitemradio", { name: "184p" })).toHaveAttribute("aria-checked", "true");
 });

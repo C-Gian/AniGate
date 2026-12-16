@@ -44,6 +44,16 @@ export async function userMenu(page: Page, item: string): Promise<void> {
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 }
 
+/**
+ * Task 008: in riproduzione i controlli del player spariscono dopo 3 s; come un
+ * utente, il test passa col mouse sul video prima di usarli.
+ */
+export async function showPlayerControls(page: Page): Promise<void> {
+  const box = page.getByTestId("player-box");
+  await box.hover();
+  await expect(box).toHaveAttribute("data-controls", "visible");
+}
+
 /** Entra con l'account; se non esiste ancora su questa istanza lo registra. */
 export async function signIn(page: Page, username: string, password = "password-e2e", baseURL = ""): Promise<void> {
   await page.goto(`${baseURL}/login`);

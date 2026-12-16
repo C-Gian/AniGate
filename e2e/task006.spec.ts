@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { expect, signIn, test, userMenu } from "./fixtures";
+import { expect, showPlayerControls, signIn, test, userMenu } from "./fixtures";
 
 /**
  * Task 006: elementi delle pagine (struttura). Ogni test usa il proprio
@@ -131,7 +131,7 @@ test("ricerca: '/', filtri, risultati e paginazione vera nell'URL", async ({ pag
 
   // "/" mette a fuoco la ricerca globale dell'header.
   await page.locator("body").press("/");
-  const global = page.getByRole("searchbox", { name: "Cerca anime" });
+  const global = page.getByRole("combobox", { name: "Cerca anime" });
   await expect(global).toBeFocused();
   await global.fill("Frieren");
   await global.press("Enter");
@@ -205,16 +205,18 @@ test("scheda/player con molti episodi: 3 colonne, griglia a blocchi, correlati",
   await expect(info.getByRole("list", { name: "Generi" }).getByRole("listitem").first()).toBeVisible();
   await expect(info.getByTestId("add-to-list")).toBeVisible();
 
-  // Player con controlli, toggle, sorgenti.
+  // Player con controlli, toggle, sorgenti (task 008: niente "salta 85 s" né screenshot, sorgenti dentro il player).
   await expect(page.getByTestId("player")).toBeVisible();
+  await showPlayerControls(page);
   await expect(page.getByTestId("play-toggle")).toHaveAttribute("aria-label", /^(Play|Pausa) \(k\)$/);
-  for (const name of ["Indietro 10 secondi (←)", "Avanti 10 secondi (→)", "Salta 85 secondi (s)", "Screenshot", "Impostazioni", "Picture-in-picture (p)", "Schermo intero (f)"]) {
+  for (const name of ["Indietro 10 secondi (←)", "Avanti 10 secondi (→)", "Impostazioni", "Picture-in-picture (p)", "Schermo intero (f)"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
+  for (const name of [/Salta 85/, /Screenshot/]) await expect(page.getByRole("button", { name })).toHaveCount(0);
   await expect(page.getByRole("slider", { name: "Volume" })).toBeVisible();
   await expect(page.getByTestId("player-time")).toBeVisible();
   for (const t of ["Auto play", "Auto next", "Auto skip"]) await expect(page.getByRole("switch", { name: t })).toBeVisible();
-  await expect(page.getByTestId("source-selector")).toContainText("Episodio non funziona? Prova un'altra sorgente.");
+  await expect(page.getByTestId("player-box").getByTestId("source-selector")).toContainText("Episodio non funziona? Prova un'altra sorgente.");
   await expect(page.getByTestId("source-selector").getByRole("link", { name: "Sorgente 1" })).toHaveAttribute("aria-current", "true");
 
   // Episodi: oltre 100 episodi → griglia a blocchi, selettore, ricerca per numero, toggle.
@@ -286,7 +288,7 @@ test("profilo: intestazione, contatori, liste, activity, modifica; l'immagine re
     await v.play().catch(() => undefined);
     v.pause();
   });
-  await expect(page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
+  await expect(page.getByTestId("player-box")).toHaveAttribute("data-saved-position", /^[1-9]\d*$/, { timeout: 15_000 });
 
   await userMenu(page, "Profilo");
   await expect(page.getByTestId("profile-name")).toHaveText("e2e-profile");

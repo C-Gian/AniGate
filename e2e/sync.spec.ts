@@ -81,10 +81,10 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(6);
   // Pausa subito (salva la posizione): lo stream mock dura 20 s e a fine episodio Auto next passerebbe al 2.
   await video.evaluate((v: HTMLVideoElement) => v.pause());
-  await expect(b.page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
+  await expect(b.page.getByTestId("player-box")).toHaveAttribute("data-saved-position", /^[1-9]\d*$/, { timeout: 15_000 });
   await expect(a.page.getByTestId("continue-item").first()).toContainText("Ep. 1", FEW_SECONDS);
   await a.page.getByTestId("continue-item").first().click();
-  await expect(a.page.getByTestId("progress-status")).toContainText("Ripresa da");
+  await expect(a.page.getByTestId("player-box")).toHaveAttribute("data-resume-from", /^[1-9]\d*$/);
 
   // 7. Preferenze dell'account sincronizzate.
   await a.page.goto(`${A}/settings`);
