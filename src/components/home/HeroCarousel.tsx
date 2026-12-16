@@ -4,12 +4,15 @@ import { ChevronLeft, ChevronRight, Info, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { CONTAINER } from "@/components/layout/container";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
+import { Button } from "@/components/ui/button";
 import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
 import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref, watchHref } from "@/lib/links";
 import type { WatchlistState } from "@/lib/watchlist-states";
+import { HERO_BLEED } from "./HeroFrame";
 
 export type HeroSlide = {
   anilistId: number;
@@ -19,6 +22,7 @@ export type HeroSlide = {
   year: number | null;
   score: number | null;
   episodes: number | null;
+  genres: string[];
   synopsis: string;
   imageUrl: string | null;
   /** Episodio da cui partire e se è una ripresa. */
@@ -27,24 +31,49 @@ export type HeroSlide = {
   state: WatchlistState | null;
 };
 
-/** Scorrimento automatico ogni 7 s; si ferma con il puntatore o il focus sopra. */
-const AUTOPLAY_MS = 7_000;
+/** Scorrimento automatico ogni 8 s; si ferma con il puntatore o il focus sopra e con prefers-reduced-motion. */
+const AUTOPLAY_MS = 8_000;
 
-/** Hero della home (task 006): banner, dati, pulsanti, box episodio, frecce e indicatori. */
+function usePrefersReducedMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return reduce;
+}
+
+/**
+ * Hero della home (task 006, aspetto task 007): banner a tutta larghezza sotto
+ * l'header, contenuto in basso a sinistra (titolo, generi, dati, sinossi,
+ * Play / Info / lista e box episodio), frecce e indicatori in basso a destra.
+ * Cambio slide in dissolvenza di 400 ms.
+ */
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const reduceMotion = usePrefersReducedMotion();
   const count = slides.length;
   const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
 
   useEffect(() => {
-    if (paused || count < 2) return;
+    if (paused || reduceMotion || count < 2) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), AUTOPLAY_MS);
     return () => clearInterval(timer);
-  }, [paused, count]);
+  }, [paused, reduceMotion, count]);
 
-  if (count === 0) return <p className="py-6 text-sm text-muted-foreground">Nessun titolo in evidenza.</p>;
+  if (count === 0) {
+    return (
+      <div className={cn(HERO_BLEED, "flex items-center justify-center bg-surface-100 pt-header")} data-testid="hero">
+        <p className="text-ink-muted">Nessun titolo in evidenza.</p>
+      </div>
+    );
+  }
   const s = slides[index];
+  const meta = [label(FORMAT_LABELS, s.format), s.year ? String(s.year) : null].filter((v) => v && v !== "—");
 
   return (
     <div
@@ -52,80 +81,110 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       aria-roledescription="carousel"
       aria-label="In evidenza"
       data-testid="hero"
-      className="relative overflow-hidden rounded-lg border"
+      className={HERO_BLEED}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div
-        role="group"
-        aria-roledescription="slide"
-        aria-label={`${index + 1} di ${count}: ${s.title}`}
-        data-testid="hero-slide"
-        className="relative min-h-80"
-      >
-        {s.imageUrl && (
-          <Image src={s.imageUrl} alt="" fill sizes="(min-width: 1152px) 1152px, 100vw" priority={index === 0} className="object-cover opacity-30" />
-        )}
-        <div className="relative flex min-h-80 flex-col justify-end gap-3 p-6 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="text-2xl font-semibold" data-testid="hero-title">
-              {s.title}
-            </h2>
-            <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-              <span>{label(FORMAT_LABELS, s.format)}</span>
-              {s.year && <span>{s.year}</span>}
-              <ScoreBadge score={s.score} />
-              {s.episodes ? <span>{s.episodes} ep.</span> : null}
-            </p>
-            {s.synopsis && <p className="text-sm">{s.synopsis}</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild>
-                <Link href={watchHref(s.anilistId, s.episode)}>
-                  <Play aria-hidden /> Play
-                </Link>
-              </Button>
-              <Button asChild variant="secondary">
-                <Link href={animeHref(s.anilistId)}>
-                  <Info aria-hidden /> Info
-                </Link>
-              </Button>
-              <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} />
-            </div>
-          </div>
-          <Link
-            href={watchHref(s.anilistId, s.episode)}
-            data-testid="hero-episode"
-            className="block shrink-0 rounded-md border bg-background/80 p-3 text-sm hover:bg-accent"
+      {/* Banner di tutte le slide, in dissolvenza: solo quello attivo è visibile. */}
+      {slides.map((slide, i) => (
+        <div
+          key={slide.anilistId}
+          aria-hidden
+          className={cn("absolute inset-0 -z-20 transition-opacity duration-400 ease-out", i === index ? "opacity-100" : "opacity-0")}
+        >
+          {slide.imageUrl ? (
+            <Image src={slide.imageUrl} alt="" fill sizes="100vw" priority={i === 0} className="object-cover" />
+          ) : (
+            <div className="size-full bg-surface-100" />
+          )}
+        </div>
+      ))}
+      <div aria-hidden className="hero-shade absolute inset-0 -z-10" />
+
+      <div className={cn(CONTAINER, "relative flex h-full items-end pb-24 lg:pb-28")}>
+        <div
+          key={s.anilistId}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${index + 1} di ${count}: ${s.title}`}
+          data-testid="hero-slide"
+          className="flex max-w-[640px] animate-in flex-col gap-3 duration-400 fade-in-0 slide-in-from-bottom-2"
+        >
+          <h2
+            className="line-clamp-3 max-w-[580px] text-[30px] leading-[34px] font-extrabold tracking-[-0.03em] sm:text-[40px] sm:leading-[44px] lg:text-display-xl"
+            data-testid="hero-title"
           >
-            <span className="font-medium">
-              {s.resume ? "Riprendi" : "Inizia"} episodio {s.episode}
+            {s.title}
+          </h2>
+          {s.genres.length > 0 && <p className="-mt-0.5 text-body-sm text-ink-muted">{s.genres.slice(0, 4).join(" · ")}</p>}
+          <p className="flex flex-wrap items-center gap-2 text-body-sm font-semibold tabular-nums">
+            {meta.map((m) => (
+              <span key={m} className="after:ml-2 after:text-ink-subtle after:content-['·']">
+                {m}
+              </span>
+            ))}
+            <ScoreBadge score={s.score} />
+            {s.episodes ? <span className="before:mr-2 before:text-ink-subtle before:content-['·']">{s.episodes} episodi</span> : null}
+            <span className="inline-flex items-center gap-1.5 text-success before:mr-0.5 before:text-ink-subtle before:content-['·']">
+              <span aria-hidden className="size-1.5 rounded-full bg-success" />
+              In corso
             </span>
-          </Link>
+          </p>
+          {s.synopsis && <p className="line-clamp-3 max-w-[620px] text-[17px] leading-[26px] text-ink-muted sm:line-clamp-2">{s.synopsis}</p>}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+            <Button asChild variant="primary" className="h-[46px] w-full rounded-sm px-5 text-[15px] sm:w-auto">
+              <Link href={watchHref(s.anilistId, s.episode)}>
+                <Play aria-hidden className="fill-current" /> Play
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" className="h-[46px] rounded-sm px-5 text-[15px]">
+              <Link href={animeHref(s.anilistId)}>
+                <Info aria-hidden /> Info
+              </Link>
+            </Button>
+            <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} variant="hero" />
+            <Link
+              href={watchHref(s.anilistId, s.episode)}
+              data-testid="hero-episode"
+              className="ml-1 inline-flex items-center gap-2 rounded-sm px-1 text-body-sm font-semibold text-ink-muted transition-colors duration-150 hover:text-ink"
+            >
+              <span aria-hidden className={cn("size-1.5 rounded-full", s.resume ? "bg-brand" : "bg-ink-subtle")} />
+              {s.resume ? "Riprendi" : "Inizia"} episodio {s.episode}
+            </Link>
+          </div>
         </div>
       </div>
+
       {count > 1 && (
-        <>
-          <Button variant="secondary" size="icon" aria-label="Precedente" className="absolute top-3 left-3" onClick={() => go(index - 1)}>
-            <ChevronLeft aria-hidden />
-          </Button>
-          <Button variant="secondary" size="icon" aria-label="Successivo" className="absolute top-3 right-3" onClick={() => go(index + 1)}>
-            <ChevronRight aria-hidden />
-          </Button>
-          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5" role="group" aria-label="Indicatori">
-            {slides.map((slide, i) => (
-              <button
-                key={slide.anilistId}
-                type="button"
-                aria-label={`Vai a ${i + 1}: ${slide.title}`}
-                aria-current={i === index ? "true" : undefined}
-                onClick={() => go(i)}
-                className={`size-2.5 rounded-full border ${i === index ? "bg-foreground" : "bg-muted"}`}
-              />
-            ))}
+        <div className="pointer-events-none absolute inset-x-0 bottom-8 lg:bottom-28">
+          <div className={cn(CONTAINER, "flex flex-col items-center gap-6 sm:items-end")}>
+            <div className="pointer-events-auto hidden gap-3 sm:flex">
+              <Button variant="secondary" size="icon-lg" aria-label="Precedente" onClick={() => go(index - 1)}>
+                <ChevronLeft aria-hidden />
+              </Button>
+              <Button variant="secondary" size="icon-lg" aria-label="Successivo" onClick={() => go(index + 1)}>
+                <ChevronRight aria-hidden />
+              </Button>
+            </div>
+            <div className="pointer-events-auto flex items-center gap-[7px]" role="group" aria-label="Indicatori">
+              {slides.map((slide, i) => (
+                <button
+                  key={slide.anilistId}
+                  type="button"
+                  aria-label={`Vai a ${i + 1}: ${slide.title}`}
+                  aria-current={i === index ? "true" : undefined}
+                  onClick={() => go(i)}
+                  className={cn(
+                    "h-1.5 cursor-pointer rounded-full transition-[width,background-color] duration-200",
+                    i === index ? "w-7 bg-ink" : "w-1.5 bg-ink-subtle hover:bg-ink-muted",
+                  )}
+                />
+              ))}
+            </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

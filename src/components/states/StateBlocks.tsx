@@ -1,5 +1,5 @@
 import { Inbox, TriangleAlert, type LucideIcon } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 /**
  * Stati standard di ogni sezione (SPEC §10, aspetto del task 007): caricamento,

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 /**
  * Skeleton (task 007): forma finale di ciò che arriva, con sheen `bg-200` →

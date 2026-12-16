@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 /** Marchio AniStream (asset locale) + wordmark: "Ani" in `ink`, "Stream" in accento, 800, −0.02em. */
 export function Logo({ className, wordmarkClassName }: { className?: string; wordmarkClassName?: string }) {

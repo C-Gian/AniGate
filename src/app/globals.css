@@ -212,6 +212,14 @@
   backdrop-filter: blur(16px);
 }
 
+/* Sfumature del banner: da sinistra, dal basso verso la pagina, dall'alto sotto l'header. */
+@utility hero-shade {
+  background-image:
+    linear-gradient(90deg, var(--bg-0) 0%, var(--scrim) 24%, transparent 64%),
+    linear-gradient(0deg, var(--bg-0) 0%, transparent 40%),
+    linear-gradient(180deg, var(--scrim) 0%, transparent 24%);
+}
+
 /* Righe orizzontali scorrevoli senza barra visibile. */
 @utility scrollbar-none {
   scrollbar-width: none;

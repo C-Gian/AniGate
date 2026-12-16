@@ -1,8 +1,10 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CoverImage } from "@/components/media/CoverImage";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/states/StateBlocks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { airingStatus } from "@/lib/labels";
@@ -11,7 +13,12 @@ import { animeHref } from "@/lib/links";
 export type ScheduleItem = { anilistId: number; title: string; coverUrl: string | null; episode: number; airingAt: string; time: string };
 export type ScheduleDay = { key: string; label: string; sublabel: string; items: ScheduleItem[] };
 
-/** Schedule della home (task 006): una scheda per ciascuno dei 7 giorni da oggi; il conto alla rovescia si aggiorna ogni 30 s. */
+/**
+ * Schedule della home (task 006, aspetto task 007): striscia dei 7 giorni da
+ * oggi e righe del giorno (ora, copertina, titolo, episodio, "Uscito" o conto
+ * alla rovescia in accento). La prossima uscita ha la riga evidenziata. Il
+ * conto alla rovescia si aggiorna ogni 30 s.
+ */
 export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: string }) {
   const [now, setNow] = useState(() => Date.parse(nowIso));
   useEffect(() => {
@@ -20,41 +27,71 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
     const timer = setInterval(tick, 30_000);
     return () => clearInterval(timer);
   }, []);
+  const nextAt = days
+    .flatMap((d) => d.items)
+    .map((it) => Date.parse(it.airingAt))
+    .filter((t) => t > now)
+    .sort((a, b) => a - b)[0];
   return (
     <Tabs defaultValue={days[0]?.key}>
-      <TabsList aria-label="Giorni" className="w-full justify-between">
+      <TabsList
+        aria-label="Giorni"
+        className="grid w-full max-w-none grid-cols-7 gap-1 rounded-lg border-line bg-surface-100 p-1"
+      >
         {days.map((d) => (
-          <TabsTrigger key={d.key} value={d.key} className="flex-1 flex-col py-1 h-auto">
-            <span>{d.label}</span>
-            <span className="text-xs text-muted-foreground">{d.sublabel}</span>
+          <TabsTrigger
+            key={d.key}
+            value={d.key}
+            className="group/day h-[52px] flex-col gap-0.5 rounded-md px-1 text-[14px] leading-[18px] font-bold data-[state=active]:bg-surface-300 data-[state=active]:text-ink"
+          >
+            <span className="capitalize">{d.label}</span>
+            <span className="text-[11px] leading-[14px] font-medium text-ink-subtle group-data-[state=active]/day:text-brand">{d.sublabel}</span>
           </TabsTrigger>
         ))}
       </TabsList>
       {days.map((d) => (
         <TabsContent key={d.key} value={d.key}>
           {d.items.length === 0 ? (
-            <EmptyState text="Nessuna uscita in questo giorno." />
+            <EmptyState icon={CalendarDays} text="Nessuna uscita in questo giorno." />
           ) : (
-            <ul className="divide-y text-sm">
-              {d.items.map((it) => (
-                <li key={`${it.anilistId}-${it.episode}`} data-testid="schedule-item" className="flex items-center gap-3 py-2">
-                  <time dateTime={it.airingAt} className="w-12 shrink-0 tabular-nums text-muted-foreground">
-                    {it.time}
-                  </time>
-                  <span className="w-9 shrink-0">
-                    <CoverImage src={it.coverUrl} alt="" width={36} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <Link href={animeHref(it.anilistId)} className="line-clamp-1 font-medium hover:underline">
-                      {it.title}
-                    </Link>
-                    <span className="text-xs text-muted-foreground">Episodio {it.episode}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground" data-testid="schedule-status" suppressHydrationWarning>
-                    {airingStatus(it.airingAt, now)}
-                  </span>
-                </li>
-              ))}
+            <ul>
+              {d.items.map((it) => {
+                const status = airingStatus(it.airingAt, now);
+                const upcoming = status !== "Uscito";
+                return (
+                  <li
+                    key={`${it.anilistId}-${it.episode}`}
+                    data-testid="schedule-item"
+                    className={cn(
+                      "grid grid-cols-[52px_42px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 rounded-sm border-b border-line px-2 py-3 transition-colors duration-150 hover:bg-surface-100 sm:grid-cols-[64px_42px_minmax(0,1fr)_auto]",
+                      Date.parse(it.airingAt) === nextAt && "bg-brand-soft hover:bg-brand-soft",
+                    )}
+                  >
+                    <time dateTime={it.airingAt} className="font-mono text-[13px] leading-[18px] font-semibold text-ink-muted tabular-nums">
+                      {it.time}
+                    </time>
+                    <span className="relative h-[58px] w-[42px] overflow-hidden rounded-sm bg-surface-200">
+                      {it.coverUrl && <Image src={it.coverUrl} alt="" fill sizes="42px" className="object-cover" />}
+                    </span>
+                    <span className="min-w-0">
+                      <Link href={animeHref(it.anilistId)} className="block truncate text-title-sm text-ink hover:underline">
+                        {it.title}
+                      </Link>
+                      <span className="mt-0.5 block text-caption text-ink-subtle">Episodio {it.episode}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "col-start-3 text-body-sm whitespace-nowrap sm:col-start-auto sm:text-right",
+                        upcoming ? "font-bold text-brand" : "text-ink-subtle",
+                      )}
+                      data-testid="schedule-status"
+                      suppressHydrationWarning
+                    >
+                      {status}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </TabsContent>

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 /** Classi comuni dei campi (input e select): `control-h`, bordo `line-control`, focus con alone accento. */
 const fieldClass =

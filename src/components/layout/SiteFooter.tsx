@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { currentSeason } from "@/server/anilist/api";
 import { searchHref } from "@/lib/links";
 import { CONTAINER } from "./container";

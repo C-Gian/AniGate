@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { NotificationBell, type BellItem } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { CONTAINER } from "./container";

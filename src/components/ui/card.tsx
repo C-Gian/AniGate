@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 /** Card del design system (task 007): `bg-100`, bordo `line`, raggio `lg`, padding 24px. */
 function Card({ className, ...props }: React.ComponentProps<"div">) {

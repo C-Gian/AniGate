@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { connection } from "next/server";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CONTAINER } from "@/components/layout/container";
 import { MainNav, type NavUser } from "@/components/layout/MainNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";

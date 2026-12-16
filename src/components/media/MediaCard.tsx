@@ -1,48 +1,86 @@
+import { List, Play } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { MediaCardData } from "@/server/anilist/types";
 import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref } from "@/lib/links";
-import { CoverImage } from "./CoverImage";
+import { ArtImage } from "./CoverImage";
 import { ScoreBadge } from "./ScoreBadge";
 
+/** `sizes` delle copertine nelle griglie (6-7 colonne su desktop, 3 su mobile). */
+export const POSTER_SIZES = "(min-width: 1280px) 214px, (min-width: 1024px) 20vw, (min-width: 640px) 25vw, 33vw";
+
 /**
- * Card di un anime (task 006): copertina, punteggio, n. episodi, titolo, tipo
- * e anno, link alla scheda. `badge` (es. "Presto") e `note` (es. relazione) facoltativi.
+ * Card di un anime, il poster 2:3 del design (task 006, aspetto task 007):
+ * copertina con punteggio in alto e numero episodi in basso, titolo (pallino
+ * verde se in corso), tipo e anno; link alla scheda. Al passaggio si alza di
+ * 3px e mostra il play. `badge` (es. "Presto") al posto del punteggio,
+ * `note` (es. relazione) sotto. `align="left"` per la griglia della ricerca.
  */
 export function MediaCard({
   media,
   note,
   badge,
   highlighted = false,
+  align = "center",
+  sizes = POSTER_SIZES,
 }: {
   media: MediaCardData;
   note?: string;
   badge?: string;
   highlighted?: boolean;
+  align?: "center" | "left";
+  sizes?: string;
 }) {
+  const airing = media.status === "RELEASING";
+  const sub = [label(FORMAT_LABELS, media.format), media.seasonYear].filter((v) => v && v !== "—").join(" · ");
   return (
     <Link
       href={animeHref(media.anilistId)}
       data-testid="media-card"
       aria-current={highlighted ? "true" : undefined}
-      className={`block text-sm hover:underline ${highlighted ? "rounded-md ring-2 ring-ring ring-offset-2 ring-offset-background" : ""}`}
+      className="group relative flex min-w-0 flex-col gap-2.5 rounded-md"
     >
-      <div className="relative">
-        <CoverImage src={media.coverUrl} alt={media.title} />
-        {badge && (
-          <Badge className="absolute top-1 left-1" data-testid="card-badge">
-            {badge}
-          </Badge>
+      <div
+        className={cn(
+          "relative aspect-[2/3] overflow-hidden rounded-md shadow-card transition-transform duration-200 ease-out group-hover:-translate-y-[3px]",
+          highlighted && "ring-2 ring-brand ring-offset-2 ring-offset-background",
         )}
+      >
+        <ArtImage src={media.coverUrl} alt={media.title} sizes={sizes} />
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-[42%] bg-linear-to-b from-transparent to-scrim" />
+        <div className="absolute inset-x-2 top-2 flex justify-between gap-1">
+          {badge ? (
+            <span data-testid="card-badge" className="glass inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[11px] leading-none font-bold text-ink">
+              <span aria-hidden className="size-1.5 rounded-full bg-danger" />
+              {badge}
+            </span>
+          ) : (
+            <ScoreBadge score={media.score} variant="glass" />
+          )}
+        </div>
+        {media.episodes ? (
+          <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
+            <List aria-hidden className="size-3" />
+            <span data-testid="episodes-count">{media.episodes} ep.</span>
+          </span>
+        ) : null}
+        <span
+          aria-hidden
+          className="glass absolute top-1/2 left-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+        >
+          <Play className="size-5 fill-current" />
+        </span>
       </div>
-      <p className="mt-1 line-clamp-2 font-medium">{media.title}</p>
-      <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-        <ScoreBadge score={media.score} />
-        {media.episodes ? <span data-testid="episodes-count">{media.episodes} ep.</span> : null}
-        <span>{[label(FORMAT_LABELS, media.format), media.seasonYear].filter(Boolean).join(" · ")}</span>
-      </p>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      <div className={cn("min-w-0 space-y-0.5", align === "center" ? "px-1 text-center" : "text-left")}>
+        <p className={cn("font-semibold text-ink", align === "center" ? "line-clamp-2 text-body-sm" : "truncate text-body")}>
+          {airing && <span aria-hidden title="In corso" className="mr-1.5 mb-0.5 inline-block size-1.5 rounded-full bg-success align-middle" />}
+          {media.title}
+          {airing && <span className="sr-only"> (in corso)</span>}
+        </p>
+        {sub && <p className="text-caption text-ink-subtle">{sub}</p>}
+        {note && <p className="text-caption text-ink-muted">{note}</p>}
+      </div>
     </Link>
   );
 }

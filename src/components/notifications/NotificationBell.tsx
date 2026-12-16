@@ -3,7 +3,7 @@
 import { Bell, Play } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { markAllNotificationsSeenAction } from "@/app/_actions";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

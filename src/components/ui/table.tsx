@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 /** Tabella (task 007): intestazioni `overline` `ink-subtle`, righe separate da `line`, numeri tabulari. */
 function Table({ className, ...props }: React.ComponentProps<"table">) {
