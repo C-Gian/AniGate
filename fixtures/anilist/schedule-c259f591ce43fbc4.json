@@ -10,350 +10,6 @@
       },
       "airingSchedules": [
         {
-          "episode": 28,
-          "airingAt": 1797300000,
-          "media": {
-            "id": 213188,
-            "isAdult": false,
-            "title": {
-              "romaji": "Jueshi Zhan Hun 2",
-              "english": null
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx213188-zwmmMVqqUjh8.png"
-            },
-            "format": "ONA",
-            "status": "RELEASING",
-            "episodes": 100,
-            "season": "SUMMER",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 6,
-              "day": 9
-            },
-            "averageScore": null,
-            "genres": [
-              "Action",
-              "Adventure",
-              "Fantasy"
-            ],
-            "nextAiringEpisode": {
-              "episode": 29,
-              "airingAt": 1797904800
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797337500,
-          "media": {
-            "id": 206949,
-            "isAdult": false,
-            "title": {
-              "romaji": "Kyouran Reijou Nia Liston",
-              "english": "Nia Liston: The Merciless Maiden"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206949-4HYI3YuP0eLI.png"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 25,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 6
-            },
-            "averageScore": 74,
-            "genres": [
-              "Action",
-              "Fantasy"
-            ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797942300
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797339600,
-          "media": {
-            "id": 209502,
-            "isAdult": false,
-            "title": {
-              "romaji": "Shiotaiou no Satou-san ga Ore ni dake Amai",
-              "english": "The Cold Sato-san is Only Sweet to Me"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209502-C81oN8M4Smlo.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 12,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 6
-            },
-            "averageScore": 65,
-            "genres": [
-              "Comedy",
-              "Romance"
-            ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797944400
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797343200,
-          "media": {
-            "id": 200294,
-            "isAdult": false,
-            "title": {
-              "romaji": "Choujun! Choujou Senpai",
-              "english": "Super Psychic Policeman Chojo"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx200294-E6KIgkFaJOfG.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 12,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 6
-            },
-            "averageScore": 65,
-            "genres": [
-              "Comedy",
-              "Slice of Life"
-            ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797948000
-            }
-          }
-        },
-        {
-          "episode": 10,
-          "airingAt": 1797343200,
-          "media": {
-            "id": 198727,
-            "isAdult": false,
-            "title": {
-              "romaji": "Chitose-kun wa Ramune Bin no Naka Part 2",
-              "english": "Chitose Is in the Ramune Bottle 2nd Cour"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx198727-BL0JTpg0G8tq.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 11,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 13
-            },
-            "averageScore": 78,
-            "genres": [
-              "Comedy",
-              "Romance"
-            ],
-            "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797948000
-            }
-          }
-        },
-        {
-          "episode": 10,
-          "airingAt": 1797343200,
-          "media": {
-            "id": 187990,
-            "isAdult": false,
-            "title": {
-              "romaji": "Battle Spirits [Re] Zekkai no Kuu",
-              "english": "Battle Spirits [Re] Zekkai No Ku"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx187990-tNyQPmr9TkYi.png"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 6
-            },
-            "averageScore": 51,
-            "genres": [
-              "Action",
-              "Fantasy"
-            ],
-            "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797948000
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797345000,
-          "media": {
-            "id": 187316,
-            "isAdult": false,
-            "title": {
-              "romaji": "Gensou Suikoden",
-              "english": "Suikoden"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx187316-jucYCojVTjSY.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 23,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 3
-            },
-            "averageScore": 57,
-            "genres": [
-              "Action",
-              "Adventure",
-              "Fantasy"
-            ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797949800
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797346800,
-          "media": {
-            "id": 207329,
-            "isAdult": false,
-            "title": {
-              "romaji": "Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu?",
-              "english": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 12,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 7
-            },
-            "averageScore": 73,
-            "genres": [
-              "Adventure",
-              "Comedy",
-              "Fantasy",
-              "Slice of Life"
-            ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797951600
-            }
-          }
-        },
-        {
-          "episode": 24,
-          "airingAt": 1797352500,
-          "media": {
-            "id": 207809,
-            "isAdult": false,
-            "title": {
-              "romaji": "Sora wa Akai Kawa no Hotori",
-              "english": "Red River"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207809-cpS7CAyjN7iP.jpg"
-            },
-            "format": "TV",
-            "status": "FINISHED",
-            "episodes": 24,
-            "season": "SUMMER",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 7,
-              "day": 8
-            },
-            "averageScore": 61,
-            "genres": [
-              "Action",
-              "Adventure",
-              "Drama",
-              "Fantasy",
-              "Romance"
-            ],
-            "nextAiringEpisode": null
-          }
-        },
-        {
-          "episode": 10,
-          "airingAt": 1797353100,
-          "media": {
-            "id": 179876,
-            "isAdult": false,
-            "title": {
-              "romaji": "DARK MACHINE: The Animation",
-              "english": "DARK MACHINE THE ANIMATION"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx179876-Wg62CAzp5WQ1.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 11,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 14
-            },
-            "averageScore": 52,
-            "genres": [
-              "Mecha",
-              "Sci-Fi"
-            ],
-            "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797957900
-            }
-          }
-        },
-        {
           "episode": 50,
           "airingAt": 1797375600,
           "media": {
@@ -380,10 +36,7 @@
             "genres": [
               "Slice of Life"
             ],
-            "nextAiringEpisode": {
-              "episode": 50,
-              "airingAt": 1797375600
-            }
+            "nextAiringEpisode": null
           }
         },
         {
@@ -416,8 +69,8 @@
               "Fantasy"
             ],
             "nextAiringEpisode": {
-              "episode": 24,
-              "airingAt": 1797386400
+              "episode": 25,
+              "airingAt": 1797991200
             }
           }
         },
@@ -450,8 +103,8 @@
               "Fantasy"
             ],
             "nextAiringEpisode": {
-              "episode": 25,
-              "airingAt": 1797386400
+              "episode": 26,
+              "airingAt": 1797472800
             }
           }
         },
@@ -487,8 +140,8 @@
               "Supernatural"
             ],
             "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797424200
+              "episode": 12,
+              "airingAt": 1798029000
             }
           }
         },
@@ -520,8 +173,8 @@
               "Comedy"
             ],
             "nextAiringEpisode": {
-              "episode": 9,
-              "airingAt": 1797425640
+              "episode": 10,
+              "airingAt": 1798030440
             }
           }
         },
@@ -555,8 +208,8 @@
               "Fantasy"
             ],
             "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797426000
+              "episode": 12,
+              "airingAt": 1798030800
             }
           }
         },
@@ -590,8 +243,8 @@
               "Mahou Shoujo"
             ],
             "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797426000
+              "episode": 12,
+              "airingAt": 1798030800
             }
           }
         },
@@ -624,10 +277,7 @@
               "Comedy",
               "Sports"
             ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797433200
-            }
+            "nextAiringEpisode": null
           }
         },
         {
@@ -659,10 +309,7 @@
               "Adventure",
               "Fantasy"
             ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797435000
-            }
+            "nextAiringEpisode": null
           }
         },
         {
@@ -694,8 +341,8 @@
               "Mecha"
             ],
             "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797435000
+              "episode": 12,
+              "airingAt": 1798039800
             }
           }
         },
@@ -729,8 +376,8 @@
               "Fantasy"
             ],
             "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797435900
+              "episode": 12,
+              "airingAt": 1798040700
             }
           }
         },
@@ -763,8 +410,8 @@
               "Fantasy"
             ],
             "nextAiringEpisode": {
-              "episode": 25,
-              "airingAt": 1797386400
+              "episode": 26,
+              "airingAt": 1797472800
             }
           }
         },
@@ -1166,7 +813,7 @@
               "month": 10,
               "day": 9
             },
-            "averageScore": 66,
+            "averageScore": 65,
             "genres": [
               "Action",
               "Adventure",
@@ -1723,6 +1370,353 @@
             "nextAiringEpisode": {
               "episode": 12,
               "airingAt": 1797640200
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797640200,
+          "media": {
+            "id": 216557,
+            "isAdult": false,
+            "title": {
+              "romaji": "Keroro Gunsou☆",
+              "english": "KERORO☆"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx216557-b72dAqbVEDO7.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 60,
+            "genres": [
+              "Comedy",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797640200
+            }
+          }
+        },
+        {
+          "episode": 25,
+          "airingAt": 1797642000,
+          "media": {
+            "id": 214260,
+            "isAdult": false,
+            "title": {
+              "romaji": "Zeri Feisheng",
+              "english": "A Good Day to Ascend"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214260-m2fg5OwduwSt.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 30,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 7,
+              "day": 18
+            },
+            "averageScore": 65,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 25,
+              "airingAt": 1797642000
+            }
+          }
+        },
+        {
+          "episode": 184,
+          "airingAt": 1797645600,
+          "media": {
+            "id": 137683,
+            "isAdult": false,
+            "title": {
+              "romaji": "Douluo Dalu 2: Jueshi Tangmen",
+              "english": "Soul Land 2: The Peerless Tang Clan"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx137683-IMuvIECdZNBh.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 202,
+            "season": "SUMMER",
+            "seasonYear": 2023,
+            "startDate": {
+              "year": 2023,
+              "month": 6,
+              "day": 24
+            },
+            "averageScore": 78,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 184,
+              "airingAt": 1797645600
+            }
+          }
+        },
+        {
+          "episode": 29,
+          "airingAt": 1797649200,
+          "media": {
+            "id": 202851,
+            "isAdult": false,
+            "title": {
+              "romaji": "Fanren Xiu Xian Zhuan Di Wu Ji",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx202851-iHwg4I1NdfMx.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 52,
+            "season": "SUMMER",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 6,
+              "day": 13
+            },
+            "averageScore": 76,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 29,
+              "airingAt": 1797649200
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797665340,
+          "media": {
+            "id": 209709,
+            "isAdult": false,
+            "title": {
+              "romaji": "Sirotan",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209709-Wz8BKL1fm5MC.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": null,
+            "genres": [],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797665340
+            }
+          }
+        },
+        {
+          "episode": 1366,
+          "airingAt": 1797665400,
+          "media": {
+            "id": 966,
+            "isAdult": false,
+            "title": {
+              "romaji": "Crayon Shin-chan",
+              "english": "Shin Chan"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b966-QUCdKAk4ls9J.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "SPRING",
+            "seasonYear": 1992,
+            "startDate": {
+              "year": 1992,
+              "month": 4,
+              "day": 13
+            },
+            "averageScore": 78,
+            "genres": [
+              "Comedy",
+              "Ecchi",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1366,
+              "airingAt": 1797665400
+            }
+          }
+        },
+        {
+          "episode": 946,
+          "airingAt": 1797667200,
+          "media": {
+            "id": 8687,
+            "isAdult": false,
+            "title": {
+              "romaji": "Doraemon (2005)",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b8687-bBnJMGnih4PT.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "SPRING",
+            "seasonYear": 2005,
+            "startDate": {
+              "year": 2005,
+              "month": 4,
+              "day": 15
+            },
+            "averageScore": 77,
+            "genres": [
+              "Adventure",
+              "Comedy",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 946,
+              "airingAt": 1797667200
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797669000,
+          "media": {
+            "id": 195571,
+            "isAdult": false,
+            "title": {
+              "romaji": "Shuiro no Kamen",
+              "english": "The Vermilion Mask"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195571-fvj7u5GI7BRT.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 10
+            },
+            "averageScore": 67,
+            "genres": [
+              "Action",
+              "Drama",
+              "Supernatural"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797669000
+            }
+          }
+        },
+        {
+          "episode": 1224,
+          "airingAt": 1797670800,
+          "media": {
+            "id": 235,
+            "isAdult": false,
+            "title": {
+              "romaji": "Meitantei Conan",
+              "english": "Detective Conan"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx235-MyYT7K3chBdO.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "WINTER",
+            "seasonYear": 1996,
+            "startDate": {
+              "year": 1996,
+              "month": 1,
+              "day": 8
+            },
+            "averageScore": 82,
+            "genres": [
+              "Adventure",
+              "Comedy",
+              "Mystery",
+              "Psychological"
+            ],
+            "nextAiringEpisode": {
+              "episode": 1224,
+              "airingAt": 1797670800
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797672300,
+          "media": {
+            "id": 212799,
+            "isAdult": false,
+            "title": {
+              "romaji": "Marronnier Oukoku no Shichinin no Kishi",
+              "english": "The Seven Knights of the Marronnier Kingdom"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212799-n7WDdic7IL1z.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 20,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 3
+            },
+            "averageScore": 71,
+            "genres": [
+              "Drama",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797672300
             }
           }
         }

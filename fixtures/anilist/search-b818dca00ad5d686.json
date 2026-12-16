@@ -14,16 +14,16 @@
       },
       "media": [
         {
-          "id": 207329,
+          "id": 159042,
           "isAdult": false,
           "title": {
-            "romaji": "Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu?",
-            "english": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
+            "romaji": "Tensei Shitara Ken Deshita 2nd Season",
+            "english": "Reincarnated as a Sword Season 2"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx159042-GGFwlDskc5vR.png"
           },
-          "format": "TV",
+          "format": "ONA",
           "status": "RELEASING",
           "episodes": 12,
           "season": "FALL",
@@ -31,18 +31,45 @@
           "startDate": {
             "year": 2026,
             "month": 10,
+            "day": 1
+          },
+          "averageScore": 75,
+          "genres": [
+            "Action",
+            "Adventure",
+            "Fantasy"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 211778,
+          "isAdult": false,
+          "title": {
+            "romaji": "Sekai Saikyou no Majo, Hajimemashita",
+            "english": "The World's Strongest Witch"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx211778-0MXK5HqVFBYH.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": null,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
             "day": 7
           },
-          "averageScore": 73,
+          "averageScore": 71,
           "genres": [
-            "Adventure",
+            "Action",
             "Comedy",
-            "Fantasy",
-            "Slice of Life"
+            "Fantasy"
           ],
           "nextAiringEpisode": {
             "episode": 12,
-            "airingAt": 1797951600
+            "airingAt": 1798030800
           }
         },
         {
@@ -75,33 +102,35 @@
           "nextAiringEpisode": null
         },
         {
-          "id": 206949,
+          "id": 207329,
           "isAdult": false,
           "title": {
-            "romaji": "Kyouran Reijou Nia Liston",
-            "english": "Nia Liston: The Merciless Maiden"
+            "romaji": "Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu?",
+            "english": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206949-4HYI3YuP0eLI.png"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png"
           },
           "format": "TV",
           "status": "RELEASING",
-          "episodes": 25,
+          "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
           "startDate": {
             "year": 2026,
             "month": 10,
-            "day": 6
+            "day": 7
           },
-          "averageScore": 74,
+          "averageScore": 73,
           "genres": [
-            "Action",
-            "Fantasy"
+            "Adventure",
+            "Comedy",
+            "Fantasy",
+            "Slice of Life"
           ],
           "nextAiringEpisode": {
             "episode": 12,
-            "airingAt": 1797942300
+            "airingAt": 1797951600
           }
         },
         {
@@ -138,14 +167,14 @@
           }
         },
         {
-          "id": 195516,
+          "id": 176314,
           "isAdult": false,
           "title": {
-            "romaji": "Kusuriya no Hitorigoto 3rd Season",
-            "english": "The Apothecary Diaries Season 3"
+            "romaji": "Sasaki to Pii-chan Season 2",
+            "english": "Sasaki and Peeps Season 2"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx176314-lpvca6vjmkeO.jpg"
           },
           "format": "TV",
           "status": "RELEASING",
@@ -155,46 +184,48 @@
           "startDate": {
             "year": 2026,
             "month": 10,
-            "day": 2
+            "day": 7
           },
-          "averageScore": 85,
+          "averageScore": 70,
           "genres": [
-            "Drama",
-            "Mystery"
+            "Comedy",
+            "Fantasy",
+            "Mahou Shoujo"
           ],
           "nextAiringEpisode": {
             "episode": 12,
-            "airingAt": 1797602400
+            "airingAt": 1798030800
           }
         },
         {
-          "id": 198727,
+          "id": 172192,
           "isAdult": false,
           "title": {
-            "romaji": "Chitose-kun wa Ramune Bin no Naka Part 2",
-            "english": "Chitose Is in the Ramune Bottle 2nd Cour"
+            "romaji": "Kikansha no Mahou wa Tokubetsu desu 2nd Season",
+            "english": "A Returner's Magic Should be Special Season 2"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx198727-BL0JTpg0G8tq.jpg"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx172192-W7P5xEUaxF3y.jpg"
           },
           "format": "TV",
           "status": "RELEASING",
-          "episodes": 11,
+          "episodes": 12,
           "season": "FALL",
           "seasonYear": 2026,
           "startDate": {
             "year": 2026,
             "month": 10,
-            "day": 13
+            "day": 8
           },
-          "averageScore": 78,
+          "averageScore": 69,
           "genres": [
-            "Comedy",
-            "Romance"
+            "Action",
+            "Adventure",
+            "Fantasy"
           ],
           "nextAiringEpisode": {
-            "episode": 11,
-            "airingAt": 1797948000
+            "episode": 12,
+            "airingAt": 1798040700
           }
         },
         {
@@ -227,6 +258,36 @@
           "nextAiringEpisode": null
         },
         {
+          "id": 195516,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kusuriya no Hitorigoto 3rd Season",
+            "english": "The Apothecary Diaries Season 3"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195516-MJpUZlOberqH.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 12,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 2
+          },
+          "averageScore": 85,
+          "genres": [
+            "Drama",
+            "Mystery"
+          ],
+          "nextAiringEpisode": {
+            "episode": 12,
+            "airingAt": 1797602400
+          }
+        },
+        {
           "id": 195604,
           "isAdult": false,
           "title": {
@@ -257,18 +318,51 @@
           }
         },
         {
-          "id": 209502,
+          "id": 152677,
           "isAdult": false,
           "title": {
-            "romaji": "Shiotaiou no Satou-san ga Ore ni dake Amai",
-            "english": "The Cold Sato-san is Only Sweet to Me"
+            "romaji": "Tantei wa Mou, Shindeiru. Season 2",
+            "english": "The Detective Is Already Dead Season 2"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209502-C81oN8M4Smlo.jpg"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx152677-gtJbgjE94lCN.png"
           },
           "format": "TV",
           "status": "RELEASING",
-          "episodes": 12,
+          "episodes": 13,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 7
+          },
+          "averageScore": 69,
+          "genres": [
+            "Comedy",
+            "Drama",
+            "Mystery",
+            "Romance",
+            "Supernatural"
+          ],
+          "nextAiringEpisode": {
+            "episode": 12,
+            "airingAt": 1798029000
+          }
+        },
+        {
+          "id": 206949,
+          "isAdult": false,
+          "title": {
+            "romaji": "Kyouran Reijou Nia Liston",
+            "english": "Nia Liston: The Merciless Maiden"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx206949-4HYI3YuP0eLI.png"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 25,
           "season": "FALL",
           "seasonYear": 2026,
           "startDate": {
@@ -276,44 +370,14 @@
             "month": 10,
             "day": 6
           },
-          "averageScore": 65,
+          "averageScore": 74,
           "genres": [
-            "Comedy",
-            "Romance"
+            "Action",
+            "Fantasy"
           ],
           "nextAiringEpisode": {
             "episode": 12,
-            "airingAt": 1797944400
-          }
-        },
-        {
-          "id": 207191,
-          "isAdult": false,
-          "title": {
-            "romaji": "Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.",
-            "english": "Hello, I am a Witch and my Crush Wants me to Make a Love Potion!"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207191-VgkIzfH92WoZ.jpg"
-          },
-          "format": "TV",
-          "status": "RELEASING",
-          "episodes": 12,
-          "season": "FALL",
-          "seasonYear": 2026,
-          "startDate": {
-            "year": 2026,
-            "month": 10,
-            "day": 5
-          },
-          "averageScore": 76,
-          "genres": [
-            "Fantasy",
-            "Romance"
-          ],
-          "nextAiringEpisode": {
-            "episode": 12,
-            "airingAt": 1797856200
+            "airingAt": 1797942300
           }
         },
         {
@@ -344,6 +408,67 @@
             "Fantasy"
           ],
           "nextAiringEpisode": null
+        },
+        {
+          "id": 191656,
+          "isAdult": false,
+          "title": {
+            "romaji": "Seitokai ni mo Ana wa Aru!",
+            "english": "Even the Student Council Has Its Holes!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191656-xFHtxM8SUTdU.png"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 12,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 4
+          },
+          "averageScore": 75,
+          "genres": [
+            "Comedy",
+            "Ecchi",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": {
+            "episode": 11,
+            "airingAt": 1797694200
+          }
+        },
+        {
+          "id": 207191,
+          "isAdult": false,
+          "title": {
+            "romaji": "Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.",
+            "english": "Hello, I am a Witch and my Crush Wants me to Make a Love Potion!"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207191-VgkIzfH92WoZ.jpg"
+          },
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 12,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 5
+          },
+          "averageScore": 77,
+          "genres": [
+            "Fantasy",
+            "Romance"
+          ],
+          "nextAiringEpisode": {
+            "episode": 12,
+            "airingAt": 1797856200
+          }
         },
         {
           "id": 189123,
@@ -405,94 +530,6 @@
           "nextAiringEpisode": null
         },
         {
-          "id": 205909,
-          "isAdult": false,
-          "title": {
-            "romaji": "Hotaru no Yomeiri",
-            "english": "Firefly Wedding"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205909-DM0fAzNQulod.jpg"
-          },
-          "format": "TV",
-          "status": "RELEASING",
-          "episodes": 12,
-          "season": "FALL",
-          "seasonYear": 2026,
-          "startDate": {
-            "year": 2026,
-            "month": 10,
-            "day": 9
-          },
-          "averageScore": 77,
-          "genres": [
-            "Drama",
-            "Romance"
-          ],
-          "nextAiringEpisode": {
-            "episode": 11,
-            "airingAt": 1797604200
-          }
-        },
-        {
-          "id": 191656,
-          "isAdult": false,
-          "title": {
-            "romaji": "Seitokai ni mo Ana wa Aru!",
-            "english": "Even the Student Council Has Its Holes!"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx191656-xFHtxM8SUTdU.png"
-          },
-          "format": "TV",
-          "status": "RELEASING",
-          "episodes": 12,
-          "season": "FALL",
-          "seasonYear": 2026,
-          "startDate": {
-            "year": 2026,
-            "month": 10,
-            "day": 4
-          },
-          "averageScore": 75,
-          "genres": [
-            "Comedy",
-            "Ecchi",
-            "Slice of Life"
-          ],
-          "nextAiringEpisode": {
-            "episode": 11,
-            "airingAt": 1797694200
-          }
-        },
-        {
-          "id": 185756,
-          "isAdult": false,
-          "title": {
-            "romaji": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
-            "english": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World Season 3"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx185756-xPCl0RyQ7fXD.jpg"
-          },
-          "format": "TV",
-          "status": "FINISHED",
-          "episodes": 12,
-          "season": "FALL",
-          "seasonYear": 2026,
-          "startDate": {
-            "year": 2026,
-            "month": 9,
-            "day": 28
-          },
-          "averageScore": 71,
-          "genres": [
-            "Adventure",
-            "Fantasy"
-          ],
-          "nextAiringEpisode": null
-        },
-        {
           "id": 205896,
           "isAdult": false,
           "title": {
@@ -523,50 +560,16 @@
           }
         },
         {
-          "id": 186541,
+          "id": 205909,
           "isAdult": false,
           "title": {
-            "romaji": "Mezametara Saikyou Soubi to Uchuusen-mochi datta node, Ikkodate Mezashite Youhei to shite Jiyuu ni Ikitai",
-            "english": "Reborn as a Space Mercenary: I Woke Up Piloting the Strongest Starship!"
+            "romaji": "Hotaru no Yomeiri",
+            "english": "Firefly Wedding"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx186541-caYpLsLmbCh7.jpg"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx205909-DM0fAzNQulod.jpg"
           },
           "format": "TV",
-          "status": "RELEASING",
-          "episodes": 13,
-          "season": "FALL",
-          "seasonYear": 2026,
-          "startDate": {
-            "year": 2026,
-            "month": 10,
-            "day": 4
-          },
-          "averageScore": 68,
-          "genres": [
-            "Action",
-            "Comedy",
-            "Drama",
-            "Mecha",
-            "Romance",
-            "Sci-Fi"
-          ],
-          "nextAiringEpisode": {
-            "episode": 12,
-            "airingAt": 1797769800
-          }
-        },
-        {
-          "id": 209219,
-          "isAdult": false,
-          "title": {
-            "romaji": "Tensei Goblin Dakedo Shitsumon Aru?",
-            "english": "So What's Wrong with Getting Reborn as a Goblin?"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209219-3yhKlRx0LX3p.jpg"
-          },
-          "format": "ONA",
           "status": "RELEASING",
           "episodes": 12,
           "season": "FALL",
@@ -574,33 +577,59 @@
           "startDate": {
             "year": 2026,
             "month": 10,
-            "day": 5
+            "day": 9
           },
-          "averageScore": 64,
+          "averageScore": 77,
           "genres": [
-            "Action",
-            "Adventure",
-            "Comedy",
             "Drama",
-            "Fantasy",
             "Romance"
           ],
           "nextAiringEpisode": {
-            "episode": 12,
-            "airingAt": 1797858000
+            "episode": 11,
+            "airingAt": 1797604200
           }
         },
         {
-          "id": 204389,
+          "id": 198727,
           "isAdult": false,
           "title": {
-            "romaji": "Yasei no Last Boss ga Arawareta! 2nd Season",
-            "english": "A Wild Last Boss Appeared! Season 2"
+            "romaji": "Chitose-kun wa Ramune Bin no Naka Part 2",
+            "english": "Chitose Is in the Ramune Bottle 2nd Cour"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx204389-jCoFCeTthDMy.jpg"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx198727-BL0JTpg0G8tq.jpg"
           },
-          "format": "ONA",
+          "format": "TV",
+          "status": "RELEASING",
+          "episodes": 11,
+          "season": "FALL",
+          "seasonYear": 2026,
+          "startDate": {
+            "year": 2026,
+            "month": 10,
+            "day": 13
+          },
+          "averageScore": 78,
+          "genres": [
+            "Comedy",
+            "Romance"
+          ],
+          "nextAiringEpisode": {
+            "episode": 11,
+            "airingAt": 1797948000
+          }
+        },
+        {
+          "id": 185756,
+          "isAdult": false,
+          "title": {
+            "romaji": "Tensei Kizoku, Kantei Skill de Nariagaru 3rd Season",
+            "english": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World Season 3"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx185756-xPCl0RyQ7fXD.jpg"
+          },
+          "format": "TV",
           "status": "FINISHED",
           "episodes": 12,
           "season": "FALL",
@@ -608,44 +637,12 @@
           "startDate": {
             "year": 2026,
             "month": 9,
-            "day": 26
+            "day": 28
           },
-          "averageScore": 76,
+          "averageScore": 71,
           "genres": [
-            "Action",
             "Adventure",
             "Fantasy"
-          ],
-          "nextAiringEpisode": null
-        },
-        {
-          "id": 1735,
-          "isAdult": false,
-          "title": {
-            "romaji": "NARUTO: Shippuuden",
-            "english": "Naruto: Shippuden"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png"
-          },
-          "format": "TV",
-          "status": "FINISHED",
-          "episodes": 500,
-          "season": "WINTER",
-          "seasonYear": 2007,
-          "startDate": {
-            "year": 2007,
-            "month": 2,
-            "day": 15
-          },
-          "averageScore": 82,
-          "genres": [
-            "Action",
-            "Adventure",
-            "Comedy",
-            "Drama",
-            "Fantasy",
-            "Supernatural"
           ],
           "nextAiringEpisode": null
         },
@@ -680,32 +677,33 @@
           }
         },
         {
-          "id": 207809,
+          "id": 1735,
           "isAdult": false,
           "title": {
-            "romaji": "Sora wa Akai Kawa no Hotori",
-            "english": "Red River"
+            "romaji": "NARUTO: Shippuuden",
+            "english": "Naruto: Shippuden"
           },
           "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207809-cpS7CAyjN7iP.jpg"
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1735-kGfVm0YqCPcu.png"
           },
           "format": "TV",
           "status": "FINISHED",
-          "episodes": 24,
-          "season": "SUMMER",
-          "seasonYear": 2026,
+          "episodes": 500,
+          "season": "WINTER",
+          "seasonYear": 2007,
           "startDate": {
-            "year": 2026,
-            "month": 7,
-            "day": 8
+            "year": 2007,
+            "month": 2,
+            "day": 15
           },
-          "averageScore": 61,
+          "averageScore": 82,
           "genres": [
             "Action",
             "Adventure",
+            "Comedy",
             "Drama",
             "Fantasy",
-            "Romance"
+            "Supernatural"
           ],
           "nextAiringEpisode": null
         },

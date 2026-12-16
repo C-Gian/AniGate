@@ -10,353 +10,6 @@
       },
       "airingSchedules": [
         {
-          "episode": 12,
-          "airingAt": 1797640200,
-          "media": {
-            "id": 216557,
-            "isAdult": false,
-            "title": {
-              "romaji": "Keroro Gunsou☆",
-              "english": "KERORO☆"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx216557-b72dAqbVEDO7.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 3
-            },
-            "averageScore": 59,
-            "genres": [
-              "Comedy",
-              "Sci-Fi"
-            ],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797640200
-            }
-          }
-        },
-        {
-          "episode": 25,
-          "airingAt": 1797642000,
-          "media": {
-            "id": 214260,
-            "isAdult": false,
-            "title": {
-              "romaji": "Zeri Feisheng",
-              "english": "A Good Day to Ascend"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214260-m2fg5OwduwSt.jpg"
-            },
-            "format": "ONA",
-            "status": "RELEASING",
-            "episodes": 30,
-            "season": "SUMMER",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 7,
-              "day": 18
-            },
-            "averageScore": 65,
-            "genres": [
-              "Action",
-              "Adventure",
-              "Fantasy"
-            ],
-            "nextAiringEpisode": {
-              "episode": 25,
-              "airingAt": 1797642000
-            }
-          }
-        },
-        {
-          "episode": 184,
-          "airingAt": 1797645600,
-          "media": {
-            "id": 137683,
-            "isAdult": false,
-            "title": {
-              "romaji": "Douluo Dalu 2: Jueshi Tangmen",
-              "english": "Soul Land 2: The Peerless Tang Clan"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx137683-IMuvIECdZNBh.png"
-            },
-            "format": "ONA",
-            "status": "RELEASING",
-            "episodes": 202,
-            "season": "SUMMER",
-            "seasonYear": 2023,
-            "startDate": {
-              "year": 2023,
-              "month": 6,
-              "day": 24
-            },
-            "averageScore": 78,
-            "genres": [
-              "Action",
-              "Adventure",
-              "Fantasy",
-              "Romance"
-            ],
-            "nextAiringEpisode": {
-              "episode": 184,
-              "airingAt": 1797645600
-            }
-          }
-        },
-        {
-          "episode": 29,
-          "airingAt": 1797649200,
-          "media": {
-            "id": 202851,
-            "isAdult": false,
-            "title": {
-              "romaji": "Fanren Xiu Xian Zhuan Di Wu Ji",
-              "english": null
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx202851-iHwg4I1NdfMx.jpg"
-            },
-            "format": "ONA",
-            "status": "RELEASING",
-            "episodes": 52,
-            "season": "SUMMER",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 6,
-              "day": 13
-            },
-            "averageScore": 76,
-            "genres": [
-              "Action",
-              "Adventure",
-              "Fantasy"
-            ],
-            "nextAiringEpisode": {
-              "episode": 29,
-              "airingAt": 1797649200
-            }
-          }
-        },
-        {
-          "episode": 12,
-          "airingAt": 1797665340,
-          "media": {
-            "id": 209709,
-            "isAdult": false,
-            "title": {
-              "romaji": "Sirotan",
-              "english": null
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209709-Wz8BKL1fm5MC.png"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 3
-            },
-            "averageScore": null,
-            "genres": [],
-            "nextAiringEpisode": {
-              "episode": 12,
-              "airingAt": 1797665340
-            }
-          }
-        },
-        {
-          "episode": 1366,
-          "airingAt": 1797665400,
-          "media": {
-            "id": 966,
-            "isAdult": false,
-            "title": {
-              "romaji": "Crayon Shin-chan",
-              "english": "Shin Chan"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b966-QUCdKAk4ls9J.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "SPRING",
-            "seasonYear": 1992,
-            "startDate": {
-              "year": 1992,
-              "month": 4,
-              "day": 13
-            },
-            "averageScore": 78,
-            "genres": [
-              "Comedy",
-              "Ecchi",
-              "Slice of Life"
-            ],
-            "nextAiringEpisode": {
-              "episode": 1366,
-              "airingAt": 1797665400
-            }
-          }
-        },
-        {
-          "episode": 946,
-          "airingAt": 1797667200,
-          "media": {
-            "id": 8687,
-            "isAdult": false,
-            "title": {
-              "romaji": "Doraemon (2005)",
-              "english": null
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b8687-bBnJMGnih4PT.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "SPRING",
-            "seasonYear": 2005,
-            "startDate": {
-              "year": 2005,
-              "month": 4,
-              "day": 15
-            },
-            "averageScore": 77,
-            "genres": [
-              "Adventure",
-              "Comedy",
-              "Sci-Fi"
-            ],
-            "nextAiringEpisode": {
-              "episode": 946,
-              "airingAt": 1797667200
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797669000,
-          "media": {
-            "id": 195571,
-            "isAdult": false,
-            "title": {
-              "romaji": "Shuiro no Kamen",
-              "english": "The Vermilion Mask"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx195571-fvj7u5GI7BRT.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 10
-            },
-            "averageScore": 67,
-            "genres": [
-              "Action",
-              "Drama",
-              "Supernatural"
-            ],
-            "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797669000
-            }
-          }
-        },
-        {
-          "episode": 1224,
-          "airingAt": 1797670800,
-          "media": {
-            "id": 235,
-            "isAdult": false,
-            "title": {
-              "romaji": "Meitantei Conan",
-              "english": "Detective Conan"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx235-MyYT7K3chBdO.jpg"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": null,
-            "season": "WINTER",
-            "seasonYear": 1996,
-            "startDate": {
-              "year": 1996,
-              "month": 1,
-              "day": 8
-            },
-            "averageScore": 82,
-            "genres": [
-              "Adventure",
-              "Comedy",
-              "Mystery",
-              "Psychological"
-            ],
-            "nextAiringEpisode": {
-              "episode": 1224,
-              "airingAt": 1797670800
-            }
-          }
-        },
-        {
-          "episode": 11,
-          "airingAt": 1797672300,
-          "media": {
-            "id": 212799,
-            "isAdult": false,
-            "title": {
-              "romaji": "Marronnier Oukoku no Shichinin no Kishi",
-              "english": "The Seven Knights of the Marronnier Kingdom"
-            },
-            "coverImage": {
-              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx212799-n7WDdic7IL1z.png"
-            },
-            "format": "TV",
-            "status": "RELEASING",
-            "episodes": 20,
-            "season": "FALL",
-            "seasonYear": 2026,
-            "startDate": {
-              "year": 2026,
-              "month": 10,
-              "day": 3
-            },
-            "averageScore": 71,
-            "genres": [
-              "Drama",
-              "Fantasy",
-              "Romance"
-            ],
-            "nextAiringEpisode": {
-              "episode": 11,
-              "airingAt": 1797672300
-            }
-          }
-        },
-        {
           "episode": 5,
           "airingAt": 1797674400,
           "media": {
@@ -1203,7 +856,7 @@
               "month": 10,
               "day": 11
             },
-            "averageScore": 74,
+            "averageScore": 73,
             "genres": [
               "Action",
               "Comedy",
@@ -1722,7 +1375,7 @@
               "month": 10,
               "day": 5
             },
-            "averageScore": 40,
+            "averageScore": 41,
             "genres": [
               "Drama",
               "Ecchi",
@@ -1731,6 +1384,358 @@
             "nextAiringEpisode": {
               "episode": 12,
               "airingAt": 1797783420
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797783600,
+          "media": {
+            "id": 208025,
+            "isAdult": false,
+            "title": {
+              "romaji": "Dark Summoner to Dekiteiru",
+              "english": "I'm Dating a Dark Summoner"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx208025-JKvqWNr8rz8l.jpg"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": 66,
+            "genres": [
+              "Comedy",
+              "Ecchi",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797783600
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797789600,
+          "media": {
+            "id": 218217,
+            "isAdult": false,
+            "title": {
+              "romaji": "JK Dark Summoner to Deki......Dei Nai!?",
+              "english": "I’m Dating a Dark Summoner Omake Shorts"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx218217-crIGlnQDg0bJ.png"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": null,
+            "genres": [
+              "Comedy",
+              "Ecchi",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797789600
+            }
+          }
+        },
+        {
+          "episode": 172,
+          "airingAt": 1797818400,
+          "media": {
+            "id": 137653,
+            "isAdult": false,
+            "title": {
+              "romaji": "Xian Ni",
+              "english": "Renegade Immortal"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx137653-1wHbCVvABGOr.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 180,
+            "season": "FALL",
+            "seasonYear": 2023,
+            "startDate": {
+              "year": 2023,
+              "month": 9,
+              "day": 25
+            },
+            "averageScore": 83,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Drama",
+              "Fantasy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 172,
+              "airingAt": 1797818400
+            }
+          }
+        },
+        {
+          "episode": 23,
+          "airingAt": 1797818400,
+          "media": {
+            "id": 214593,
+            "isAdult": false,
+            "title": {
+              "romaji": "Yuusanchi! from Yuuhachi",
+              "english": "YU-SANCHi! from YU-HACHi"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx214593-WZ0HaPSRae2E.png"
+            },
+            "format": "TV_SHORT",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": null,
+            "genres": [
+              "Comedy",
+              "Slice of Life"
+            ],
+            "nextAiringEpisode": {
+              "episode": 22,
+              "airingAt": 1797519600
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797822000,
+          "media": {
+            "id": 218532,
+            "isAdult": false,
+            "title": {
+              "romaji": "Maomao no Hitorigoto 3rd Season",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx218532-I1GCprJrJ5sm.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": null,
+            "genres": [
+              "Comedy"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797822000
+            }
+          }
+        },
+        {
+          "episode": 11,
+          "airingAt": 1797843600,
+          "media": {
+            "id": 218938,
+            "isAdult": false,
+            "title": {
+              "romaji": "Hotaru no Yomeiri: Choitashi",
+              "english": null
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx218938-i29Q90gbQcZQ.png"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 12
+            },
+            "averageScore": null,
+            "genres": [
+              "Comedy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 11,
+              "airingAt": 1797843600
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797856200,
+          "media": {
+            "id": 207191,
+            "isAdult": false,
+            "title": {
+              "romaji": "Doumo, Suki na Hito ni Horegusuri wo Irai Sareta Majo desu.",
+              "english": "Hello, I am a Witch and my Crush Wants me to Make a Love Potion!"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx207191-VgkIzfH92WoZ.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": 77,
+            "genres": [
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797856200
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797858000,
+          "media": {
+            "id": 209219,
+            "isAdult": false,
+            "title": {
+              "romaji": "Tensei Goblin Dakedo Shitsumon Aru?",
+              "english": "So What's Wrong with Getting Reborn as a Goblin?"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209219-3yhKlRx0LX3p.jpg"
+            },
+            "format": "ONA",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": 64,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Comedy",
+              "Drama",
+              "Fantasy",
+              "Romance"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797858000
+            }
+          }
+        },
+        {
+          "episode": 9,
+          "airingAt": 1797861600,
+          "media": {
+            "id": 204011,
+            "isAdult": false,
+            "title": {
+              "romaji": "PSYЯEN",
+              "english": "PSYREN"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx204011-j45RZoqYbdZK.jpg"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": null,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 5
+            },
+            "averageScore": 69,
+            "genres": [
+              "Action",
+              "Adventure",
+              "Sci-Fi"
+            ],
+            "nextAiringEpisode": {
+              "episode": 9,
+              "airingAt": 1797861600
+            }
+          }
+        },
+        {
+          "episode": 12,
+          "airingAt": 1797872400,
+          "media": {
+            "id": 160803,
+            "isAdult": false,
+            "title": {
+              "romaji": "Mahou Shoujo Ikusei Keikaku: restart",
+              "english": "MAGICAL GIRL RAISING PROJECT restart"
+            },
+            "coverImage": {
+              "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx160803-Rcr3IvhE7q9c.png"
+            },
+            "format": "TV",
+            "status": "RELEASING",
+            "episodes": 12,
+            "season": "FALL",
+            "seasonYear": 2026,
+            "startDate": {
+              "year": 2026,
+              "month": 10,
+              "day": 6
+            },
+            "averageScore": 62,
+            "genres": [
+              "Action",
+              "Fantasy",
+              "Mahou Shoujo",
+              "Thriller"
+            ],
+            "nextAiringEpisode": {
+              "episode": 12,
+              "airingAt": 1797872400
             }
           }
         }

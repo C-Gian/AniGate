@@ -365,34 +365,6 @@
           "nextAiringEpisode": null
         },
         {
-          "id": 21827,
-          "isAdult": false,
-          "title": {
-            "romaji": "Violet Evergarden",
-            "english": "Violet Evergarden"
-          },
-          "coverImage": {
-            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21827-ubzq619ZA2E9.png"
-          },
-          "format": "TV",
-          "status": "FINISHED",
-          "episodes": 13,
-          "season": "WINTER",
-          "seasonYear": 2018,
-          "startDate": {
-            "year": 2018,
-            "month": 1,
-            "day": 11
-          },
-          "averageScore": 85,
-          "genres": [
-            "Drama",
-            "Fantasy",
-            "Slice of Life"
-          ],
-          "nextAiringEpisode": null
-        },
-        {
           "id": 124080,
           "isAdult": false,
           "title": {
@@ -416,6 +388,34 @@
           "genres": [
             "Comedy",
             "Romance",
+            "Slice of Life"
+          ],
+          "nextAiringEpisode": null
+        },
+        {
+          "id": 21827,
+          "isAdult": false,
+          "title": {
+            "romaji": "Violet Evergarden",
+            "english": "Violet Evergarden"
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21827-ubzq619ZA2E9.png"
+          },
+          "format": "TV",
+          "status": "FINISHED",
+          "episodes": 13,
+          "season": "WINTER",
+          "seasonYear": 2018,
+          "startDate": {
+            "year": 2018,
+            "month": 1,
+            "day": 11
+          },
+          "averageScore": 85,
+          "genres": [
+            "Drama",
+            "Fantasy",
             "Slice of Life"
           ],
           "nextAiringEpisode": null
