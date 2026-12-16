@@ -373,6 +373,8 @@ export async function getAiredFor(
       kind: "airing",
       schema: AiredDataSchema,
       isEmpty: (d) => d.Page.airingSchedules.length === 0,
+      // Il job vuole le uscite aggiornate: niente dato scaduto se AniList risponde.
+      staleWhileRevalidate: false,
     },
     deps,
   );

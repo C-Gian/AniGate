@@ -12,14 +12,16 @@ import {
   createAniListQueue,
   intervalForLimit,
   readRateInfo,
-  EMPTY_OR_ERROR_TTL,
+  ANILIST_TTL,
+  EMPTY_TTL,
+  STALE_KEEP_MS,
   FIXTURE_COVER,
   fixtureFileFor,
   replaceImageUrls,
   type AniListTransport,
 } from "@/server/anilist/transport";
 import { SearchDataSchema } from "@/server/anilist/schemas";
-import { kvGet } from "@/server/cache";
+import { kvGet, kvSet } from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import { kvCache } from "@/server/db/schema";
 import { getMediaByAnilistId } from "@/server/media";
@@ -154,21 +156,97 @@ describe("anilistQuery", () => {
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
-  it("risultato vuoto: in cache solo 10 minuti", async () => {
+  const key = cacheKeyFor("Q", { search: "x" });
+  const expiresIn = () => Date.parse(getDb().select().from(kvCache).where(eq(kvCache.key, key)).get()?.expiresAt ?? "") - Date.now();
+  const freshFor = () => Date.parse(kvGet<{ freshUntil: string }>(key)?.freshUntil ?? "") - Date.now();
+  const staleEntry = (ids: number[]) =>
+    kvSet(key, { ok: true, data: searchData(ids), freshUntil: new Date(Date.now() - 1_000).toISOString() }, 60_000);
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it("risultato vuoto: fresco solo 10 minuti, poi tenuto 7 giorni come scaduto", async () => {
     const transport = vi.fn<AniListTransport>(async () => searchData([]));
     await anilistQuery(req, { transport, enqueue: immediate });
-    const row = getDb().select().from(kvCache).where(eq(kvCache.key, cacheKeyFor("Q", { search: "x" }))).get();
-    const ttl = Date.parse(row?.expiresAt ?? "") - Date.now();
-    expect(ttl).toBeLessThanOrEqual(EMPTY_OR_ERROR_TTL);
-    expect(ttl).toBeGreaterThan(EMPTY_OR_ERROR_TTL - 5_000);
+    expect(freshFor()).toBeLessThanOrEqual(EMPTY_TTL);
+    expect(freshFor()).toBeGreaterThan(EMPTY_TTL - 5_000);
+    expect(expiresIn()).toBeLessThanOrEqual(EMPTY_TTL + STALE_KEEP_MS);
+    expect(expiresIn()).toBeGreaterThan(EMPTY_TTL + STALE_KEEP_MS - 5_000);
   });
 
-  it("errore: messo in cache 10 minuti, la richiesta successiva non va in rete", async () => {
-    const transport = vi.fn<AniListTransport>(async () => {
-      throw new Error("boom");
-    });
-    await expect(anilistQuery(req, { transport, enqueue: immediate })).rejects.toBeInstanceOf(AniListError);
+  it("risultato pieno: fresco per il TTL del tipo (ricerca 1 h)", async () => {
+    const transport = vi.fn<AniListTransport>(async () => searchData([1]));
+    await anilistQuery(req, { transport, enqueue: immediate });
+    expect(freshFor()).toBeGreaterThan(ANILIST_TTL.search - 5_000);
+    expect(expiresIn()).toBeGreaterThan(ANILIST_TTL.search + STALE_KEEP_MS - 5_000);
+  });
+
+  it("errore (anche 429): mai in cache, la richiesta successiva riprova", async () => {
+    const transport = vi
+      .fn<AniListTransport>()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockRejectedValueOnce(new AniListRateLimited(1_000))
+      .mockResolvedValueOnce(searchData([1]));
     await expect(anilistQuery(req, { transport, enqueue: immediate })).rejects.toThrow("boom");
+    expect(kvGet(key)).toBeUndefined();
+    await expect(anilistQuery(req, { transport, enqueue: immediate })).rejects.toBeInstanceOf(AniListError);
+    expect(kvGet(key)).toBeUndefined();
+    await expect(anilistQuery(req, { transport, enqueue: immediate })).resolves.toMatchObject({ Page: { media: [{ id: 1 }] } });
+    expect(transport).toHaveBeenCalledTimes(3);
+  });
+
+  it("errore in cache di prima del task 008: ignorato, si va in rete", async () => {
+    kvSet(key, { ok: false, error: "vecchio", notFound: false }, 60_000);
+    const transport = vi.fn<AniListTransport>(async () => searchData([1]));
+    await expect(anilistQuery(req, { transport, enqueue: immediate })).resolves.toMatchObject({ Page: { media: [{ id: 1 }] } });
+  });
+
+  it("stale-while-revalidate: il dato scaduto arriva subito e si aggiorna in background", async () => {
+    staleEntry([1]);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const transport = vi.fn<AniListTransport>(async () => {
+      await gate;
+      return searchData([2]);
+    });
+    expect((await anilistQuery(req, { transport, enqueue: immediate })).Page.media[0].id).toBe(1);
+    // Mentre l'aggiornamento è in corso, le altre richieste ricevono lo scaduto senza nuove chiamate.
+    expect((await anilistQuery(req, { transport, enqueue: immediate })).Page.media[0].id).toBe(1);
+    expect(transport).toHaveBeenCalledTimes(1);
+    release();
+    await flush();
+    expect((await anilistQuery(req, { transport, enqueue: immediate })).Page.media[0].id).toBe(2);
+    expect(freshFor()).toBeGreaterThan(ANILIST_TTL.search - 5_000);
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it("stale-while-revalidate: se l'aggiornamento fallisce resta il dato scaduto", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    staleEntry([1]);
+    const transport = vi.fn<AniListTransport>(async () => {
+      throw new Error("giù");
+    });
+    expect((await anilistQuery(req, { transport, enqueue: immediate })).Page.media[0].id).toBe(1);
+    await flush();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("giù"));
+    expect((await anilistQuery(req, { transport, enqueue: immediate })).Page.media[0].id).toBe(1);
+    warn.mockRestore();
+  });
+
+  it("staleWhileRevalidate: false aspetta il dato fresco; lo scaduto solo se AniList fallisce", async () => {
+    const strict = { ...req, staleWhileRevalidate: false };
+    staleEntry([1]);
+    const fresh = vi.fn<AniListTransport>(async () => searchData([2]));
+    expect((await anilistQuery(strict, { transport: fresh, enqueue: immediate })).Page.media[0].id).toBe(2);
+    staleEntry([1]);
+    const down = vi.fn<AniListTransport>(async () => {
+      throw new Error("giù");
+    });
+    expect((await anilistQuery(strict, { transport: down, enqueue: immediate })).Page.media[0].id).toBe(1);
+  });
+
+  it("richieste uguali in contemporanea: una sola chiamata ad AniList", async () => {
+    const transport = vi.fn<AniListTransport>(async () => searchData([1]));
+    const results = await Promise.all([1, 2, 3].map(() => anilistQuery(req, { transport, enqueue: immediate })));
+    expect(results.map((r) => r.Page.media[0].id)).toEqual([1, 1, 1]);
     expect(transport).toHaveBeenCalledTimes(1);
   });
 

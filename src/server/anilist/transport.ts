@@ -13,10 +13,13 @@ import {
 import { kvGet, kvSet } from "../cache";
 import { getEnv, isAniListFixtureMode, isAniListRecordMode } from "../env";
 import { fetchJson, UpstreamError } from "../http";
-import { HOUR, MINUTE } from "../time";
+import { DAY, HOUR, isoIn, MINUTE, nowIso } from "../time";
 import { GraphQLEnvelope } from "./schemas";
 
-/** SPEC §8: TTL per tipo di dato AniList. Vuoti ed errori: 10 minuti. */
+/**
+ * SPEC §8: per quanto un dato AniList è "fresco", per tipo. Risultato vuoto:
+ * 10 minuti. Gli errori non vanno mai in cache (task 008).
+ */
 export const ANILIST_TTL = {
   search: HOUR,
   detail: 24 * HOUR,
@@ -24,7 +27,13 @@ export const ANILIST_TTL = {
   airing: HOUR,
   static: 24 * HOUR,
 } as const;
-export const EMPTY_OR_ERROR_TTL = 10 * MINUTE;
+export const EMPTY_TTL = 10 * MINUTE;
+/**
+ * Stale-while-revalidate (task 008): dopo il periodo fresco il dato resta in
+ * `kv_cache` per altri 7 giorni; chi lo chiede lo riceve subito e intanto parte
+ * l'aggiornamento in background. Poi la entry scade e il job orario la cancella.
+ */
+export const STALE_KEEP_MS = 7 * DAY;
 
 export type AniListKind = keyof typeof ANILIST_TTL;
 
@@ -225,9 +234,17 @@ export type AniListRequest<T> = {
   kind: AniListKind;
   schema: z.ZodType<T>;
   isEmpty: (data: T) => boolean;
+  /**
+   * `false` per chi vuole il dato fresco (job notifiche): con un dato scaduto si
+   * aspetta AniList e lo scaduto si usa solo se AniList fallisce. Default `true`.
+   */
+  staleWhileRevalidate?: boolean;
 };
 
-type Cached<T> = { ok: true; data: T } | { ok: false; error: string; notFound: boolean };
+/** Entry in `kv_cache`. Senza `freshUntil` (entry di prima del task 008) è fresca fino alla scadenza. */
+type Cached<T> = { ok: true; data: T; freshUntil?: string };
+/** Errore in cache, scritto prima del task 008: ora si ignora. */
+type LegacyError = { ok: false };
 
 export type AniListDeps = { transport?: AniListTransport; enqueue?: <R>(task: () => Promise<R>) => Promise<R> };
 
@@ -244,50 +261,90 @@ function writeFixture(file: string, operation: string, variables: Vars, data: un
   fs.writeFileSync(file, `${JSON.stringify({ operation, variables, data }, null, 2)}\n`);
 }
 
+/** Richieste in corso per chiave di cache: chi chiede lo stesso dato aspetta la stessa richiesta. */
+type InflightHolder = { __anistreamAniListInflight?: Map<string, Promise<unknown>> };
+function inflight(): Map<string, Promise<unknown>> {
+  const holder = globalThis as typeof globalThis & InflightHolder;
+  holder.__anistreamAniListInflight ??= new Map();
+  return holder.__anistreamAniListInflight;
+}
+
+const toAniListError = (error: unknown): AniListError =>
+  error instanceof AniListError ? error : new AniListError(error instanceof Error ? error.message : "errore AniList");
+
+/** Va in rete passando dalla coda, valida con Zod e salva. Un errore non entra mai in cache. */
+function fetchAndStore<T>(req: AniListRequest<T>, key: string, allVars: Vars, stableVars: Vars, deps: AniListDeps): Promise<T> {
+  const running = inflight().get(key);
+  if (running) return running as Promise<T>;
+  const transport = deps.transport ?? networkTransport;
+  const enqueue = deps.enqueue ?? sharedQueue().enqueue;
+  const task = (async (): Promise<T> => {
+    try {
+      const raw = await enqueue(() => transport(req.query, allVars));
+      const parsed = req.schema.safeParse(raw);
+      if (!parsed.success) {
+        throw new AniListError(
+          `risposta AniList non valida (${req.operation}): ${parsed.error.issues
+            .slice(0, 3)
+            .map((i) => i.path.join("."))
+            .join(", ")}`,
+        );
+      }
+      if (isAniListRecordMode()) {
+        writeFixture(fixtureFileFor(req.operation, req.query, stableVars), req.operation, stableVars, raw);
+      }
+      const freshMs = req.isEmpty(parsed.data) ? EMPTY_TTL : ANILIST_TTL[req.kind];
+      const entry: Cached<T> = { ok: true, data: parsed.data, freshUntil: isoIn(freshMs) };
+      kvSet(key, entry, freshMs + STALE_KEEP_MS);
+      return parsed.data;
+    } catch (error) {
+      throw toAniListError(error);
+    } finally {
+      inflight().delete(key);
+    }
+  })();
+  inflight().set(key, task);
+  return task;
+}
+
 /**
- * Esegue una query AniList passando da: cache kv_cache (hash query+variabili),
- * coda seriale adattiva al rate limit di AniList e validazione Zod.
- * Con ANILIST_FIXTURES=1 legge solo da `fixtures/anilist/` e non usa la rete.
+ * Esegue una query AniList passando da: cache kv_cache (hash query+variabili,
+ * stale-while-revalidate), coda seriale adattiva al rate limit di AniList e
+ * validazione Zod. Con ANILIST_FIXTURES=1 legge solo da `fixtures/anilist/` e
+ * non usa la rete.
+ *
+ * - dato fresco in cache: subito;
+ * - dato scaduto (fino a 7 giorni): subito, e intanto parte l'aggiornamento in
+ *   background (una sola richiesta per chiave);
+ * - niente in cache: si aspetta AniList; un errore non va in cache.
  */
 export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps = {}): Promise<T> {
   const stableVars = cleanVariables(req.variables ?? {});
   const allVars = { ...stableVars, ...cleanVariables(req.timeVariables ?? {}) };
-  const fixtureFile = fixtureFileFor(req.operation, req.query, stableVars);
 
   if (isAniListFixtureMode()) {
-    const parsed = req.schema.safeParse(readFixture(fixtureFile));
+    const parsed = req.schema.safeParse(readFixture(fixtureFileFor(req.operation, req.query, stableVars)));
     if (!parsed.success) throw new AniListError(`fixture non valida: ${req.operation}`);
     return parsed.data;
   }
 
   const key = cacheKeyFor(req.query, allVars);
   // In registrazione si salta la cache: ogni query deve arrivare dalla rete e finire su disco.
-  const cached = isAniListRecordMode() ? undefined : kvGet<Cached<unknown>>(key);
-  if (cached) {
-    if (!cached.ok) throw new AniListError(cached.error, cached.notFound);
-    const parsed = req.schema.safeParse(cached.data);
-    if (parsed.success) return parsed.data;
-  }
-
-  const transport = deps.transport ?? networkTransport;
-  const enqueue = deps.enqueue ?? sharedQueue().enqueue;
-  try {
-    const raw = await enqueue(() => transport(req.query, allVars));
-    const parsed = req.schema.safeParse(raw);
-    if (!parsed.success) {
-      throw new AniListError(
-        `risposta AniList non valida (${req.operation}): ${parsed.error.issues
-          .slice(0, 3)
-          .map((i) => i.path.join("."))
-          .join(", ")}`,
-      );
+  const cached = isAniListRecordMode() ? undefined : kvGet<Cached<unknown> | LegacyError>(key);
+  const hit = cached?.ok ? req.schema.safeParse(cached.data) : undefined;
+  if (cached?.ok && hit?.success) {
+    if (!cached.freshUntil || cached.freshUntil > nowIso()) return hit.data;
+    if (req.staleWhileRevalidate !== false) {
+      fetchAndStore(req, key, allVars, stableVars, deps).catch((error: unknown) => {
+        console.warn(`[anilist] aggiornamento in background non riuscito (${req.operation}): ${toAniListError(error).message}`);
+      });
+      return hit.data;
     }
-    if (isAniListRecordMode()) writeFixture(fixtureFile, req.operation, stableVars, raw);
-    kvSet(key, { ok: true, data: parsed.data }, req.isEmpty(parsed.data) ? EMPTY_OR_ERROR_TTL : ANILIST_TTL[req.kind]);
-    return parsed.data;
-  } catch (error) {
-    const err = error instanceof AniListError ? error : new AniListError(error instanceof Error ? error.message : "errore AniList");
-    kvSet(key, { ok: false, error: err.message, notFound: err.notFound }, EMPTY_OR_ERROR_TTL);
-    throw err;
+    try {
+      return await fetchAndStore(req, key, allVars, stableVars, deps);
+    } catch {
+      return hit.data;
+    }
   }
+  return fetchAndStore(req, key, allVars, stableVars, deps);
 }

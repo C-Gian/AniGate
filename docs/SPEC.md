@@ -236,7 +236,17 @@ interface Adapter {
   top rated, coming soon, trend giornalieri `mediaTrends`, metadati per id)
   6h, airingSchedule (schedule, uscite per le notifiche) 1h, generi e tag
   24h.
-  Risultato vuoto o errore: 10 minuti, mai il TTL pieno.
+  Risultato vuoto: 10 minuti, mai il TTL pieno. Errori (compresi 429 e
+  risposte non valide): **mai in cache** (task 008).
+- **Stale-while-revalidate AniList (task 008).** Il TTL qui sopra è il
+  periodo "fresco" (`freshUntil` nel valore); la entry resta in `kv_cache`
+  altri 7 giorni (`expires_at` = fresco + 7 giorni). Dato fresco: subito.
+  Dato scaduto: subito anche lui, e intanto parte l'aggiornamento in
+  background; se fallisce resta lo scaduto. Niente in cache: si aspetta
+  AniList. Richieste uguali in contemporanea (stessa chiave) fanno una sola
+  chiamata. Il job delle notifiche (§11) vuole le uscite aggiornate: aspetta
+  AniList e usa lo scaduto solo se AniList fallisce. Episodi e `resolve` non
+  cambiano: senza stale.
 - Chiave di cache AniList = `anilist:` + SHA-256 di query + variabili
   (chiavi ordinate: l'ordine non cambia la chiave).
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
@@ -259,7 +269,8 @@ interface Adapter {
 - `X-RateLimit-Remaining: 0` → la coda attende `X-RateLimit-Reset` (max 60 s).
 - 429 → tutta la coda si ferma per `Retry-After` (60 s se assente), poi la
   richiesta si ritenta **una** volta. `Retry-After` oltre 60 s: nessun
-  retry, errore. L'errore finale va in cache 10 minuti come gli altri.
+  retry, errore. L'errore finale non va in cache (task 008): con un dato
+  scaduto in cache si mostra quello.
 - Valori in `src/config/anilist.ts` (endpoint, limiti, host immagini).
   L'endpoint AniList non è un provider: vive lì e mai nel client.
 
@@ -487,7 +498,8 @@ applica anche le migrazioni del DB (§5).
   - CSP dev/prod come da tabella §9.1;
   - `src/proxy.ts`: nonce da 16 byte, diverso a ogni richiesta, presente
     sulla response e sulla request, matcher che esclude `/api` e gli asset;
-  - client AniList: chiave di cache, TTL pieno / 10 minuti, errore in cache,
+  - client AniList: chiave di cache, TTL pieno / 10 minuti, errori mai in
+    cache, stale-while-revalidate e richieste uguali unite (task 008),
     coda (intervallo, adattamento, reset, 429), fixture, Zod;
   - cache `kv_cache`, episodi (`ensureEpisodes`, unavailable 24h, riprova),
     `resolve` (priorità, fallback, cache, refresh), prefetch singolo,
