@@ -10,6 +10,7 @@ import {
 } from "undici";
 import type { z } from "zod";
 import { getEnv } from "./env";
+import { createDohLookup } from "./doh";
 
 /** SPEC §6: timeout 8s, retry max 2, backoff esponenziale con jitter. */
 export const DEFAULT_TIMEOUT_MS = 8_000;
@@ -40,7 +41,12 @@ export function buildHeaders(url: string | URL): Record<string, string> {
   if (target.protocol !== "http:" && target.protocol !== "https:") {
     throw new UpstreamError("invalid", `protocollo non supportato: ${target.protocol}`);
   }
-  return { "User-Agent": getEnv().OUTBOUND_UA };
+  const origin = target.origin;
+  return {
+    "User-Agent": getEnv().OUTBOUND_UA,
+    Referer: `${origin}/`,
+    Origin: origin,
+  };
 }
 
 export type DispatcherOptions = {
@@ -63,8 +69,11 @@ type DispatcherHolder = { __anistreamDispatcher?: Dispatcher };
 export function getDispatcher(): Dispatcher {
   const holder = globalThis as typeof globalThis & DispatcherHolder;
   if (!holder.__anistreamDispatcher) {
+    const env = getEnv();
     holder.__anistreamDispatcher = createDispatcher({
-      proxyUrl: getEnv().OUTBOUND_PROXY,
+      proxyUrl: env.OUTBOUND_PROXY,
+      lookup:
+        !env.OUTBOUND_PROXY && env.DOH_URL ? createDohLookup(env.DOH_URL) : undefined,
     });
   }
   return holder.__anistreamDispatcher;

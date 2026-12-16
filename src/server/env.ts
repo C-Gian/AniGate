@@ -13,6 +13,7 @@ const EnvSchema = z.object({
     .string({ error: "OUTBOUND_UA mancante" })
     .min(1, "OUTBOUND_UA mancante"),
   OUTBOUND_PROXY: z.preprocess(emptyToUndefined, z.url().optional()),
+  DOH_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   ANISTREAM_MOCK: flag,
   ANILIST_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
   ANILIST_FIXTURES: flag,
