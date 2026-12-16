@@ -22,8 +22,19 @@ import { WATCHLIST_LABELS, WATCHLIST_STATES, type WatchlistState } from "@/lib/w
  * in una lista). Aspetto (task 007): `soft` con chevron; in una lista mostra il
  * suo nome con la spunta su fondo accento tenue. `variant="hero"`: solo icona,
  * vetro, angoli `sm` da 46px (sopra il banner); il nome resta per i lettori di schermo.
+ * `variant="compact"` (task 008): pillola piccola per la riga opzioni del player.
  */
-export function AddToListMenu({ mediaId, state, variant = "default" }: { mediaId: number; state: WatchlistState | null; variant?: "default" | "hero" }) {
+export function AddToListMenu({
+  mediaId,
+  state,
+  variant = "default",
+  testId = "add-to-list",
+}: {
+  mediaId: number;
+  state: WatchlistState | null;
+  variant?: "default" | "hero" | "compact";
+  testId?: string;
+}) {
   const [pending, start] = useTransition();
   const [current, setCurrent] = useOptimistic(state);
   const choose = (next: WatchlistState | "none") =>
@@ -40,18 +51,34 @@ export function AddToListMenu({ mediaId, state, variant = "default" }: { mediaId
             variant="secondary"
             size="icon"
             disabled={pending}
-            data-testid="add-to-list"
+            data-testid={testId}
             title={text}
             className={cn("size-[46px] rounded-sm", current && "border-brand bg-brand-soft")}
           >
             {current ? <Check aria-hidden /> : <Plus aria-hidden />}
             <span className="sr-only">{text}</span>
           </Button>
+        ) : variant === "compact" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+            data-testid={testId}
+            title="Stato del titolo nella tua lista"
+            className={cn(
+              "h-7 gap-1.5 rounded-full border border-line px-2.5 text-caption font-semibold text-ink-muted hover:text-ink",
+              current && "border-brand bg-brand-soft text-ink hover:bg-brand-soft",
+            )}
+          >
+            {current ? <Check aria-hidden className="size-3.5 text-brand" /> : <Plus aria-hidden className="size-3.5" />}
+            {text}
+            <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
+          </Button>
         ) : (
           <Button
             variant="soft"
             disabled={pending}
-            data-testid="add-to-list"
+            data-testid={testId}
             className={cn(current && "border-brand bg-brand-soft hover:bg-brand-soft")}
           >
             {current ? <Check aria-hidden className="text-brand" /> : <Plus aria-hidden />}
@@ -60,7 +87,7 @@ export function AddToListMenu({ mediaId, state, variant = "default" }: { mediaId
           </Button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align={variant === "compact" ? "end" : "start"}>
         <DropdownMenuLabel>Lista</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={current ?? ""} onValueChange={(v) => choose(v as WatchlistState)}>
           {WATCHLIST_STATES.map((s) => (

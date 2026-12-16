@@ -54,7 +54,8 @@ function Notice({ title, message }: { title: string; message: string }) {
 
 /**
  * Pagina unica scheda/player (task 006, layout del task 007): breadcrumb;
- * player con toggle e sorgenti a sinistra e episodi a destra, alti uguali
+ * player (sorgenti in sovraimpressione, task 008) con la riga opzioni a
+ * sinistra e episodi a destra, alti uguali
  * (sotto i 1024px gli episodi vanno sotto il player); sotto, la scheda a tutta
  * larghezza, poi "Stagioni e correlati" e i consigliati.
  */
@@ -105,7 +106,6 @@ export default async function WatchPage({ params, searchParams }: Props) {
       center = {
         player: {
           mediaId,
-          anilistId,
           episode,
           src: playback.src,
           subs: playback.subs,
@@ -125,6 +125,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
     current: name === center.current,
   }));
   const prefs = getPreferences(user.id);
+  const listState = getWatchlistState(user.id, mediaId);
 
   return (
     <div className="-mt-2 flex flex-col gap-6">
@@ -164,6 +165,8 @@ export default async function WatchPage({ params, searchParams }: Props) {
             autoSkip: prefs.autoSkip,
           }}
           sources={sourceLinks}
+          mediaId={mediaId}
+          listState={listState}
         />
         {/* Il pannello riempie la cella: alto quanto il player, con la lista che scorre dentro. */}
         <div className="relative min-h-80">
@@ -179,7 +182,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
         </div>
       </div>
 
-      <AnimeInfo detail={detail} episode={episode} actions={<AddToListMenu mediaId={mediaId} state={getWatchlistState(user.id, mediaId)} />} />
+      <AnimeInfo detail={detail} episode={episode} actions={<AddToListMenu mediaId={mediaId} state={listState} />} />
 
       <Section id="w-franchise" title="Stagioni e correlati" className="mt-6">
         <Suspense fallback={<PosterRowSkeleton label="Cerco stagioni e titoli collegati…" />}>

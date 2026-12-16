@@ -367,6 +367,16 @@ di Claude Design, export in `docs/design/`, fuori da git):
   pannello con le ultime e "Vedi tutte") e menu dell'avatar: avatar, nick e
   @nome utente sul pulsante; nel menu Profilo, Modifica profilo, Watchlist,
   Cronologia, Impostazioni, Esci. Nessun link nella barra.
+  Ricerca istantanea (task 008): da 2 caratteri, 250 ms dopo l'ultimo tasto,
+  un menu a tendina (combobox ARIA) mostra fino a 8 risultati con poster
+  piccolo, titolo, anno e formato, da `GET /api/search/suggest?q=` (solo
+  localhost, sessione richiesta, testo validato con Zod, timeout 10 s: 504;
+  errore AniList: 502). Usa la stessa ricerca AniList della prima pagina di
+  `/search` con quel testo: stessa chiave di cache. Frecce su/giù per
+  scegliere, Invio su un risultato evidenziato apre il titolo, Esc chiude;
+  Invio senza selezione apre `/search?q=…` come prima. I testi già cercati
+  restano in memoria nella pagina. Le form GET verso `/search` (header e
+  filtri) usano `next/form`: navigazione client, niente ricarica completa.
 - Footer: Questa stagione, In arrivo, Film, Serie TV (ricerca con filtri),
   Schedule (sezione della home).
 - Card di un anime ovunque: copertina, punteggio, numero episodi, titolo,
@@ -416,24 +426,35 @@ di Claude Design, export in `docs/design/`, fuori da git):
   sinossi, data di uscita, episodi totali, punteggio, preferiti, studio,
   generi, menu "Aggiungi alla lista" con le 4 liste. Sotto i 1024 px gli
   episodi vanno sotto il player. Player: hls.js con controlli propri
-  (play/pausa, volume, tempo, ±10 s, salta 85 s, screenshot del fotogramma
-  scaricato in locale, impostazioni con qualità / velocità / sottotitoli,
-  PiP, schermo intero, scorciatoie da tastiera), ripresa, salvataggio del
-  progresso con la durata, prefetch del successivo all'80%; sotto, i toggle
-  Auto play / Auto next / Auto skip (preferenze sincronizzate) e il
-  selettore di sorgente ("Episodio non funziona? Prova un'altra sorgente":
-  la sorgente scelta, `?source=`, va provata per prima). Episodi:
+  (play/pausa, volume, tempo, ±10 s, impostazioni con qualità / velocità /
+  sottotitoli, PiP, schermo intero, scorciatoie da tastiera funzionanti ma
+  non scritte), ripresa, salvataggio del progresso con la durata, prefetch
+  del successivo all'80%. Task 008: niente "salta 85 s" né screenshot (né i
+  loro tasti), niente riga dei tasti rapidi né "Posizione salvata" sotto il
+  player. Selettore di sorgente ("Episodio non funziona? Prova un'altra
+  sorgente": la sorgente scelta, `?source=`, va provata per prima) dentro il
+  player, in alto a sinistra; se il player non c'è (episodio non
+  riproducibile) sta sotto il messaggio. Controlli e sorgenti visibili in
+  pausa, col mouse sul video o usando la tastiera (anche con il focus da
+  tastiera su un controllo); in riproduzione spariscono dopo 3 s senza mouse
+  né tasti (dissolvenza 200 ms). Sotto il player una riga sottile: toggle
+  piccoli Auto play / Auto next / Auto skip (preferenze sincronizzate) e lo
+  stato del titolo in lista (Watching / Completed / Dropped / Planned /
+  Rimuovi), con la stessa azione della watchlist, quindi sincronizzato.
+  Episodi:
   numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
-  sono; niente miniature: sono su host esterni non ammessi, §9), corrente
+  sono, altrimenti "Episodio N"; niente miniature: sono su host esterni non
+  ammessi, §9, decisione confermata nel task 008), corrente
   evidenziato, visti segnati; oltre 100 episodi griglia di numeri a blocchi
   (1-100, 101-200…) con selettore; ricerca per numero e toggle
   lista/griglia sempre. Sotto la scheda: "Stagioni e correlati" (catena
   prequel/sequel di AniList, con film, special, OVA e gli altri anime
   collegati, in ordine cronologico, attuale evidenziato), poi i consigliati.
-  Auto skip: AniList non ha i tempi dell'opening. Quando si preme "Salta
-  85 s" si salva, per quell'anime, il secondo in cui lo si è fatto
-  (`openingAt.<anilistId>`, sincronizzato); con Auto skip attivo, gli altri
-  episodi saltano da soli gli 85 s da quel punto.
+  Auto skip: AniList non ha i tempi dell'opening. Fino al task 007 lo si
+  imparava premendo "Salta 85 s" (`openingAt.<anilistId>`, sincronizzato).
+  Dal task 008 il pulsante non c'è più: Auto skip usa solo gli `openingAt`
+  già salvati o arrivati dalla sync/backup (gli 85 s da quel punto) e non ne
+  impara di nuovi.
 - `/profile`: avatar, nick e @nome utente, data di iscrizione, "Modifica
   profilo"; contatori Watching / Completed / Planned / Dropped / episodi
   visti; barra di distribuzione con legenda; watchlist a schede (le 4
@@ -465,6 +486,14 @@ di Claude Design, export in `docs/design/`, fuori da git):
 - Quando la sync porta modifiche da un altro dispositivo la pagina aperta
   si aggiorna da sola (`/api/sync/version` ogni 3 s, solo localhost; non
   nel player, per non interrompere la riproduzione).
+- Navigazione (task 008): le pagine visitate restano nella cache del router
+  di Next per 30 s (`experimental.staleTimes.dynamic`), così tornare alla
+  home (indietro o link) non rifà tutto: header e layout restano, ogni
+  sezione ha il suo `Suspense`. La cache si svuota con le server action che
+  chiamano `revalidatePath`, con la sync e lasciando un episodio dopo aver
+  salvato il progresso (`router.refresh()` da `SyncRefresher`): "Continua a
+  guardare" e la cronologia non restano vecchi. I link visibili (logo, card,
+  "Vedi tutti") hanno il prefetch automatico di Next in produzione.
 
 Tema scuro (unico), stile catalogo, design system del task 007: token
 (colori, font, spazi, raggi, ombre) in `src/app/globals.css`, componenti
@@ -568,7 +597,12 @@ applica anche le migrazioni del DB (§5).
   (task 007), griglia a blocchi, ricerca per
   numero, correlati), profilo (contatori, liste, opzione notifiche,
   activity, nick, password, immagine profilo che non lascia mai il browser:
-  nessuna richiesta ne contiene i byte), campanella. Ogni test fallisce se il
+  nessuna richiesta ne contiene i byte), campanella. Task 008
+  (`e2e/task008.spec.ts`): ricerca istantanea (2 caratteri, una richiesta
+  dopo il debounce, frecce, Invio su un risultato, Esc, Invio senza
+  selezione → `/search`), player senza "85 s" né screenshot, sorgenti nel
+  player, controlli a scomparsa, riga opzioni con lo stato in lista,
+  "Continua a guardare" aggiornato tornando alla home dal logo. Ogni test fallisce se il
   browser chiama un host diverso da localhost o se la console mostra una
   violazione CSP.
 - Browser degli smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
@@ -638,6 +672,19 @@ spostato nella sezione giusta.
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
+
+Risolte nel task 008 (2026-12-16):
+
+- "Salta 85 s" e screenshot tolti; Auto skip resta e usa solo gli
+  `openingAt` già salvati o sincronizzati, senza impararne di nuovi (§10).
+- Miniature degli episodi: no, solo titoli o "Episodio N" (§9, §10).
+- Cache AniList: errori e 429 mai in cache; stale-while-revalidate con
+  entry tenute 7 giorni dopo il periodo fresco (§8, §8.1, §11). Scelta
+  lasciata all'agente.
+- Home: le liste in una sola richiesta con alias, lo schedule a parte (§8,
+  §10). Scelta lasciata all'agente.
+- Controlli del player a scomparsa, con le sorgenti in sovraimpressione
+  (§10).
 
 Risolte nel task 007 (2026-12-16):
 

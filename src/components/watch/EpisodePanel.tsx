@@ -23,7 +23,8 @@ const blockLabel = (b: number) => `${b * BLOCK + 1}-${(b + 1) * BLOCK}`;
  * Lista episodi a destra del player (task 006; aspetto task 007: pannello alto quanto il player, legenda). Sotto la soglia: lista con
  * numero e titolo; sopra: griglia di numeri a blocchi (1-100, 101-200…) con
  * selettore. Ricerca per numero e toggle lista/griglia sempre presenti.
- * Corrente evidenziato, visti segnati. Niente miniature (vedi Esito del task).
+ * Corrente evidenziato, visti segnati. Titolo da AniList, altrimenti "Episodio N".
+ * Niente miniature: stanno su host esterni non ammessi (SPEC §9, task 008).
  */
 export function EpisodePanel({ anilistId, episodes, current }: { anilistId: number; episodes: PanelEpisode[]; current: number }) {
   const router = useRouter();

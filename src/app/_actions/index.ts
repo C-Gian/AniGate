@@ -9,7 +9,6 @@ import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
 import { prefetchEpisode, resolvePlayback, type Playback } from "@/server/playback";
 import { saveProgress } from "@/server/progress";
-import { setOpeningAt } from "@/server/opening";
 import { setPreference } from "@/server/preferences";
 import { NOTIFY_PREFERENCE, removeFromWatchlist, setWatchlistState, WATCHLIST_STATES } from "@/server/watchlist";
 
@@ -74,13 +73,6 @@ export async function setPlayerOptionAction(key: string, enabled: boolean): Prom
   const user = await requireUser();
   const input = z.object({ key: z.enum(PLAYER_OPTIONS), enabled: z.boolean() }).parse({ key, enabled });
   setPreference(user.id, input.key, input.enabled);
-}
-
-/** "Salta 85 s" premuto a mano: il punto dell'opening per questo anime (Auto skip). */
-export async function saveOpeningAtAction(anilistId: number, seconds: number): Promise<void> {
-  const user = await requireUser();
-  const input = z.object({ anilistId: Id, seconds: z.number().finite().min(0) }).parse({ anilistId, seconds });
-  setOpeningAt(user.id, input.anilistId, input.seconds);
 }
 
 export async function retryEpisodesAction(formData: FormData): Promise<void> {

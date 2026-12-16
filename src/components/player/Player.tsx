@@ -2,8 +2,6 @@
 
 import Hls, { type ErrorData } from "hls.js";
 import {
-  Camera,
-  FastForward,
   Maximize,
   Minimize,
   Pause,
@@ -15,9 +13,10 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { prefetchNextAction, refreshPlaybackAction, saveOpeningAtAction, saveProgressAction } from "@/app/_actions";
+import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
 import { Button } from "@/components/ui/button";
 
 /** Pulsanti dei controlli sopra il video (task 007): bianchi su scrim scuro. */
@@ -32,9 +31,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatSeconds } from "@/lib/labels";
+import { markProgressSaved } from "@/lib/progress-saved";
+import { cn } from "@/lib/utils";
 import type { Preferences } from "@/server/preferences";
 
 export type PlayerSub = { lang: string; label: string; src: string };
+/** Una sorgente dell'episodio: link alla stessa pagina con `?source=`. */
+export type SourceLink = { label: string; href: string; current: boolean };
 export type PlayerOptions = {
   preferredQuality: Preferences["preferredQuality"];
   subtitlesEnabled: boolean;
@@ -45,16 +48,16 @@ export type PlayerOptions = {
 
 type Props = {
   mediaId: number;
-  anilistId: number;
   episode: number;
   src: string;
   subs: PlayerSub[];
   startAt: number;
   options: PlayerOptions;
-  /** Secondo dell'opening imparato da un "Salta 85 s" manuale (Auto skip). */
+  /** Secondo dell'opening per Auto skip (salvato o arrivato dalla sync; task 008: non si impara più). */
   openingAt: number | null;
   nextHref: string | null;
   nextEpisode: number | null;
+  sources: SourceLink[];
 };
 
 type Level = { index: number; label: string };
@@ -76,7 +79,10 @@ function preferredLevel(levels: { height?: number }[], preferred: PlayerOptions[
 const SAVE_EVERY_MS = 5_000;
 const PREFETCH_AT = 0.8;
 const SEEK_STEP = 10;
+/** Auto skip: durata dell'opening saltata a partire da `openingAt`. */
 const SKIP_OPENING = 85;
+/** Task 008: in riproduzione i controlli (e le sorgenti) spariscono dopo 3 s senza mouse né tastiera. */
+const HIDE_CONTROLS_MS = 3_000;
 const VOLUME_STEP = 0.1;
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -87,11 +93,13 @@ function isTyping(target: EventTarget | null): boolean {
 
 /**
  * Player HLS interno (SPEC §3.5–3.7, task 006) con controlli propri: play/pausa,
- * volume, tempo, ±10 s, salta 85 s, screenshot, impostazioni (qualità,
- * velocità, sottotitoli), PiP, schermo intero e scorciatoie da tastiera.
+ * volume, tempo, ±10 s, impostazioni (qualità, velocità, sottotitoli), PiP,
+ * schermo intero e scorciatoie da tastiera (non scritte, task 008). In alto a
+ * sinistra le sorgenti. Controlli e sorgenti sono visibili in pausa, con il
+ * mouse sul video o usando la tastiera; in riproduzione spariscono dopo 3 s.
  * Carica solo path locali /api/proxy.
  */
-export function Player({ mediaId, anilistId, episode, src, subs, startAt, options, openingAt, nextHref, nextEpisode }: Props) {
+export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, nextHref, nextEpisode, sources }: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -115,6 +123,28 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
   const [subtitle, setSubtitle] = useState(subtitlesEnabled && subs.length > 0 ? 0 : -1);
   const [fullscreen, setFullscreen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [idle, setIdle] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  /** Mouse o tastiera: controlli visibili, e di nuovo nascosti dopo 3 s di inattività. */
+  const wake = useCallback(() => {
+    setIdle(false);
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setIdle(true), HIDE_CONTROLS_MS);
+  }, []);
+  // Parte la riproduzione (anche da sola, con Auto play): i controlli si nascondono dopo 3 s.
+  useEffect(() => {
+    if (!playing) return;
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setIdle(true), HIDE_CONTROLS_MS);
+    return () => clearTimeout(idleTimer.current);
+  }, [playing]);
+  const controlsVisible = !playing || !idle || menuOpen;
+  /** Nascosti: trasparenti e non cliccabili, ma tornano visibili se un controllo ha il focus da tastiera. */
+  const hiddenWhenIdle = controlsVisible
+    ? "opacity-100"
+    : "pointer-events-none opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100";
 
   // Caricamento sorgente, ripresa e recupero da 403/410 (un solo nuovo tentativo, SPEC §8).
   useEffect(() => {
@@ -223,7 +253,10 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
       if (pos <= 0 || pos === lastSent) return;
       lastSent = pos;
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
-      void saveProgressAction(mediaId, episode, pos, total).then(() => setLastSaved(pos));
+      void saveProgressAction(mediaId, episode, pos, total).then(() => {
+        setLastSaved(pos);
+        markProgressSaved();
+      });
     };
     const timer = setInterval(() => {
       if (!video.paused) save();
@@ -263,9 +296,6 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
     return () => video.removeEventListener("timeupdate", onTime);
   }, [autoSkip, openingAt]);
 
-  const flash = (text: string) => {
-    setNotice(text);
-  };
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 2_500);
@@ -285,13 +315,6 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
     const max = Number.isFinite(v.duration) ? v.duration : Infinity;
     v.currentTime = Math.max(0, Math.min(max, v.currentTime + delta));
   }, []);
-
-  const skipOpening = useCallback(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    void saveOpeningAtAction(anilistId, Math.floor(v.currentTime));
-    seekBy(SKIP_OPENING);
-  }, [anilistId, seekBy]);
 
   const changeVolume = useCallback((value: number) => {
     const v = videoRef.current;
@@ -319,21 +342,6 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
     else setError("Picture-in-picture non disponibile in questo browser.");
   }, []);
 
-  /** Screenshot del fotogramma corrente: PNG scaricato in locale, niente rete. */
-  const screenshot = useCallback(() => {
-    const v = videoRef.current;
-    if (!v || v.videoWidth === 0) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = v.videoWidth;
-    canvas.height = v.videoHeight;
-    canvas.getContext("2d")?.drawImage(v, 0, 0);
-    const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/png");
-    a.download = `anistream-${anilistId}-ep${episode}-${Math.floor(v.currentTime)}s.png`;
-    a.click();
-    flash("Screenshot salvato.");
-  }, [anilistId, episode]);
-
   // Scorciatoie da tastiera (fuori dai campi di testo).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -352,10 +360,10 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
         m: toggleMute,
         f: toggleFullscreen,
         p: togglePip,
-        s: skipOpening,
       };
       const action = actions[e.key];
       if (!action) return;
+      wake();
       // Spazio su un pulsante lo attiverebbe due volte.
       if (e.key === " " && e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
@@ -363,7 +371,7 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, skipOpening]);
+  }, [togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, wake]);
 
   const changeLevel = (value: number) => {
     setLevel(value);
@@ -376,7 +384,20 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
 
   return (
     <div className="flex flex-col gap-2">
-      <div ref={setBox} className="group relative overflow-hidden rounded-lg border border-line bg-black shadow-card" data-testid="player-box">
+      <div
+        ref={setBox}
+        className={cn("group relative overflow-hidden rounded-lg border border-line bg-black shadow-card", !controlsVisible && "cursor-none")}
+        data-testid="player-box"
+        data-controls={controlsVisible ? "visible" : "hidden"}
+        // Per i test e2e: ultima posizione salvata e punto di ripresa (non più scritti sotto il player, task 008).
+        data-saved-position={lastSaved ?? undefined}
+        data-resume-from={startAt}
+        onPointerMove={wake}
+        onPointerDown={wake}
+        onPointerLeave={() => {
+          if (playing && !menuOpen) setIdle(true);
+        }}
+      >
         <video
           ref={videoRef}
           playsInline
@@ -394,13 +415,44 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
             <Play className="size-7 translate-x-0.5 fill-current" />
           </span>
         )}
+        {sources.length > 0 && (
+          <div
+            data-testid="source-selector"
+            className={cn(
+              "absolute inset-x-0 top-0 flex flex-col items-start gap-1.5 bg-linear-to-b from-black/75 to-transparent px-3 pt-3 pb-8 transition-opacity duration-200",
+              hiddenWhenIdle,
+            )}
+          >
+            <p className="text-caption font-semibold text-white/85">Episodio non funziona? Prova un&apos;altra sorgente.</p>
+            <ul className="glass flex flex-wrap gap-1 rounded-full p-1" aria-label="Sorgenti">
+              {sources.map((s) => (
+                <li key={s.href}>
+                  <Link
+                    href={s.href}
+                    aria-current={s.current ? "true" : undefined}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-semibold transition-colors duration-150",
+                      s.current ? "bg-primary text-on-primary" : "text-white/85 hover:bg-white/15 hover:text-white",
+                    )}
+                  >
+                    {s.current && <span aria-hidden className="size-1.5 rounded-full bg-success" />}
+                    {s.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {notice && (
-          <p role="status" className="glass absolute top-3 left-3 rounded-full px-3 py-1.5 text-caption font-semibold">
+          <p role="status" className="glass absolute top-3 right-3 rounded-full px-3 py-1.5 text-caption font-semibold">
             {notice}
           </p>
         )}
         <div
-          className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-b from-transparent via-black/55 to-black/85 px-3 pt-10 pb-2"
+          className={cn(
+            "absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-b from-transparent via-black/55 to-black/85 px-3 pt-10 pb-2 transition-opacity duration-200",
+            hiddenWhenIdle,
+          )}
           role="toolbar"
           aria-label="Controlli del player"
         >
@@ -444,19 +496,7 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
               {formatSeconds(Math.floor(time))} / {formatSeconds(Math.floor(duration))}
             </span>
             <div className="ml-auto flex items-center gap-0.5">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={skipOpening}
-                aria-label="Salta 85 secondi (s)"
-                className="glass h-8 rounded-full px-3 text-white hover:bg-white/20 hover:text-white"
-              >
-                <FastForward aria-hidden /> 85 s
-              </Button>
-              <Button variant="ghost" size="icon-sm" className={CTL} onClick={screenshot} aria-label="Screenshot">
-                <Camera aria-hidden />
-              </Button>
-              <DropdownMenu>
+              <DropdownMenu onOpenChange={setMenuOpen}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" className={CTL} aria-label="Impostazioni">
                     <Settings aria-hidden />
@@ -502,16 +542,6 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
             </div>
           </div>
         </div>
-      </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 text-caption text-ink-subtle">
-        <p>
-          Tasti: <kbd className="font-mono">spazio</kbd>/<kbd className="font-mono">k</kbd> play-pausa · <kbd className="font-mono">←/→</kbd> ±10 s ·{" "}
-          <kbd className="font-mono">↑/↓</kbd> volume · <kbd className="font-mono">m</kbd> muto · <kbd className="font-mono">s</kbd> salta 85 s ·{" "}
-          <kbd className="font-mono">p</kbd> PiP · <kbd className="font-mono">f</kbd> schermo intero
-        </p>
-        <span data-testid="progress-status" className="font-mono">
-          {lastSaved !== null ? `Posizione salvata: ${lastSaved}s` : startAt > 0 ? `Ripresa da ${startAt}s` : ""}
-        </span>
       </div>
       {error && (
         <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-body-sm text-danger">
