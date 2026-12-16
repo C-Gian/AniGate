@@ -47,3 +47,6 @@ Thumbs.db
 
 # screenshot di riferimento del task 006: restano solo in locale
 docs/reference/
+
+# export di Claude Design del task 007: resta solo in locale
+docs/design/
