@@ -192,7 +192,7 @@ test("scheda/player con molti episodi: 3 colonne, griglia a blocchi, correlati",
   await page.goto(`/anime/${LONG_ANIME}`);
   await expect(page).toHaveURL(new RegExp(`/watch/${LONG_ANIME}/1$`));
 
-  // Breadcrumb e colonna sinistra.
+  // Breadcrumb e scheda.
   const crumbs = page.getByRole("navigation", { name: "Percorso" });
   await expect(crumbs).toContainText("Home");
   await expect(crumbs).toContainText("Episodio 1");
@@ -205,7 +205,7 @@ test("scheda/player con molti episodi: 3 colonne, griglia a blocchi, correlati",
   await expect(info.getByRole("list", { name: "Generi" }).getByRole("listitem").first()).toBeVisible();
   await expect(info.getByTestId("add-to-list")).toBeVisible();
 
-  // Centro: player con controlli, toggle, sorgenti.
+  // Player con controlli, toggle, sorgenti.
   await expect(page.getByTestId("player")).toBeVisible();
   await expect(page.getByTestId("play-toggle")).toHaveAttribute("aria-label", /^(Play|Pausa) \(k\)$/);
   for (const name of ["Indietro 10 secondi (←)", "Avanti 10 secondi (→)", "Salta 85 secondi (s)", "Screenshot", "Impostazioni", "Picture-in-picture (p)", "Schermo intero (f)"]) {
@@ -217,7 +217,7 @@ test("scheda/player con molti episodi: 3 colonne, griglia a blocchi, correlati",
   await expect(page.getByTestId("source-selector")).toContainText("Episodio non funziona? Prova un'altra sorgente.");
   await expect(page.getByTestId("source-selector").getByRole("link", { name: "Sorgente 1" })).toHaveAttribute("aria-current", "true");
 
-  // Destra: oltre 100 episodi → griglia a blocchi, selettore, ricerca per numero, toggle.
+  // Episodi: oltre 100 episodi → griglia a blocchi, selettore, ricerca per numero, toggle.
   const panel = page.getByTestId("episode-panel");
   await expect(panel).toHaveAttribute("data-view", "grid");
   const total = Number((await panel.getByRole("heading").textContent())?.match(/\((\d+)\)/)?.[1]);
@@ -236,11 +236,11 @@ test("scheda/player con molti episodi: 3 colonne, griglia a blocchi, correlati",
   await expect(crumbs).toContainText("Episodio 1050");
   await expect(page.getByTestId("episode-panel").getByRole("link", { name: "1050", exact: true })).toHaveAttribute("aria-current", "page");
 
-  // Le tre colonne affiancate.
-  const left = await info.boundingBox();
-  const center = await page.getByTestId("player").boundingBox();
-  const right = await page.getByTestId("episode-panel").boundingBox();
-  expect(left && center && right && left.x < center.x && center.x < right.x).toBe(true);
+  // Layout del task 007: player ed episodi affiancati, scheda a tutta larghezza sotto il player.
+  const player = await page.getByTestId("player").boundingBox();
+  const episodes = await page.getByTestId("episode-panel").boundingBox();
+  const card = await info.boundingBox();
+  expect(player && episodes && card && player.x < episodes.x && card.y >= player.y + player.height).toBe(true);
 
   // Sotto: "Stagioni e correlati" con il titolo attuale evidenziato, poi i consigliati.
   const franchise = page.getByTestId("franchise");

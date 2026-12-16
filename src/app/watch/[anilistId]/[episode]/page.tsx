@@ -1,3 +1,4 @@
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,7 +8,8 @@ import { FranchiseGrid } from "@/components/anime/RelatedMedia";
 import { UnavailableNotice } from "@/components/anime/UnavailableNotice";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { Section } from "@/components/media/Section";
-import { ErrorState, LoadingState } from "@/components/states/StateBlocks";
+import { PosterRowSkeleton } from "@/components/states/Skeletons";
+import { ErrorState } from "@/components/states/StateBlocks";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EpisodePanel, type PanelEpisode } from "@/components/watch/EpisodePanel";
 import { PlayerArea, type SourceLink } from "@/components/watch/PlayerArea";
@@ -32,7 +34,7 @@ type Props = {
 const POSITIVE_INT = /^[1-9]\d{0,8}$/;
 const SourceParam = z.string().regex(/^[a-z0-9_-]{1,32}$/).optional().catch(undefined);
 
-/** Sotto le 3 colonne: tutte le stagioni, film, special e OVA della catena. */
+/** Sotto la scheda: tutte le stagioni, film, special e OVA della catena. */
 async function FranchiseSection({ anilistId }: { anilistId: number }) {
   const r = await attempt(() => getFranchise(anilistId));
   return r.ok ? <FranchiseGrid items={r.value} /> : <ErrorState text="Stagioni e correlati non disponibili." detail={r.error} />;
@@ -40,17 +42,21 @@ async function FranchiseSection({ anilistId }: { anilistId: number }) {
 
 function Notice({ title, message }: { title: string; message: string }) {
   return (
-    <div role="alert" className="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-md border p-4 text-center text-sm">
-      <p className="font-medium">{title}</p>
-      <p className="text-muted-foreground">{message}</p>
+    <div role="alert" className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line-strong bg-surface-100 p-6 text-center">
+      <span aria-hidden className="grid size-14 place-items-center rounded-full bg-surface-200 text-danger">
+        <TriangleAlert className="size-6" />
+      </span>
+      <p className="text-title-sm">{title}</p>
+      <p className="max-w-md text-body-sm text-ink-muted">{message}</p>
     </div>
   );
 }
 
 /**
- * Pagina unica scheda/player (task 006): breadcrumb; a sinistra la scheda,
- * al centro il player con toggle e sorgenti, a destra gli episodi; sotto
- * "Stagioni e correlati" e i consigliati.
+ * Pagina unica scheda/player (task 006, layout del task 007): breadcrumb;
+ * player con toggle e sorgenti a sinistra e episodi a destra, alti uguali
+ * (sotto i 1024px gli episodi vanno sotto il player); sotto, la scheda a tutta
+ * larghezza, poi "Stagioni e correlati" e i consigliati.
  */
 export default async function WatchPage({ params, searchParams }: Props) {
   const user = await requireUser();
@@ -121,29 +127,32 @@ export default async function WatchPage({ params, searchParams }: Props) {
   const prefs = getPreferences(user.id);
 
   return (
-    <div className="space-y-8">
-      <nav aria-label="Percorso" className="text-sm text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-1">
+    <div className="-mt-2 flex flex-col gap-6">
+      <nav aria-label="Percorso" className="text-body-sm text-ink-muted">
+        <ol className="flex flex-wrap items-center gap-1.5">
           <li>
-            <Link href="/" className="hover:underline">
+            <Link href="/" className="transition-colors hover:text-ink">
               Home
             </Link>
           </li>
-          <li aria-hidden>›</li>
-          <li>
-            <Link href={animeHref(anilistId)} className="hover:underline">
+          <li aria-hidden>
+            <ChevronRight className="size-3.5 text-ink-subtle" />
+          </li>
+          <li className="min-w-0">
+            <Link href={animeHref(anilistId)} className="line-clamp-1 transition-colors hover:text-ink">
               {detail.title}
             </Link>
           </li>
-          <li aria-hidden>›</li>
-          <li aria-current="page" className="text-foreground">
+          <li aria-hidden>
+            <ChevronRight className="size-3.5 text-ink-subtle" />
+          </li>
+          <li aria-current="page" className="font-semibold text-brand">
             Episodio {episode}
           </li>
         </ol>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)_18rem]">
-        <AnimeInfo detail={detail} episode={episode} actions={<AddToListMenu mediaId={mediaId} state={getWatchlistState(user.id, mediaId)} />} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)]">
         <PlayerArea
           player={center.player}
           unavailable={center.unavailable}
@@ -156,20 +165,29 @@ export default async function WatchPage({ params, searchParams }: Props) {
           }}
           sources={sourceLinks}
         />
-        {available.length > 0 ? (
-          <EpisodePanel key={`${anilistId}-${episode}`} anilistId={anilistId} episodes={panelEpisodes} current={episode} />
-        ) : (
-          <p className="text-sm text-muted-foreground">Nessun episodio trovato.</p>
-        )}
+        {/* Il pannello riempie la cella: alto quanto il player, con la lista che scorre dentro. */}
+        <div className="relative min-h-80">
+          <div className="lg:absolute lg:inset-0">
+            {available.length > 0 ? (
+              <EpisodePanel key={`${anilistId}-${episode}`} anilistId={anilistId} episodes={panelEpisodes} current={episode} />
+            ) : (
+              <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-line-strong p-6 text-body-sm text-ink-muted">
+                Nessun episodio trovato.
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      <Section id="w-franchise" title="Stagioni e correlati">
-        <Suspense fallback={<LoadingState text="Cerco stagioni e titoli collegati…" />}>
+      <AnimeInfo detail={detail} episode={episode} actions={<AddToListMenu mediaId={mediaId} state={getWatchlistState(user.id, mediaId)} />} />
+
+      <Section id="w-franchise" title="Stagioni e correlati" className="mt-6">
+        <Suspense fallback={<PosterRowSkeleton label="Cerco stagioni e titoli collegati…" />}>
           <FranchiseSection anilistId={anilistId} />
         </Suspense>
       </Section>
       <Section id="w-recs" title="Consigliati">
-        <MediaGrid items={detail.recommendations} emptyText="Nessun consiglio." />
+        <MediaGrid items={detail.recommendations} columns="7" emptyText="Nessun consiglio." />
       </Section>
     </div>
   );

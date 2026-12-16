@@ -18,19 +18,22 @@ const RELATION_LABELS: Record<string, string> = {
   OTHER: "Altro",
 };
 
-/** "Stagioni e correlati" (task 006): stagioni, film, special e OVA in ordine cronologico, attuale evidenziato. */
+/** "Stagioni e correlati" (task 006; task 007: fila scorrevole): stagioni, film, special e OVA in ordine cronologico, attuale evidenziato. */
 export function FranchiseGrid({ items }: { items: FranchiseItem[] }) {
   if (items.length <= 1) return <EmptyState text="Nessuna altra stagione o titolo collegato." />;
   return (
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6" data-testid="franchise">
+    <ul className="-mx-1 flex snap-x gap-4 overflow-x-auto scrollbar-none px-1 pt-1 pb-2" data-testid="franchise" aria-label="Stagioni e correlati">
       {items.map((m) => (
-        <MediaCard
-          key={m.anilistId}
-          media={m}
-          highlighted={m.current}
-          note={[RELATION_LABELS[m.relation] ?? m.relation, m.startDate?.slice(0, 4)].filter(Boolean).join(" · ")}
-        />
+        <li key={m.anilistId} className="w-poster-sm shrink-0 snap-start sm:w-poster">
+          <MediaCard
+            media={m}
+            highlighted={m.current}
+            align="left"
+            sizes="164px"
+            note={[RELATION_LABELS[m.relation] ?? m.relation, m.startDate?.slice(0, 4)].filter(Boolean).join(" · ")}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

@@ -19,6 +19,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prefetchNextAction, refreshPlaybackAction, saveOpeningAtAction, saveProgressAction } from "@/app/_actions";
 import { Button } from "@/components/ui/button";
+
+/** Pulsanti dei controlli sopra il video (task 007): bianchi su scrim scuro. */
+const CTL = "size-9 rounded-full text-white hover:bg-white/15 hover:text-white";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -372,8 +375,8 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
   };
 
   return (
-    <div className="space-y-2">
-      <div ref={setBox} className="group relative bg-black" data-testid="player-box">
+    <div className="flex flex-col gap-2">
+      <div ref={setBox} className="group relative overflow-hidden rounded-lg border border-line bg-black shadow-card" data-testid="player-box">
         <video
           ref={videoRef}
           playsInline
@@ -386,12 +389,21 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
             <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
           ))}
         </video>
+        {!playing && (
+          <span aria-hidden className="glass pointer-events-none absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full">
+            <Play className="size-7 translate-x-0.5 fill-current" />
+          </span>
+        )}
         {notice && (
-          <p role="status" className="absolute top-2 left-2 rounded bg-background/80 px-2 py-1 text-xs">
+          <p role="status" className="glass absolute top-3 left-3 rounded-full px-3 py-1.5 text-caption font-semibold">
             {notice}
           </p>
         )}
-        <div className="flex flex-col gap-1 bg-background/90 px-2 py-1" role="toolbar" aria-label="Controlli del player">
+        <div
+          className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-b from-transparent via-black/55 to-black/85 px-3 pt-10 pb-2"
+          role="toolbar"
+          aria-label="Controlli del player"
+        >
           <input
             type="range"
             aria-label="Posizione"
@@ -403,19 +415,19 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
               const v = videoRef.current;
               if (v) v.currentTime = Number(e.target.value);
             }}
-            className="w-full"
+            className="h-1.5 w-full cursor-pointer accent-brand"
           />
-          <div className="flex flex-wrap items-center gap-1">
-            <Button variant="ghost" size="icon-sm" onClick={togglePlay} aria-label={playing ? "Pausa (k)" : "Play (k)"} data-testid="play-toggle">
-              {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          <div className="flex flex-wrap items-center gap-0.5">
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? "Pausa (k)" : "Play (k)"} data-testid="play-toggle">
+              {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
             </Button>
-            <Button variant="ghost" size="icon-sm" onClick={() => seekBy(-SEEK_STEP)} aria-label="Indietro 10 secondi (←)">
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(-SEEK_STEP)} aria-label="Indietro 10 secondi (←)">
               <Undo2 aria-hidden />
             </Button>
-            <Button variant="ghost" size="icon-sm" onClick={() => seekBy(SEEK_STEP)} aria-label="Avanti 10 secondi (→)">
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(SEEK_STEP)} aria-label="Avanti 10 secondi (→)">
               <Redo2 aria-hidden />
             </Button>
-            <Button variant="ghost" size="icon-sm" onClick={toggleMute} aria-label={muted ? "Riattiva audio (m)" : "Disattiva audio (m)"}>
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? "Riattiva audio (m)" : "Disattiva audio (m)"}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
             <input
@@ -426,21 +438,27 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
               step={0.05}
               value={muted ? 0 : volume}
               onChange={(e) => changeVolume(Number(e.target.value))}
-              className="w-20"
+              className="h-1 w-20 cursor-pointer accent-ink"
             />
-            <span className="px-1 text-xs tabular-nums" data-testid="player-time">
+            <span className="px-2 font-mono text-caption font-semibold text-white/90 tabular-nums" data-testid="player-time">
               {formatSeconds(Math.floor(time))} / {formatSeconds(Math.floor(duration))}
             </span>
-            <div className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={skipOpening} aria-label="Salta 85 secondi (s)">
+            <div className="ml-auto flex items-center gap-0.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={skipOpening}
+                aria-label="Salta 85 secondi (s)"
+                className="glass h-8 rounded-full px-3 text-white hover:bg-white/20 hover:text-white"
+              >
                 <FastForward aria-hidden /> 85 s
               </Button>
-              <Button variant="ghost" size="icon-sm" onClick={screenshot} aria-label="Screenshot">
+              <Button variant="ghost" size="icon-sm" className={CTL} onClick={screenshot} aria-label="Screenshot">
                 <Camera aria-hidden />
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Impostazioni">
+                  <Button variant="ghost" size="icon-sm" className={CTL} aria-label="Impostazioni">
                     <Settings aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
@@ -475,24 +493,28 @@ export function Player({ mediaId, anilistId, episode, src, subs, startAt, option
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button variant="ghost" size="icon-sm" onClick={togglePip} aria-label="Picture-in-picture (p)">
+              <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePip} aria-label="Picture-in-picture (p)">
                 <PictureInPicture2 aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon-sm" onClick={toggleFullscreen} aria-label={fullscreen ? "Esci da schermo intero (f)" : "Schermo intero (f)"}>
+              <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleFullscreen} aria-label={fullscreen ? "Esci da schermo intero (f)" : "Schermo intero (f)"}>
                 {fullscreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
               </Button>
             </div>
           </div>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Tasti: spazio/k play-pausa · ←/→ ±10 s · ↑/↓ volume · m muto · s salta 85 s · p PiP · f schermo intero
-      </p>
-      <span data-testid="progress-status" className="text-xs text-muted-foreground">
-        {lastSaved !== null ? `Posizione salvata: ${lastSaved}s` : startAt > 0 ? `Ripresa da ${startAt}s` : ""}
-      </span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 text-caption text-ink-subtle">
+        <p>
+          Tasti: <kbd className="font-mono">spazio</kbd>/<kbd className="font-mono">k</kbd> play-pausa · <kbd className="font-mono">←/→</kbd> ±10 s ·{" "}
+          <kbd className="font-mono">↑/↓</kbd> volume · <kbd className="font-mono">m</kbd> muto · <kbd className="font-mono">s</kbd> salta 85 s ·{" "}
+          <kbd className="font-mono">p</kbd> PiP · <kbd className="font-mono">f</kbd> schermo intero
+        </p>
+        <span data-testid="progress-status" className="font-mono">
+          {lastSaved !== null ? `Posizione salvata: ${lastSaved}s` : startAt > 0 ? `Ripresa da ${startAt}s` : ""}
+        </span>
+      </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-body-sm text-danger">
           {error}
         </p>
       )}
