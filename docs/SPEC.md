@@ -334,12 +334,16 @@ Header statici, sempre attivi e impostati da `next.config.ts`:
 ## 10. UI
 
 Pagine, tutte raggiungibili dalla navigazione principale (task 006:
-struttura e contenuti; l'estetica resta shadcn neutra, i riferimenti in
-`docs/reference/`, fuori da git, danno solo contenuti e disposizione):
+struttura e contenuti, i riferimenti in `docs/reference/`, fuori da git,
+danno solo contenuti e disposizione; task 007: estetica dal design system
+di Claude Design, export in `docs/design/`, fuori da git):
 
-- Header: logo, link, ricerca globale (il tasto "/" la mette a fuoco, fuori
-  dai campi di testo), campanella notifiche (contatore non lette, pannello
-  con le ultime e "Vedi tutte"), avatar e nick (link al profilo), Esci.
+- Header (task 007): barra flottante con logo (link alla home), ricerca
+  globale (il tasto "/" la mette a fuoco, fuori dai campi di testo; invio
+  vuoto apre `/search`), campanella notifiche (contatore non lette,
+  pannello con le ultime e "Vedi tutte") e menu dell'avatar: avatar, nick e
+  @nome utente sul pulsante; nel menu Profilo, Modifica profilo, Watchlist,
+  Cronologia, Impostazioni, Esci. Nessun link nella barra.
 - Footer: Questa stagione, In arrivo, Film, Serie TV (ricerca con filtri),
   Schedule (sezione della home).
 - Card di un anime ovunque: copertina, punteggio, numero episodi, titolo,
@@ -378,22 +382,24 @@ struttura e contenuti; l'estetica resta shadcn neutra, i riferimenti in
   sull'episodio da riprendere (ultimo toccato, o il successivo se è già
   visto), altrimenti il primo.
 - `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
-  Breadcrumb Home › Titolo › Episodio N. Sinistra: copertina, badge
-  formato e stato, titolo, episodio corrente, sinossi, data di uscita,
-  episodi totali, punteggio, preferiti, studio, generi, menu "Aggiungi alla
-  lista" con le 4 liste. Centro: player hls.js con controlli propri
+  Breadcrumb Home › Titolo › Episodio N. In alto (task 007) il player a
+  sinistra e gli episodi a destra, alti uguali; sotto, a tutta larghezza,
+  la scheda: copertina, badge formato e stato, titolo, episodio corrente,
+  sinossi, data di uscita, episodi totali, punteggio, preferiti, studio,
+  generi, menu "Aggiungi alla lista" con le 4 liste. Sotto i 1024 px gli
+  episodi vanno sotto il player. Player: hls.js con controlli propri
   (play/pausa, volume, tempo, ±10 s, salta 85 s, screenshot del fotogramma
   scaricato in locale, impostazioni con qualità / velocità / sottotitoli,
   PiP, schermo intero, scorciatoie da tastiera), ripresa, salvataggio del
   progresso con la durata, prefetch del successivo all'80%; sotto, i toggle
   Auto play / Auto next / Auto skip (preferenze sincronizzate) e il
   selettore di sorgente ("Episodio non funziona? Prova un'altra sorgente":
-  la sorgente scelta, `?source=`, va provata per prima). Destra: episodi
-  con numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
+  la sorgente scelta, `?source=`, va provata per prima). Episodi:
+  numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
   sono; niente miniature: sono su host esterni non ammessi, §9), corrente
   evidenziato, visti segnati; oltre 100 episodi griglia di numeri a blocchi
   (1-100, 101-200…) con selettore; ricerca per numero e toggle
-  lista/griglia sempre. Sotto le 3 colonne: "Stagioni e correlati" (catena
+  lista/griglia sempre. Sotto la scheda: "Stagioni e correlati" (catena
   prequel/sequel di AniList, con film, special, OVA e gli altri anime
   collegati, in ordine cronologico, attuale evidenziato), poi i consigliati.
   Auto skip: AniList non ha i tempi dell'opening. Quando si preme "Salta
@@ -432,8 +438,12 @@ struttura e contenuti; l'estetica resta shadcn neutra, i riferimenti in
   si aggiorna da sola (`/api/sync/version` ogni 3 s, solo localhost; non
   nel player, per non interrompere la riproduzione).
 
-Tema scuro, denso, stile catalogo; componenti shadcn/ui di base. Nessuna
-animazione oltre il necessario. Stati di caricamento, vuoti, di errore e
+Tema scuro (unico), stile catalogo, design system del task 007: token
+(colori, font, spazi, raggi, ombre) in `src/app/globals.css`, componenti
+shadcn/ui restilizzati in `src/components/ui/`. Animazioni ammesse, tutte
+spente con `prefers-reduced-motion`: hover, pressione, menu e schede
+150–200 ms; slide del carousel 400 ms; sheen degli skeleton 1,4 s;
+sollevamento delle card al passaggio. Stati di caricamento, vuoti, di errore e
 "non disponibile" sempre definiti, mai schermate bianche. I componenti
 ricevono dati già pronti: le chiamate stanno in `src/server/` e nelle
 server action.
@@ -517,7 +527,8 @@ applica anche le migrazioni del DB (§5).
   validi anche su B. Task 006 (`e2e/task006.spec.ts`): home (sezioni,
   ordine, dati, "Vedi tutti", footer, niente community), ricerca (tasto
   "/", filtri, chip, studio, lettera, paginazione nell'URL), scheda/player
-  con molti episodi (One Piece: 3 colonne, griglia a blocchi, ricerca per
+  con molti episodi (One Piece: player ed episodi affiancati e scheda sotto
+  (task 007), griglia a blocchi, ricerca per
   numero, correlati), profilo (contatori, liste, opzione notifiche,
   activity, nick, password, immagine profilo che non lascia mai il browser:
   nessuna richiesta ne contiene i byte), campanella. Ogni test fallisce se il
@@ -555,8 +566,11 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   shadcn/ui (radix) per i componenti di base, Playwright (smoke),
   bonjour-service (mDNS/DNS-SD, task 003). Crittografia e hash solo con
   `node:crypto` (scrypt, X25519, HKDF, HMAC, AES-GCM).
-- Nessun font da Google: `next/font/google` scaricherebbe dalla rete in
-  build. Si usa lo stack di font di sistema.
+- Nessun font dalla rete (`next/font/google` scaricherebbe in build).
+  Font locali (task 007): Plus Jakarta Sans e JetBrains Mono (SIL OFL 1.1,
+  licenza in `src/app/fonts/LICENSES.txt`), file `.woff2` in
+  `src/app/fonts/` caricati con `next/font/local`: il browser li chiede
+  solo a localhost (`font-src 'self'`).
 - Node 24: `.nvmrc` = `24`, `engines.node` = `>=24 <25`; versione esatta
   per il download automatico in `.node-version` (`24.24.0`, task 004).
 - pnpm è fissato dal campo `packageManager` di `package.json`; gli script di
@@ -587,6 +601,15 @@ spostato nella sezione giusta.
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
+
+Risolte nel task 007 (2026-12-16):
+
+- Font: Plus Jakarta Sans e JetBrains Mono locali al posto dei font di
+  sistema (§15).
+- Estetica: design system di Claude Design con le sue animazioni, spente
+  con `prefers-reduced-motion` (§10).
+- `/watch`: player ed episodi in alto, scheda a tutta larghezza sotto (§10).
+- Header senza link: navigazione nel menu dell'avatar (§10).
 
 Risolte nel task 006 (2026-12-15):
 
