@@ -2,8 +2,10 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { InlineMessage } from "@/components/states/StateBlocks";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { pairAction } from "@/app/_actions/sync";
 
 export type DiscoveredView = { deviceId: string; name: string; address: string };
@@ -12,36 +14,32 @@ export type DiscoveredView = { deviceId: string; name: string; address: string }
 export function PairForm({ discovered }: { discovered: DiscoveredView[] }) {
   const [state, action, pending] = useActionState(pairAction, null);
   return (
-    <form action={action} aria-label="Associa dispositivo" className="space-y-3 text-sm">
-      <div className="space-y-1">
+    <form action={action} aria-label="Associa dispositivo" className="grid max-w-2xl gap-4 sm:grid-cols-2">
+      <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor="pair-target">Dispositivo trovato in rete</Label>
-        <select id="pair-target" name="target" defaultValue="" className="h-8 rounded-md border bg-transparent px-2">
+        <NativeSelect id="pair-target" name="target" defaultValue="">
           <option value="">{discovered.length > 0 ? "— scegli —" : "nessuno trovato (usa l'IP)"}</option>
           {discovered.map((d) => (
             <option key={d.deviceId} value={d.deviceId}>
               {d.name} ({d.address})
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor="pair-address">Oppure IP dell&apos;altro dispositivo</Label>
-        <Input id="pair-address" name="address" placeholder="192.168.1.20 oppure 192.168.1.20:3210" className="max-w-xs" />
+        <Input id="pair-address" name="address" placeholder="192.168.1.20 oppure 192.168.1.20:3210" />
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <Label htmlFor="pair-code">Codice mostrato sull&apos;altro dispositivo</Label>
-        <Input id="pair-code" name="code" placeholder="ABCD-EF23" required autoComplete="off" className="max-w-xs" />
+        <Input id="pair-code" name="code" placeholder="ABCD-EF23" required autoComplete="off" className="font-mono tracking-[.12em] uppercase" />
       </div>
-      <div className="flex items-center gap-3">
-        <Button type="submit" size="sm" disabled={pending}>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <Button type="submit" variant="primary" disabled={pending}>
           {pending ? "Associo…" : "Associa"}
         </Button>
-        {state?.ok && <span role="status">{state.ok}</span>}
-        {state?.error && (
-          <span role="alert" className="text-destructive">
-            {state.error}
-          </span>
-        )}
+        {state?.ok && <InlineMessage kind="ok">{state.ok}</InlineMessage>}
+        {state?.error && <InlineMessage kind="error">{state.error}</InlineMessage>}
       </div>
     </form>
   );

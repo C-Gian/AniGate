@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { InlineMessage } from "@/components/states/StateBlocks";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { savePreferencesAction } from "@/app/_actions/sync";
 import type { Preferences } from "@/server/preferences";
 
@@ -15,44 +17,37 @@ const QUALITY_LABELS: Record<Preferences["preferredQuality"], string> = {
   "240": "Fino a 240p",
 };
 
+const CHECK = "flex cursor-pointer items-center gap-3 rounded-md border border-line bg-surface-0 px-3.5 py-3 text-body text-ink transition-colors hover:bg-surface-200";
+
 /** Preferenze dell'account, sincronizzate con gli altri dispositivi. */
 export function PreferencesForm({ value }: { value: Preferences }) {
   const [state, action, pending] = useActionState(savePreferencesAction, null);
   return (
-    <form action={action} aria-label="Preferenze" className="space-y-3 text-sm">
-      <div className="space-y-1">
+    <form action={action} aria-label="Preferenze" className="max-w-md space-y-4">
+      <div className="space-y-1.5">
         <Label htmlFor="pref-quality">Qualità preferita</Label>
-        <select
-          id="pref-quality"
-          name="preferredQuality"
-          defaultValue={value.preferredQuality}
-          className="h-8 rounded-md border bg-transparent px-2"
-        >
+        <NativeSelect id="pref-quality" name="preferredQuality" defaultValue={value.preferredQuality}>
           {Object.entries(QUALITY_LABELS).map(([k, label]) => (
             <option key={k} value={k}>
               {label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" name="autoplayNext" defaultChecked={value.autoplayNext} />
+      <label className={CHECK}>
+        <input type="checkbox" className="size-4 accent-brand" name="autoplayNext" defaultChecked={value.autoplayNext} />
         Passa da solo all&apos;episodio successivo
       </label>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" name="subtitlesEnabled" defaultChecked={value.subtitlesEnabled} />
+      <label className={CHECK}>
+        <input type="checkbox" className="size-4 accent-brand" name="subtitlesEnabled" defaultChecked={value.subtitlesEnabled} />
         Sottotitoli attivi all&apos;avvio
       </label>
       <div className="flex items-center gap-3">
-        <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+        <Button type="submit" variant="primary" disabled={pending}>
           Salva preferenze
         </Button>
-        {state?.ok && <span role="status">{state.ok}</span>}
-        {state?.error && (
-          <span role="alert" className="text-destructive">
-            {state.error}
-          </span>
-        )}
+        {state?.ok && <InlineMessage kind="ok">{state.ok}</InlineMessage>}
+        {state?.error && <InlineMessage kind="error">{state.error}</InlineMessage>}
       </div>
     </form>
   );

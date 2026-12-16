@@ -21,33 +21,35 @@ const HEALTH_LABELS: Record<ProviderView["health"], string> = {
 
 export function ProviderTable({ providers }: { providers: ProviderView[] }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Provider</TableHead>
-          <TableHead>Configurato</TableHead>
-          <TableHead>Attivo</TableHead>
-          <TableHead>Stato</TableHead>
-          <TableHead>Fallimenti</TableHead>
-          <TableHead>Latenza</TableHead>
-          <TableHead>Ultimo controllo</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {providers.map((p) => (
-          <TableRow key={p.name} data-testid="provider-row">
-            <TableCell>{p.name}</TableCell>
-            <TableCell>{p.configured ? "Sì" : "No"}</TableCell>
-            <TableCell>{p.configured ? (p.enabled ? "Sì" : "No (disattivato)") : "—"}</TableCell>
-            <TableCell>
-              <Badge variant={p.health === "fail" ? "danger" : "default"}>{HEALTH_LABELS[p.health]}</Badge>
-            </TableCell>
-            <TableCell>{p.consecutiveFailures}</TableCell>
-            <TableCell>{p.latencyMs !== null ? `${p.latencyMs} ms` : "—"}</TableCell>
-            <TableCell>{p.lastCheckedAt ? formatDateTime(p.lastCheckedAt) : "—"}</TableCell>
+    <div className="overflow-hidden rounded-md border border-line">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Provider</TableHead>
+            <TableHead>Configurato</TableHead>
+            <TableHead>Attivo</TableHead>
+            <TableHead>Stato</TableHead>
+            <TableHead>Fallimenti</TableHead>
+            <TableHead>Latenza</TableHead>
+            <TableHead>Ultimo controllo</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {providers.map((p) => (
+            <TableRow key={p.name} data-testid="provider-row">
+              <TableCell className="font-mono font-semibold text-ink">{p.name}</TableCell>
+              <TableCell>{p.configured ? "Sì" : "No"}</TableCell>
+              <TableCell>{p.configured ? (p.enabled ? "Sì" : "No (disattivato)") : "—"}</TableCell>
+              <TableCell>
+                <Badge variant={p.health === "fail" ? "danger" : p.health === "ok" ? "live" : "outline"}>{HEALTH_LABELS[p.health]}</Badge>
+              </TableCell>
+              <TableCell className="font-mono">{p.consecutiveFailures}</TableCell>
+              <TableCell className="font-mono">{p.latencyMs !== null ? `${p.latencyMs} ms` : "—"}</TableCell>
+              <TableCell className="font-mono text-ink-muted">{p.lastCheckedAt ? formatDateTime(p.lastCheckedAt) : "—"}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
