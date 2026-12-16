@@ -1,4 +1,5 @@
 import { Check, Search } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,8 @@ function Select({
 
 /**
  * Filtri della ricerca (task 006, aspetto task 007): form GET, quindi lo stato
- * è tutto nell'URL (pagina condivisibile, tasto indietro). Riga di campi,
+ * è tutto nell'URL (pagina condivisibile, tasto indietro). `next/form` (task
+ * 008): navigazione client, header e layout restano, niente ricarica completa. Riga di campi,
  * generi come chip multipli (selezionati in accento con la spunta).
  */
 export function SearchForm({
@@ -53,7 +55,7 @@ export function SearchForm({
 }) {
   const selected = new Set(filters.genres ?? []);
   return (
-    <form action="/search" method="get" aria-label="Filtri" className="space-y-5">
+    <Form action="/search" aria-label="Filtri" className="space-y-5">
       {filters.letter && <input type="hidden" name="letter" value={filters.letter} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-9">
         <div className="col-span-2 space-y-1.5">
@@ -103,6 +105,6 @@ export function SearchForm({
           <Link href="/search">Pulisci</Link>
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }
