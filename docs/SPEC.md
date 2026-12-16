@@ -495,6 +495,13 @@ applica anche le migrazioni del DB (§5).
   sessioni scadute.
 - Servizio e motore di sync (§18), avviati da `instrumentation.ts` (non
   durante `next build`), con guardia su `globalThis`.
+- **Warm-up della cache (task 008)**, avviato da `instrumentation.ts` (non
+  durante `next build`, guardia su `globalThis`, `src/server/warmup.ts`):
+  subito all'avvio, in background, chiede in ordine le liste della home (una
+  richiesta), lo schedule di oggi, generi e tag della ricerca, passando dalla
+  cache e dalla coda AniList come le pagine. La prima apertura del browser
+  trova i dati pronti o li aspetta dalla stessa richiesta. Errori solo
+  loggati.
 - ntfy: opzionale, attivo solo se `NTFY_URL` è impostato. Fire-and-forget:
   timeout 5 s, nessun retry, errore solo loggato; il job non aspetta mai
   ntfy.
@@ -516,7 +523,7 @@ applica anche le migrazioni del DB (§5).
     coda (intervallo, adattamento, reset, 429), fixture, Zod;
   - cache `kv_cache`, episodi (`ensureEpisodes`, unavailable 24h, riprova),
     `resolve` (priorità, fallback, cache, refresh), prefetch singolo,
-    health check, watchlist, progresso, notifiche;
+    health check, watchlist, progresso, notifiche, warm-up all'avvio (task 008);
   - account: scrypt, registrazione e login, sessioni (hash, scadenza,
     logout), dati per account, dati legacy al primo account, preferenze;
   - sync: indirizzi privati, UUIDv5, regola dei conflitti, Zod delle righe,
