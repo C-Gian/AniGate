@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { connection } from "next/server";
+import { cn } from "cn";
+import { CONTAINER } from "@/components/layout/container";
 import { MainNav, type NavUser } from "@/components/layout/MainNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import type { BellItem } from "@/components/notifications/NotificationBell";
@@ -8,6 +11,30 @@ import { getCurrentUser } from "@/server/account/current";
 import { getDisplayName } from "@/server/account/profile";
 import { listNotifications, unseenCount } from "@/server/notifications";
 import "./globals.css";
+
+/** Font locali (SPEC §15, task 007): il browser li chiede solo a localhost. */
+const jakarta = localFont({
+  src: [
+    { path: "./fonts/PlusJakartaSans-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-800.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-800-italic.woff2", weight: "800", style: "italic" },
+  ],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const jetbrains = localFont({
+  src: [
+    { path: "./fonts/JetBrainsMono-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/JetBrainsMono-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-jetbrains",
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: "AniStream",
@@ -35,11 +62,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   }
   return (
-    <html lang="it" className="dark h-full antialiased">
+    <html lang="it" className={cn("dark h-full antialiased", jakarta.variable, jetbrains.variable)}>
       <body className="flex min-h-full flex-col">
         <MainNav user={navUser} unseen={unseen} notifications={bell} />
         {user && <SyncRefresher />}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+        <main className={cn(CONTAINER, "flex-1 pt-6 pb-16")}>{children}</main>
         {user && <SiteFooter />}
       </body>
     </html>

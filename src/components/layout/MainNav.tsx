@@ -1,70 +1,52 @@
-import Image from "next/image";
 import Link from "next/link";
-import { logoutAction } from "@/app/_actions/account";
+import { cn } from "cn";
 import { NotificationBell, type BellItem } from "@/components/notifications/NotificationBell";
-import { UserAvatar } from "@/components/profile/UserAvatar";
+import { Button } from "@/components/ui/button";
+import { CONTAINER } from "./container";
 import { GlobalSearch } from "./GlobalSearch";
-
-const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/search", label: "Cerca" },
-  { href: "/watchlist", label: "Watchlist" },
-  { href: "/history", label: "Cronologia" },
-  { href: "/profile", label: "Profilo" },
-  { href: "/settings", label: "Impostazioni" },
-];
+import { Logo } from "./Logo";
+import { UserMenu } from "./UserMenu";
 
 export type NavUser = { id: string; username: string; displayName: string };
 
 /**
- * Navigazione principale: link, ricerca globale ("/"), campanella notifiche,
- * profilo. Senza account mostra solo accesso e registrazione.
+ * Header (SPEC §10, task 007): barra di vetro flottante con logo, ricerca
+ * globale ("/"), campanella e menu dell'avatar (che porta tutta la
+ * navigazione). Senza account: logo, Entra e Registrati.
  */
 export function MainNav({ user, unseen, notifications }: { user: NavUser | null; unseen: number; notifications: BellItem[] }) {
   return (
-    <header className="border-b">
-      <nav aria-label="Principale" className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Image src="/logo.svg" alt="" width={20} height={20} priority />
-          AniStream
-        </Link>
-        {user ? (
-          <>
-            {LINKS.map((l) => (
-              <Link key={l.href} href={l.href} className="hover:underline">
-                {l.label}
-              </Link>
-            ))}
-            <div className="ml-auto flex flex-1 items-center justify-end gap-3">
-              <GlobalSearch />
-              <NotificationBell unseen={unseen} items={notifications} />
-              <Link href="/profile" className="flex items-center gap-2 hover:underline" aria-label={`Profilo di ${user.displayName}`}>
-                <UserAvatar userId={user.id} name={user.displayName} />
-                <span className="leading-tight">
-                  <span className="block">{user.displayName}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    @<span data-testid="current-user">{user.username}</span>
-                  </span>
-                </span>
-              </Link>
-              <form action={logoutAction}>
-                <button type="submit" className="hover:underline">
-                  Esci
-                </button>
-              </form>
+    <header className="sticky top-3 z-40 mt-3">
+      <div className={CONTAINER}>
+        <nav
+          aria-label="Principale"
+          className="glass flex h-header items-center gap-2 rounded-full border border-line pr-2 pl-4 sm:gap-4 sm:pl-5"
+        >
+          <Link href="/" aria-label="AniStream, home" className="shrink-0 rounded-full">
+            <Logo wordmarkClassName={cn(user && "hidden sm:inline")} />
+          </Link>
+          {user ? (
+            <>
+              <div className="flex min-w-0 flex-1 justify-center">
+                <GlobalSearch />
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <NotificationBell unseen={unseen} items={notifications} />
+                <UserMenu user={user} />
+              </div>
+            </>
+          ) : (
+            <div className="ml-auto flex items-center gap-1">
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/login">Entra</Link>
+              </Button>
+              <Button asChild variant="soft" size="sm">
+                <Link href="/register">Registrati</Link>
+              </Button>
             </div>
-          </>
-        ) : (
-          <>
-            <Link href="/login" className="hover:underline">
-              Entra
-            </Link>
-            <Link href="/register" className="hover:underline">
-              Registrati
-            </Link>
-          </>
-        )}
-      </nav>
+          )}
+        </nav>
+      </div>
     </header>
   );
 }

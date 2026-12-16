@@ -28,10 +28,14 @@ export function UserAvatar({ userId, name, size = 32 }: { userId: string; name: 
     <span
       data-testid="avatar"
       data-has-image={src ? "true" : "false"}
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-semibold"
-      style={{ width: size, height: size, fontSize: size * 0.45 }}
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line-strong bg-surface-300 font-extrabold text-ink"
+      style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
-      {src ? <Image src={src} alt={`Immagine profilo di ${name}`} width={size} height={size} unoptimized /> : <span aria-label={`Iniziale di ${name}`}>{initial}</span>}
+      {src ? (
+        <Image src={src} alt={`Immagine profilo di ${name}`} width={size} height={size} unoptimized className="size-full object-cover" />
+      ) : (
+        <span aria-label={`Iniziale di ${name}`}>{initial}</span>
+      )}
     </span>
   );
 }
