@@ -45,20 +45,26 @@ export function GlobalSearch() {
   const [results, setResults] = useState<Record<string, Results>>({});
   // Copia per l'effetto: leggere lo stato lì lo farebbe ripartire (e annullare la sua richiesta).
   const known = useRef<Record<string, Results>>({});
+  // Ultimi risultati arrivati: restano nel menu mentre si caricano quelli del testo nuovo (niente sfarfallio).
+  const [lastOk, setLastOk] = useState<{ query: string; items: Suggestion[] } | null>(null);
   const store = (q: string, r: Results | undefined) => {
     const next = { ...known.current };
     if (r) next[q] = r;
     else delete next[q];
     known.current = next;
     setResults(next);
+    if (r?.status === "ok") setLastOk({ query: q, items: r.items });
   };
   const [closedOn, setClosedOn] = useState(pathname);
 
   const query = value.trim();
   const enough = query.length >= MIN_CHARS;
   const current = enough ? results[query] : undefined;
-  const items = current?.status === "ok" ? current.items : [];
-  const showMenu = open && enough && current !== undefined;
+  const pending = current === undefined || current.status === "loading";
+  const related = (a: string, b: string) => a.toLowerCase().startsWith(b.toLowerCase()) || b.toLowerCase().startsWith(a.toLowerCase());
+  const previous = pending && lastOk && related(query, lastOk.query) ? lastOk.items : null;
+  const items = current?.status === "ok" ? current.items : (previous ?? []);
+  const showMenu = open && enough && (current !== undefined || previous !== null);
 
   // Cambio pagina (risultato scelto, Invio, link): il menu si chiude.
   if (closedOn !== pathname) {
@@ -77,9 +83,11 @@ export function GlobalSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Debounce: la richiesta parte 250 ms dopo l'ultimo tasto; i testi già cercati restano in memoria.
+  // Debounce: la richiesta parte 250 ms dopo l'ultimo tasto; i testi già cercati restano in memoria
+  // (gli errori no: riscrivendo lo stesso testo si riprova).
   useEffect(() => {
-    if (!enough || known.current[query]) return;
+    const seen = known.current[query];
+    if (!enough || (seen && seen.status !== "error")) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       store(query, { status: "loading" });
@@ -178,22 +186,22 @@ export function GlobalSearch() {
           data-testid="search-suggestions"
           className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-lg border border-line bg-surface-100 p-1.5 text-ink shadow-pop duration-150 animate-in fade-in-0 zoom-in-95"
         >
-          {current.status === "loading" && (
+          {pending && items.length === 0 && (
             <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">
               Cerco…
             </p>
           )}
-          {current.status === "error" && (
+          {current?.status === "error" && (
             <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">
               Risultati non disponibili. Premi Invio per la ricerca completa.
             </p>
           )}
-          {current.status === "ok" && items.length === 0 && (
+          {current?.status === "ok" && items.length === 0 && (
             <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">
               Nessun risultato per &quot;{query}&quot;.
             </p>
           )}
-          <ul id={listId} role="listbox" aria-label="Risultati" className={cn(items.length === 0 && "hidden")}>
+          <ul id={listId} role="listbox" aria-label="Risultati" aria-busy={pending} className={cn(items.length === 0 && "hidden")}>
             {items.map((s, i) => {
               const meta = [s.year ? String(s.year) : null, label(FORMAT_LABELS, s.format)].filter((v) => v && v !== "—").join(" · ");
               return (
