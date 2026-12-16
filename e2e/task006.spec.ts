@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { expect, signIn, test } from "./fixtures";
+import { expect, signIn, test, userMenu } from "./fixtures";
 
 /**
  * Task 006: elementi delle pagine (struttura). Ogni test usa il proprio
@@ -288,7 +288,7 @@ test("profilo: intestazione, contatori, liste, activity, modifica; l'immagine re
   });
   await expect(page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
 
-  await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Profilo", exact: true }).click();
+  await userMenu(page, "Profilo");
   await expect(page.getByTestId("profile-name")).toHaveText("e2e-profile");
   await expect(page.getByText(/^Iscritto il /)).toBeVisible();
   await expect(page.getByRole("link", { name: "Modifica profilo" })).toBeVisible();
@@ -380,7 +380,7 @@ test("profilo: intestazione, contatori, liste, activity, modifica; l'immagine re
   await page.getByLabel("Ripeti la nuova password", { exact: true }).fill("password-nuova");
   await page.getByRole("button", { name: "Cambia password" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Password cambiata" })).toBeVisible();
-  await page.getByRole("button", { name: "Esci" }).first().click();
+  await userMenu(page, "Esci");
   await signIn(page, "e2e-profile", "password-nuova");
   await expect(page.getByTestId("current-user")).toHaveText("e2e-profile");
 });

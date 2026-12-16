@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, signIn, test } from "./fixtures";
+import { expect, signIn, test, userMenu } from "./fixtures";
 
 const QUERY = "Frieren";
 
@@ -13,7 +13,7 @@ test("account: senza sessione si va al login; uscita e nuovo accesso", async ({ 
   const p = await anon.newPage();
   await p.goto("/watchlist");
   await expect(p).toHaveURL(/\/login$/);
-  await expect(p.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Watchlist" })).toHaveCount(0);
+  await expect(p.getByTestId("user-menu")).toHaveCount(0);
   await anon.close();
 
   const cookies = await page.context().cookies();
@@ -21,7 +21,7 @@ test("account: senza sessione si va al login; uscita e nuovo accesso", async ({ 
   expect(session?.httpOnly).toBe(true);
   expect(session?.expires).toBe(-1); // cookie di sessione, non persistente
 
-  await page.getByRole("button", { name: "Esci" }).first().click();
+  await userMenu(page, "Esci");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Nome utente").fill("e2e");
   await page.getByLabel("Password", { exact: true }).fill("sbagliata");
@@ -50,7 +50,9 @@ async function addToList(page: Page, list: string) {
 
 test("ricerca: testo e filtri", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Cerca" }).click();
+  // Invio a campo vuoto nella ricerca dell'header apre la pagina di ricerca (task 007).
+  await page.getByRole("searchbox", { name: "Cerca anime" }).press("Enter");
+  await expect(page).toHaveURL(/\/search/);
   await page.getByLabel("Testo").fill(QUERY);
   await page.getByRole("button", { name: "Cerca" }).click();
   await expect(page).toHaveURL(/q=Frieren/);
@@ -74,7 +76,7 @@ test("scheda: dati, episodi e watchlist", async ({ page }) => {
   await expect(page.getByTestId("episode-link")).toHaveCount(count);
 
   await addToList(page, "Watching");
-  await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Watchlist" }).click();
+  await userMenu(page, "Watchlist");
   await expect(page.getByTestId("watchlist-row")).toHaveCount(1);
   await page.getByRole("link", { name: /Watching/ }).click();
   await expect(page.getByTestId("watchlist-row")).toHaveCount(1);
@@ -103,7 +105,7 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
   await video.evaluate((v: HTMLVideoElement) => v.pause());
   await expect(page.getByTestId("progress-status")).toContainText("Posizione salvata", { timeout: 15_000 });
 
-  await page.getByRole("navigation", { name: "Principale" }).getByRole("link", { name: "Cronologia" }).click();
+  await userMenu(page, "Cronologia");
   await expect(page.getByTestId("history-row")).toHaveCount(1);
 
   await page.goto("/");
@@ -115,13 +117,12 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
 
 test("notifiche e impostazioni raggiungibili; health check del mock", async ({ page }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Principale" });
   await page.getByTestId("bell").click();
   await expect(page.getByRole("dialog", { name: "Pannello notifiche" })).toBeVisible();
   await page.getByRole("link", { name: "Vedi tutte" }).click();
   await expect(page.getByRole("heading", { name: "Notifiche" })).toBeVisible();
 
-  await nav.getByRole("link", { name: "Impostazioni" }).click();
+  await userMenu(page, "Impostazioni");
   await expect(page.getByTestId("provider-row")).toHaveCount(5);
   await page.getByRole("button", { name: "Esegui health check ora" }).click();
   await expect(page.getByTestId("provider-row").filter({ hasText: "mock" })).toContainText(/OK|Sconosciuto/);

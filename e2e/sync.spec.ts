@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { expect, register, signIn, test, watchPage } from "./fixtures";
+import { expect, register, signIn, test, userMenu, watchPage } from "./fixtures";
 
 /**
  * Task 003, criterio di accettazione: due istanze (A = "PC fisso" su 3100,
@@ -122,7 +122,7 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
       return b.page.getByTestId("profile-name").textContent();
     }, FEW_SECONDS)
     .toBe("Utente Sync");
-  await b.page.getByRole("button", { name: "Esci" }).first().click();
+  await userMenu(b.page, "Esci");
   await b.page.getByLabel("Nome utente").fill(USER);
   await b.page.getByLabel("Password", { exact: true }).fill("password-e2e");
   await b.page.getByRole("button", { name: "Entra" }).click();

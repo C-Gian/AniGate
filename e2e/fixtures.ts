@@ -38,6 +38,12 @@ export const test = base.extend<{ guard: void }>({
   ],
 });
 
+/** Apre il menu dell'avatar nell'header (task 007) e sceglie una voce (Profilo, Watchlist, Cronologia, Impostazioni, Esci…). */
+export async function userMenu(page: Page, item: string): Promise<void> {
+  await page.getByTestId("user-menu").click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
 /** Entra con l'account; se non esiste ancora su questa istanza lo registra. */
 export async function signIn(page: Page, username: string, password = "password-e2e", baseURL = ""): Promise<void> {
   await page.goto(`${baseURL}/login`);
