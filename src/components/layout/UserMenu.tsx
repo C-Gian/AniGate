@@ -48,7 +48,8 @@ export function UserMenu({ user }: { user: NavUser }) {
           </span>
           <ChevronDown aria-hidden className="hidden size-4 text-ink-subtle md:block" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-62">
+        {/* Non si chiude se un altro menu che si sta chiudendo riporta il focus al suo pulsante; click fuori ed Esc lo chiudono. */}
+        <DropdownMenuContent align="end" className="w-62" onFocusOutside={(e) => e.preventDefault()}>
           <DropdownMenuLabel className="pb-2 normal-case">
             <span className="block truncate text-body-sm font-semibold tracking-normal text-ink">{user.displayName}</span>
             <span className="block truncate text-caption font-medium tracking-normal text-ink-subtle">@{user.username}</span>

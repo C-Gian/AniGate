@@ -49,12 +49,12 @@ export default async function ProfilePage() {
             <h1 className="text-display-lg" data-testid="profile-name">
               {displayName}
             </h1>
-            <p className="text-body text-ink-muted">
-              @{user.username}
+            <p className="flex flex-wrap items-center gap-x-2 text-body text-ink-muted">
+              <span>@{user.username}</span>
               {account && (
                 <>
-                  <span aria-hidden className="px-2 text-ink-subtle">·</span>
-                  Iscritto il {formatDate(account.createdAt.slice(0, 10))}
+                  <span aria-hidden className="text-ink-subtle">·</span>
+                  <span>Iscritto il {formatDate(account.createdAt.slice(0, 10))}</span>
                 </>
               )}
             </p>
