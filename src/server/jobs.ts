@@ -4,7 +4,7 @@ import { runHealthCheck } from "./health";
 import { checkNewEpisodes } from "./notifications";
 import { DAY, HOUR, MINUTE } from "./time";
 
-type JobsHolder = { __anistreamJobs?: NodeJS.Timeout[] };
+type JobsHolder = { __anigateJobs?: NodeJS.Timeout[] };
 
 function safely(name: string, task: () => Promise<unknown>): () => void {
   return () => {
@@ -20,7 +20,7 @@ function safely(name: string, task: () => Promise<unknown>): () => void {
  */
 export function startBackgroundJobs(): void {
   const holder = globalThis as typeof globalThis & JobsHolder;
-  if (holder.__anistreamJobs) return;
+  if (holder.__anigateJobs) return;
 
   const airing = safely("uscite", async () => {
     kvPurgeExpired();
@@ -36,5 +36,5 @@ export function startBackgroundJobs(): void {
     setInterval(health, DAY),
   ];
   for (const t of timers) t.unref();
-  holder.__anistreamJobs = timers;
+  holder.__anigateJobs = timers;
 }

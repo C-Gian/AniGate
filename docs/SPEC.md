@@ -1,4 +1,4 @@
-# SPEC — AniStream (test di promozione, solo localhost)
+# SPEC — AniGate (test di promozione, solo localhost)
 
 Fonte di verità del progetto. Nessun task può contraddirla. Se un task è in
 conflitto con questo file, il task si ferma e si corregge la SPEC.
@@ -80,7 +80,7 @@ export const PROVIDERS: ProviderConfig[] = [
 
 ### 4.1 Modalità mock
 
-- Con `ANISTREAM_MOCK=1` l'unico adapter attivo è `mock`; i provider di
+- Con `ANIGATE_MOCK=1` l'unico adapter attivo è `mock`; i provider di
   `providers.ts` sono ignorati. Con il mock spento le route `/api/mock/*`
   rispondono 404.
 - Il mock restituisce, per ogni `anilistId`, tanti episodi quanti ne ha
@@ -164,8 +164,9 @@ Chiavi e vincoli:
 - `media.availability` vale `ok` di default; `provider_state.enabled` vale
   `true` e `consecutive_failures` vale `0` di default; `notifications.seen`
   vale `false` di default; `rev` e i cursori valgono `0`.
-- File del DB: `data/anistream.db`, oppure il percorso in `DATABASE_PATH`
-  (relativo alla cartella del progetto). I test usano un DB proprio: Vitest
+- File del DB: `data/anigate.db`, oppure il percorso in `DATABASE_PATH`
+  (relativo alla cartella del progetto). Un DB col nome di prima viene
+  spostato su questo una volta sola (§19). I test usano un DB proprio: Vitest
   un file temporaneo per worker (e due DB per il test a due istanze),
   Playwright `data/e2e.db` e `data/e2e-b.db` ricreati a ogni run.
   Migrazioni SQL in `drizzle/`, generate con `pnpm db:generate`, applicate
@@ -372,7 +373,8 @@ struttura e contenuti, i riferimenti in `docs/reference/`, fuori da git,
 danno solo contenuti e disposizione; task 007: estetica dal design system
 di Claude Design, export in `docs/design/`, fuori da git):
 
-- Header (task 007): barra flottante con logo (link alla home), ricerca
+- Header (task 007): barra flottante con logo (link alla home; task 010:
+  icona dell'app in piccolo + "AniGate", "Ani" bianco e "Gate" arancio), ricerca
   globale (il tasto "/" la mette a fuoco, fuori dai campi di testo; invio
   vuoto apre `/search`), campanella notifiche (contatore non lette,
   pannello con le ultime e "Vedi tutte") e menu dell'avatar: avatar, nick e
@@ -410,6 +412,19 @@ di Claude Design, export in `docs/design/`, fuori da git):
 - Caricamento (task 009): skeleton con sheen al posto dei testi
   "Caricamento…" in ogni pagina (`loading.tsx`) e in ogni sezione in
   streaming, con la forma del contenuto che arriva.
+- Loader dell'app (task 010): un solo componente `<AppLoader size />`
+  (`src/components/brand/AppLoader.tsx`) col logo animato di
+  `docs/brand/loader.svg`, copiato da `pnpm icons` in
+  `public/brand/loader.svg` e servito come `<img>` locale: niente script né
+  stili inline, quindi nessun conflitto con la CSP. Con
+  `prefers-reduced-motion` mostra `public/brand/loader-static.svg` (stesso
+  disegno senza animazioni). `role="status"` con "Loading…" /
+  "Caricamento…" nascosto (`loading.generic`). Dove: avvio a freddo della
+  home finché il warm-up non ha le liste (al centro, con "AniGate" sotto;
+  con una cache anche scaduta non compare), buffering del player (al posto
+  del pulsante play mentre il video carica), azioni lunghe nei pulsanti
+  (versione piccola, es. "Load more" dello schedule). Gli skeleton restano
+  per il contenuto delle pagine.
 - Card di un anime ovunque: copertina, punteggio, numero episodi (senza
   icona elenco, task 009), titolo, tipo e anno; link alla scheda. Ogni "Vedi tutti" apre `/search` con i
   filtri già impostati.
@@ -660,12 +675,12 @@ applica anche le migrazioni del DB (§5).
     sincronizzato con l'ora, ricompare riguardando), schedule per
     popolarità a blocchi di 10, formati di data e numeri per lingua;
   - I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
-    `data/anistream.db`.
+    `data/anigate.db`.
 - Bundle client: `pnpm build && pnpm check:bundle` fallisce se il codice
   inviato al browser contiene un dominio di `providers.ts` o l'endpoint
   AniList.
 - Smoke (Playwright, `pnpm test:e2e`) sulla build di produzione
-  (`pnpm build` + `pnpm start` sulla porta 3100), con `ANISTREAM_MOCK=1`
+  (`pnpm build` + `pnpm start` sulla porta 3100), con `ANIGATE_MOCK=1`
   e `ANILIST_FIXTURES=1`: i test non toccano mai la rete. Coprono home,
   ricerca con filtri, scheda + watchlist, player (riproduzione, qualità,
   progresso salvato e ripreso, cronologia, continua a guardare), notifiche e
@@ -737,8 +752,12 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   (PNG quadrato, almeno 512×512). `pnpm icons` (`scripts/icons.mjs`, sharp
   già installato con Next, nessuna dipendenza nuova) genera in `src/app/`
   `favicon.ico` (16/32/48), `icon.png` (512) e `apple-icon.png` (180) e
-  toglie le icone vecchie; senza sorgente non tocca nulla e lo dice. Il
-  logo dell'header (`public/logo.svg`) non cambia.
+  toglie le icone vecchie; senza sorgente non tocca nulla e lo dice.
+  Task 010: genera anche il logo dell'header (`public/brand/logo.png`,
+  96×96, mostrato a 28 px) e, da `docs/brand/loader.svg` (rifiutato se ha
+  script, gestori di eventi o risorse esterne), `public/brand/loader.svg` e
+  `public/brand/loader-static.svg`. Nessun manifest web: niente icone
+  192/512.
 - Node 24: `.nvmrc` = `24`, `engines.node` = `>=24 <25`; versione esatta
   per il download automatico in `.node-version` (`24.24.0`, task 004).
 - pnpm è fissato dal campo `packageManager` di `package.json`; gli script di
@@ -752,7 +771,7 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   solo `warn`/`error`) sono errori.
 - Variabili `.env` (modello in `.env.example`): `PROXY_SIGNING_SECRET`
   (almeno 32 caratteri), `OUTBOUND_UA`, `DOH_URL` (riservata, non letta),
-  `OUTBOUND_PROXY`, `ANISTREAM_MOCK`, `ANILIST_TOKEN` (opzionale, solo
+  `OUTBOUND_PROXY`, `ANIGATE_MOCK`, `ANILIST_TOKEN` (opzionale, solo
   server), `ANILIST_FIXTURES`, `NTFY_URL` (opzionale), `DATABASE_PATH`
   (opzionale), `NEXT_TELEMETRY_DISABLED=1`, `SYNC_PORT` (default 3210),
   `SYNC_MDNS` (default 1), `SYNC_DEVICE_NAME` (default nome del computer).
@@ -769,6 +788,11 @@ spostato nella sezione giusta.
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
+
+Risolte nel task 010 (2026-12-17):
+
+- Nome AniGate ovunque; dati, sync e chiavi di prima migrati da soli (§19).
+- Icone, logo dell'header e loader dai file di `docs/brand/` (§10, §15).
 
 Risolte nel task 009 (2026-12-17):
 
@@ -858,7 +882,7 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
   2. altrimenti `.runtime/node/`, se contiene esattamente la versione di
      `.node-version`: nessun download;
   3. altrimenti scaricano la build ufficiale di quella versione da
-     `https://nodejs.org/dist/v<versione>/` (`ANISTREAM_NODE_MIRROR` cambia
+     `https://nodejs.org/dist/v<versione>/` (`ANIGATE_NODE_MIRROR` cambia
      la base): `node-v<versione>-win-<arch>.zip` su Windows,
      `node-v<versione>-<darwin|linux>-<arch>.tar.xz` su macOS e Linux, con
      `arch` = `x64` o `arm64` (su un Mac Apple Silicon anche da terminale
@@ -894,7 +918,7 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
      funziona, messaggio chiaro;
   3. `pnpm install --frozen-lockfile` se `node_modules` manca o se lockfile,
      `package.json` o versione di Node sono cambiati (impronta in
-     `node_modules/.anistream-install`);
+     `node_modules/.anigate-install`);
   4. better-sqlite3: il pacchetto contiene già i binari per Windows, macOS
      e Linux (x64, arm64; nessuna compilazione). Lo script lo carica; se non
      si carica mostra piattaforma, versione di Node e cosa fare;
@@ -904,10 +928,10 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
   6. DB creato e migrazioni applicate (`scripts/migrate.mjs`);
   7. build di produzione se manca o è vecchia: impronta SHA-256 di `src/`,
      `public/`, `next.config.ts`, `package.json`, lockfile e `tsconfig.json`
-     in `.next/anistream-build`;
+     in `.next/anigate-build`;
   8. avvio con `pnpm start` su http://localhost:3000 (solo localhost; porta
      occupata = messaggio chiaro) e apertura del browser
-     (`ANISTREAM_NO_BROWSER=1` la salta). `--no-start` prepara senza avviare.
+     (`ANIGATE_NO_BROWSER=1` la salta). `--no-start` prepara senza avviare.
 - Percorsi solo relativi alla cartella del progetto. DB e cache (in
   `kv_cache`) stanno in `./data/`, ignorata da git e creata da sola.
 - DB portabile: SQLite è un file unico e indipendente dal sistema. Per
@@ -923,8 +947,9 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
   caratteri). Hash scrypt (`node:crypto`, N=2^15, r=8, p=1, sale casuale;
   parametri salvati con l'hash).
 - Sessione: token casuale di 32 byte in un cookie di sessione httpOnly
-  (`anistream_session`, `SameSite=Lax`, senza Max-Age/Expires: sparisce
-  alla chiusura del browser); nel DB solo lo SHA-256 del token; validità
+  (`anigate_session`, `SameSite=Lax`, senza Max-Age/Expires: sparisce
+  alla chiusura del browser; il cookie col nome di prima non vale più:
+  dopo il task 010 si rientra una volta); nel DB solo lo SHA-256 del token; validità
   massima lato server 30 giorni. Le sessioni non si sincronizzano.
 - Tutti i dati utente sono dell'account; ogni server action e pagina
   verifica la sessione e agisce solo sui dati di quell'account.
@@ -953,7 +978,9 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
 ### 18.3 Scoperta e associazione
 
 - Scoperta con mDNS/DNS-SD (bonjour-service), servizio
-  `_anistream-sync._tcp` con TXT `id` e `name`. `SYNC_MDNS=0` la spegne.
+  `_anigate-sync._tcp` con TXT `id` e `name`. `SYNC_MDNS=0` la spegne.
+  Durante la migrazione del nome (§19) si pubblica e si cerca anche il
+  servizio di prima.
   Se mDNS non funziona: in Impostazioni (o in `/pair`) si scrive l'IP
   (`192.168.1.20` o `192.168.1.20:3210`).
 - Associazione, la prima volta: il dispositivo A mostra in Impostazioni un
@@ -1015,3 +1042,46 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
   preferenze dell'account, cancellazioni comprese; niente password,
   sessioni, chiavi o cache) e Importa (fino a 10 MB, validato con Zod,
   unito con la stessa regola dei conflitti, anche in un altro account).
+
+## 19. Nome dell'app e migrazione dal nome di prima (task 010)
+
+L'app si chiama AniGate dal task 010. I nomi di prima stanno solo in
+`src/lib/legacy-names.ts` (e, per gli script di avvio che non importano
+TypeScript, in `scripts/legacy-env.mjs` e `scripts/migrate.mjs`). Nessun
+dato si perde; ogni migrazione è automatica e si fa una volta sola:
+
+- **File del DB**: se `DATABASE_PATH` punta a `anigate.db` (anche il
+  default), il file manca e accanto c'è il DB col nome di prima, questo
+  viene chiuso pulito (checkpoint del WAL) e rinominato insieme a `-wal` e
+  `-shm`. Lo fanno sia l'app all'apertura del DB sia `scripts/migrate.mjs`
+  (avvio con gli script). Se il nuovo file c'è già non si tocca nulla. La
+  cartella dei dati resta `data/` (non aveva il nome dell'app).
+- **`.env`**: gli script di avvio rinominano le chiavi col prefisso di
+  prima in `ANIGATE_*` (se la nuova c'è già, la vecchia resta come
+  commento). Finché non succede (es. `pnpm dev` diretto), anche la
+  variabile del mock col nome di prima vale.
+- **Cookie di sessione**: nome nuovo, il vecchio non vale più: si rientra
+  una volta per browser. Le sessioni restano nel DB fino alla scadenza.
+- **localStorage**: l'app non ne usa (preferenze e lingua stanno nel DB):
+  niente da migrare.
+- **Immagine profilo (IndexedDB)**: alla prima apertura il browser copia
+  le voci del DB IndexedDB di prima nel nuovo (senza sovrascrivere voci già
+  presenti) e cancella quello vecchio.
+- **Backup**: si esporta col formato `anigate-backup`; si importano anche
+  i backup col formato di prima.
+- **Sync in LAN**: un PC aggiornato e uno non ancora aggiornato continuano
+  a vedersi e a sincronizzarsi. Il PC aggiornato pubblica e cerca entrambi
+  i servizi mDNS, accetta associazioni con le etichette HKDF/HMAC di prima
+  (rispondendo con le stesse), firma ogni scambio con gli header nuovi e
+  con quelli di prima (`x-anigate-*` e quelli col prefisso di prima) e
+  risponde nel dialetto della richiesta. La chiave condivisa delle coppie
+  già associate è nel DB e non cambia. La compatibilità col nome di prima
+  si toglie in un task successivo, quando tutti i PC sono aggiornati.
+- **Cartella e repository**: la cartella del progetto e la repo GitHub
+  non vengono rinominate dall'app; se si rinominano, va aggiornato solo il
+  remote di git.
+
+Test: `tests/rename-010.test.ts` (file del DB, `migrate.mjs`, `.env`,
+variabile del mock, backup, sync nei due versi) ed e2e `task010`
+(immagine profilo dal DB IndexedDB di prima, icone e loader senza blocchi
+della CSP).

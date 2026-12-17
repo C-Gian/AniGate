@@ -48,6 +48,24 @@ function pickSkip(o: Record<string, unknown>, keys: string[]): Skip | undefined 
   return undefined;
 }
 
+function collectSubs(o: Record<string, unknown>, root: string): Sub[] {
+  const raw = o.subtitles ?? o.subs ?? o.tracks;
+  if (!Array.isArray(raw)) return [];
+  const out: Sub[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const rawUrl = pickString(obj, ["url", "subtitleUrl", "file", "src", "direct_url"]);
+    if (!rawUrl) continue;
+    const lang = pickString(obj, ["lang", "language", "code", "id"]) ?? "und";
+    const label = pickString(obj, ["label", "name"]) ?? lang;
+    out.push({ lang, label, url: new URL(rawUrl, `${root}/`).toString() });
+  }
+  return out;
+}
+
+type Candidate = { score: number; url: string; subs: Sub[]; intro?: Skip; outro?: Skip };
+
 /** Adapter HTTP generico. La chiave episodio è `<anilistId>:<episodio>`. */
 export function createGenericAdapter(name: string, base: string): Adapter {
   const root = base.replace(/\/+$/, "");
@@ -83,38 +101,57 @@ export function createGenericAdapter(name: string, base: string): Adapter {
         Loose,
         { timeoutMs: 15_000 },
       );
-
-      let m3u8 = pickString(payload, ["m3u8", "hls", "url", "stream"]);
-      if (m3u8 === null && Array.isArray(payload.sources)) {
-        for (const src of payload.sources) {
-          if (src && typeof src === "object") {
-            m3u8 = pickString(src as Record<string, unknown>, ["url", "file", "src"]);
-            if (m3u8) break;
-          }
-        }
+      if (payload.success === false) {
+        throw new UpstreamError("invalid", "nessun flusso disponibile");
       }
-      if (!m3u8) throw new UpstreamError("invalid", "nessun flusso nella risposta");
 
-      const subs: Sub[] = [];
-      const rawSubs = payload.subs ?? payload.subtitles ?? payload.tracks;
-      if (Array.isArray(rawSubs)) {
-        for (const entry of rawSubs) {
+      const candidates: Candidate[] = [];
+
+      const topUrl = pickString(payload, ["fullM3u8", "m3u8", "hls", "streamUrl"]);
+      if (topUrl) {
+        candidates.push({
+          score: 1,
+          url: new URL(topUrl, `${root}/`).toString(),
+          subs: collectSubs(payload, root),
+          intro: pickSkip(payload, ["intro", "introSkip", "opening", "skipIntro"]),
+          outro: pickSkip(payload, ["outro", "outroSkip", "ending", "skipOutro"]),
+        });
+      }
+
+      const rawSources = payload.sources ?? payload.allServers;
+      if (Array.isArray(rawSources)) {
+        for (const entry of rawSources) {
           if (!entry || typeof entry !== "object") continue;
           const obj = entry as Record<string, unknown>;
-          const url = pickString(obj, ["url", "file", "src"]);
-          if (!url) continue;
-          const lang = pickString(obj, ["lang", "language", "code"]) ?? "und";
-          const label = pickString(obj, ["label", "name"]) ?? lang;
-          subs.push({ lang, label, url });
+          const rawUrl = pickString(obj, ["videoUrl", "fullM3u8", "m3u8", "url"]);
+          if (!rawUrl) continue;
+          const subs = collectSubs(obj, root);
+          const intro = pickSkip(obj, ["intro", "introSkip", "opening", "skipIntro"]);
+          const outro = pickSkip(obj, ["outro", "outroSkip", "ending", "skipOutro"]);
+          const type = pickString(obj, ["type", "audio"]);
+          let score = 10;
+          if (intro) score += 4;
+          if (outro) score += 2;
+          if (subs.length > 0) score += 3;
+          if (type === "SUB" || type === "sub") score += 2;
+          candidates.push({
+            score,
+            url: new URL(rawUrl, `${root}/`).toString(),
+            subs,
+            intro,
+            outro,
+          });
         }
       }
 
-      return {
-        m3u8,
-        subs,
-        intro: pickSkip(payload, ["intro", "introSkip", "opening", "skipIntro"]),
-        outro: pickSkip(payload, ["outro", "outroSkip", "ending", "skipOutro"]),
-      };
+      if (candidates.length === 0) {
+        throw new UpstreamError("invalid", "nessun flusso nella risposta");
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+      const best = candidates[0]!;
+
+      return { m3u8: best.url, subs: best.subs, intro: best.intro, outro: best.outro };
     },
   };
 }

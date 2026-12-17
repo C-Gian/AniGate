@@ -5,7 +5,7 @@
 // Passi: versione di Node → pnpm → dipendenze → better-sqlite3 → .env →
 // DB e migrazioni → build (se manca o è vecchia) → avvio su localhost → browser.
 //
-// Opzioni: --no-start (prepara tutto ma non avvia), ANISTREAM_NO_BROWSER=1
+// Opzioni: --no-start (prepara tutto ma non avvia), ANIGATE_NO_BROWSER=1
 // (non apre il browser), PORT (default 3000).
 
 import { spawn, spawnSync } from "node:child_process";
@@ -14,6 +14,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { migrateLegacyEnvText } from "./legacy-env.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(ROOT);
@@ -131,7 +132,7 @@ function resolvePnpm() {
 
 // 3. Dipendenze ---------------------------------------------------------------
 
-const INSTALL_STAMP = path.join("node_modules", ".anistream-install");
+const INSTALL_STAMP = path.join("node_modules", ".anigate-install");
 
 function ensureDependencies(pnpm) {
   step("Controllo le dipendenze");
@@ -174,10 +175,19 @@ function checkSqlite() {
 
 // 5. .env ---------------------------------------------------------------------
 
+function migrateLegacyEnvKeys() {
+  const text = fs.readFileSync(".env", "utf8");
+  const next = migrateLegacyEnvText(text);
+  if (next === text) return false;
+  fs.writeFileSync(".env", next);
+  return true;
+}
+
 function ensureEnv() {
   step("Controllo il file .env");
   if (fs.existsSync(".env")) {
-    info(".env già presente: non lo modifico ✓");
+    if (migrateLegacyEnvKeys()) info(".env aggiornato al nome AniGate ✓");
+    else info(".env già presente: non lo modifico ✓");
   } else {
     const template = fs.readFileSync(".env.example", "utf8");
     const filled = template
@@ -199,7 +209,7 @@ function ensureDatabase() {
 
 // 7. Build --------------------------------------------------------------------
 
-const BUILD_STAMP = path.join(".next", "anistream-build");
+const BUILD_STAMP = path.join(".next", "anigate-build");
 const BUILD_INPUTS = ["src", "public", "next.config.ts", "package.json", "pnpm-lock.yaml", "tsconfig.json", "postcss.config.mjs"];
 
 function hashTree() {
@@ -260,7 +270,7 @@ async function waitUp(url, ms) {
 }
 
 function openBrowser(url) {
-  if (process.env.ANISTREAM_NO_BROWSER === "1") return;
+  if (process.env.ANIGATE_NO_BROWSER === "1") return;
   const [cmd, cmdArgs] = isWindows
     ? ["cmd", ["/c", "start", '""', url]]
     : process.platform === "darwin"
@@ -278,10 +288,10 @@ function openBrowser(url) {
 async function start(pm) {
   const port = Number(process.env.PORT || 3000);
   const url = `http://localhost:${port}`;
-  step(`Avvio AniStream su ${url} (solo localhost)`);
+  step(`Avvio AniGate su ${url} (solo localhost)`);
   if (!(await portFree(port))) {
     fail(`La porta ${port} è già occupata.`, [
-      "Forse AniStream è già avviato: apri il browser su quell'indirizzo.",
+      "Forse AniGate è già avviato: apri il browser su quell'indirizzo.",
       "Altrimenti chiudi il programma che usa la porta, o scegli un'altra porta con la variabile PORT.",
     ]);
   }

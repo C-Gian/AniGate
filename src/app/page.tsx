@@ -6,6 +6,8 @@ import { HeroSkeleton, PosterGridSkeleton, PosterRowSkeleton, RowsSkeleton, Sche
 import { Badge } from "@/components/ui/badge";
 import { searchHref } from "@/lib/links";
 import { getI18n } from "@/i18n/server";
+import { AppLoader } from "@/components/brand/AppLoader";
+import { homeWarmup } from "@/server/warmup";
 import { requireUser } from "@/server/account/current";
 import {
   ComingSoonSection,
@@ -23,10 +25,15 @@ import {
  * del banner), trending, discover + top anime, schedule, coming soon (task 009:
  * niente footer; i suoi link restano raggiungibili dai "See all" e dalla ricerca). Ogni sezione carica e fallisce da sola.
  */
+async function AfterWarmup({ ready, children }: { ready: Promise<void>; children: React.ReactNode }) {
+  await ready;
+  return children;
+}
+
 export default async function HomePage() {
   await requireUser();
   const { t } = await getI18n();
-  return (
+  const page = (
     <>
       <Suspense
         fallback={
@@ -97,5 +104,20 @@ export default async function HomePage() {
         </Section>
       </div>
     </>
+  );
+  // Task 010: primo avvio a cache vuota, prima che ci siano dati da mettere
+  // negli skeleton: il loader dell'app al centro, poi la home come sempre.
+  const warming = homeWarmup();
+  if (!warming) return page;
+  return (
+    <Suspense
+      fallback={
+        <div className="grid min-h-[60vh] place-items-center">
+          <AppLoader size={112} withName />
+        </div>
+      }
+    >
+      <AfterWarmup ready={warming}>{page}</AfterWarmup>
+    </Suspense>
   );
 }

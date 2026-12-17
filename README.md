@@ -1,4 +1,4 @@
-# AniStream
+# AniGate
 
 App web locale: catalogo, watchlist, progresso, notifiche e player HLS
 interno. Gira solo su `http://localhost:3000`. Le regole complete stanno in
@@ -31,9 +31,9 @@ reinstalla solo se il lockfile cambia e rifà la build solo se cambiano i
 sorgenti. Per togliere il Node portabile basta cancellare `.runtime/`. Un `.env` esistente non
 viene mai modificato. `Ctrl+C` ferma il server.
 
-Opzioni: `ANISTREAM_NO_BROWSER=1` (non apre il browser), `PORT=3001` (altra
+Opzioni: `ANIGATE_NO_BROWSER=1` (non apre il browser), `PORT=3001` (altra
 porta), `--no-start` dopo lo script (prepara senza avviare),
-`ANISTREAM_NODE_MIRROR=<url>` (scarica Node da un mirror di
+`ANIGATE_NODE_MIRROR=<url>` (scarica Node da un mirror di
 `nodejs.org/dist`; il file viene comunque verificato con lo
 `SHASUMS256.txt` del mirror).
 
@@ -47,7 +47,7 @@ cronologia, notifiche e preferenze su tutti i PC della stessa rete.
 
 1. Sul PC dove hai l'account: **Impostazioni → Sincronizzazione → Mostra
    codice di associazione**.
-2. Sul nuovo PC: avvia AniStream, nella pagina di accesso scegli **Associa
+2. Sul nuovo PC: avvia AniGate, nella pagina di accesso scegli **Associa
    questo dispositivo** (oppure Impostazioni, se hai già un account), scegli
    il PC trovato in rete o scrivi il suo IP (es. `192.168.1.20`), inserisci
    il codice.
@@ -61,7 +61,7 @@ firmate e cifrate. L'app web resta su localhost.
 
 ### Firewall
 
-- **Windows**: la prima volta che AniStream si avvia, Windows Defender
+- **Windows**: la prima volta che AniGate si avvia, Windows Defender
   Firewall chiede se consentire a "Node.js JavaScript Runtime" di comunicare
   (con il Node portabile il programma è `.runtime\node\node.exe`).
   Spunta **Reti private** (non serve "Reti pubbliche") e conferma. Windows
@@ -84,6 +84,15 @@ non riescono a raggiungere questo.
 
 Impostazioni → Backup → **Esporta JSON** / **Importa**. Il file contiene i
 dati dell'account (niente password né chiavi di sync).
+
+### Aggiornare dal nome di prima (task 010)
+
+L'app ora si chiama AniGate. Basta aggiornare e riavviare come sempre
+(`git pull`, poi `start.cmd`): DB, chiavi del `.env` e immagine profilo
+passano al nome nuovo da soli, una volta. Si rientra una volta per browser
+(il cookie di sessione ha cambiato nome). Un PC già aggiornato e uno non
+ancora aggiornato continuano a sincronizzarsi; i backup esportati prima si
+importano ancora.
 
 ## Sviluppo
 

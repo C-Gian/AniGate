@@ -79,7 +79,7 @@ export async function resolvePlayback(
   return { ok: false, reason: "playback.allFailed" };
 }
 
-type PrefetchHolder = { __anistreamPrefetch?: string | null };
+type PrefetchHolder = { __anigatePrefetch?: string | null };
 
 /**
  * Prefetch del resolve dell'episodio successivo (SPEC §8: mai più di uno alla volta).
@@ -91,12 +91,12 @@ export async function prefetchEpisode(
   adapters?: RegisteredAdapter[],
 ): Promise<boolean> {
   const holder = globalThis as typeof globalThis & PrefetchHolder;
-  if (holder.__anistreamPrefetch) return false;
-  holder.__anistreamPrefetch = `${mediaId}:${episode}`;
+  if (holder.__anigatePrefetch) return false;
+  holder.__anigatePrefetch = `${mediaId}:${episode}`;
   try {
     await resolvePlayback(mediaId, episode, { adapters });
     return true;
   } finally {
-    holder.__anistreamPrefetch = null;
+    holder.__anigatePrefetch = null;
   }
 }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/states/StateBlocks";
 import { Label } from "@/components/ui/label";
 import { importBackupAction } from "@/app/_actions/sync";
+import { AppLoader } from "@/components/brand/AppLoader";
 import { useI18n } from "@/components/i18n/I18nProvider";
 
 /** Import del backup JSON nell'account corrente. */
@@ -25,6 +26,7 @@ export function ImportForm() {
         />
       </div>
       <Button type="submit" variant="soft" disabled={pending}>
+        {pending && <AppLoader size={18} />}
         {t("backup.import")}
       </Button>
       {state?.ok && <InlineMessage kind="ok">{state.ok}</InlineMessage>}

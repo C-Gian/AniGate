@@ -10,7 +10,7 @@ import { getUserById, type User } from "./users";
  * (senza scadenza: sparisce alla chiusura del browser); il DB conserva solo lo
  * SHA-256 del token. Le sessioni non si sincronizzano.
  */
-export const SESSION_COOKIE = "anistream_session";
+export const SESSION_COOKIE = "anigate_session";
 
 /** Limite lato server, oltre il quale la sessione non vale più anche a browser aperto. */
 const SESSION_MAX_AGE_MS = 30 * DAY;

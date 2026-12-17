@@ -7,8 +7,11 @@
 //   icon.png        512×512
 //   apple-icon.png  180×180
 // e toglie le vecchie icone di quella cartella (icon.*, apple-icon.*,
-// favicon.ico). Il logo dell'header (public/logo.svg) non cambia.
-// Se la sorgente non c'è, non tocca nulla e lo dice.
+// favicon.ico). Task 010: genera anche il logo dell'header
+// (public/brand/logo.png, 96×96, mostrato a 28 px) e, se c'è
+// docs/brand/loader.svg, il loader: public/brand/loader.svg (animato, SMIL) e
+// public/brand/loader-static.svg (stesso disegno senza animazioni, per
+// prefers-reduced-motion). Se la sorgente non c'è, non tocca nulla e lo dice.
 //
 // Opzioni: --src <png> e --out <cartella> (per provarlo altrove).
 // Usa sharp, già installato con Next: nessuna dipendenza nuova.
@@ -23,6 +26,8 @@ const arg = (name, fallback) => {
 };
 const src = arg("src", path.join(root, "docs", "brand", "app-icon.png"));
 const out = arg("out", path.join(root, "src", "app"));
+const publicBrand = arg("public", path.join(root, "public", "brand"));
+const loaderSrc = arg("loader", path.join(root, "docs", "brand", "loader.svg"));
 
 if (!fs.existsSync(src)) {
   process.stdout.write(
@@ -84,3 +89,20 @@ fs.writeFileSync(path.join(out, "favicon.ico"), favicon);
 fs.writeFileSync(path.join(out, "icon.png"), await png(512));
 fs.writeFileSync(path.join(out, "apple-icon.png"), await png(180));
 process.stdout.write(`Icone generate in ${path.relative(root, out) || out}: favicon.ico (16/32/48), icon.png (512), apple-icon.png (180).\n`);
+
+// Logo dell'header (task 010): piccolo e nitido anche sugli schermi 2-3x.
+fs.mkdirSync(publicBrand, { recursive: true });
+fs.writeFileSync(path.join(publicBrand, "logo.png"), await png(96));
+process.stdout.write(`Logo dell'header: ${path.relative(root, path.join(publicBrand, "logo.png")) || "logo.png"} (96).\n`);
+
+// Loader (task 010): copia dell'SVG animato e versione ferma senza <animate*>/<set>.
+if (fs.existsSync(loaderSrc)) {
+  const svg = fs.readFileSync(loaderSrc, "utf8");
+  if (/<script|<foreignObject|\bon[a-z]+\s*=|(?:href|src)\s*=\s*"(?!#)/i.test(svg)) {
+    throw new Error("loader.svg non deve avere script, gestori di eventi o risorse esterne");
+  }
+  const still = svg.replace(/<(animate|animateTransform|animateMotion|set)\b[^>]*\/>/g, "").replace(/<(animate|animateTransform|animateMotion|set)\b[^>]*>[\s\S]*?<\/\1>/g, "");
+  fs.writeFileSync(path.join(publicBrand, "loader.svg"), svg);
+  fs.writeFileSync(path.join(publicBrand, "loader-static.svg"), still);
+  process.stdout.write("Loader: public/brand/loader.svg e loader-static.svg.\n");
+}

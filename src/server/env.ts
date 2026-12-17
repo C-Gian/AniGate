@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEGACY } from "@/lib/legacy-names";
 
 const emptyToUndefined = (v: unknown) =>
   typeof v === "string" && v.trim() === "" ? undefined : v;
@@ -14,7 +15,7 @@ const EnvSchema = z.object({
     .min(1, "OUTBOUND_UA mancante"),
   OUTBOUND_PROXY: z.preprocess(emptyToUndefined, z.url().optional()),
   DOH_URL: z.preprocess(emptyToUndefined, z.url().optional()),
-  ANISTREAM_MOCK: flag,
+  ANIGATE_MOCK: flag,
   ANILIST_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
   ANILIST_FIXTURES: flag,
   ANILIST_RECORD: flag,
@@ -40,7 +41,8 @@ export function getEnv(): Env {
 }
 
 export function isMockMode(): boolean {
-  return process.env.ANISTREAM_MOCK === "1";
+  // Task 010: un .env non ancora aggiornato dal bootstrap ha la chiave col vecchio nome.
+  return (process.env.ANIGATE_MOCK || process.env[LEGACY.mockEnv]) === "1";
 }
 
 /** AniList servito da fixture su disco: nessuna chiamata di rete (test e CI). */

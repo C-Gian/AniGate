@@ -533,11 +533,11 @@ const StoredSchema = z.object({
 
 const franchiseKey = (anilistId: number) => `franchise:${anilistId}`;
 
-type FranchiseInflight = { __anistreamFranchise?: Map<number, Promise<StoredItem[]>> };
+type FranchiseInflight = { __anigateFranchise?: Map<number, Promise<StoredItem[]>> };
 function franchiseInflight(): Map<number, Promise<StoredItem[]>> {
   const holder = globalThis as typeof globalThis & FranchiseInflight;
-  holder.__anistreamFranchise ??= new Map();
-  return holder.__anistreamFranchise;
+  holder.__anigateFranchise ??= new Map();
+  return holder.__anigateFranchise;
 }
 
 /** Ricalcola e salva la catena per tutti i suoi titoli: aprire un'altra stagione non chiede più nulla. */

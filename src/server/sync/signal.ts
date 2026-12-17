@@ -11,16 +11,16 @@ export type SyncHooks = {
   syncNow: (reason: string, timeoutMs?: number) => Promise<void>;
 };
 
-type Holder = { __anistreamSyncHooks?: SyncHooks };
+type Holder = { __anigateSyncHooks?: SyncHooks };
 
 export function setSyncHooks(hooks: SyncHooks | undefined): void {
-  (globalThis as typeof globalThis & Holder).__anistreamSyncHooks = hooks;
+  (globalThis as typeof globalThis & Holder).__anigateSyncHooks = hooks;
 }
 
 export function notifyLocalChange(): void {
-  (globalThis as typeof globalThis & Holder).__anistreamSyncHooks?.localChange();
+  (globalThis as typeof globalThis & Holder).__anigateSyncHooks?.localChange();
 }
 
 export async function syncNow(reason: string, timeoutMs?: number): Promise<void> {
-  await (globalThis as typeof globalThis & Holder).__anistreamSyncHooks?.syncNow(reason, timeoutMs);
+  await (globalThis as typeof globalThis & Holder).__anigateSyncHooks?.syncNow(reason, timeoutMs);
 }

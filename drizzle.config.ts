@@ -4,5 +4,5 @@ export default defineConfig({
   dialect: "sqlite",
   schema: "./src/server/db/schema.ts",
   out: "./drizzle",
-  dbCredentials: { url: "./data/anistream.db" },
+  dbCredentials: { url: "./data/anigate.db" },
 });

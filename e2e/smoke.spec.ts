@@ -17,7 +17,7 @@ test("account: senza sessione si va al login; uscita e nuovo accesso", async ({ 
   await anon.close();
 
   const cookies = await page.context().cookies();
-  const session = cookies.find((c) => c.name === "anistream_session");
+  const session = cookies.find((c) => c.name === "anigate_session");
   expect(session?.httpOnly).toBe(true);
   expect(session?.expires).toBe(-1); // cookie di sessione, non persistente
 
@@ -153,7 +153,7 @@ test("impostazioni: preferenze dell'account, servizio di sync, backup JSON", asy
   const file = await (await download).path();
   const fs = await import("node:fs");
   const backup = JSON.parse(fs.readFileSync(file, "utf8"));
-  expect(backup).toMatchObject({ format: "anistream-backup", version: 1, username: "e2e" });
+  expect(backup).toMatchObject({ format: "anigate-backup", version: 1, username: "e2e" });
   expect(backup.watchlist.length).toBeGreaterThan(0);
 
   await page.getByLabel("Backup file (.json)").setInputFiles(file);

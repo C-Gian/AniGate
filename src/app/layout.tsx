@@ -40,7 +40,7 @@ const jetbrains = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
-  return { title: "AniStream", description: t("meta.description") };
+  return { title: "AniGate", description: t("meta.description") };
 }
 
 /** Notifiche nel pannello della campanella. */

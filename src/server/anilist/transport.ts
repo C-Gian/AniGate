@@ -187,11 +187,11 @@ export function createAniListQueue(
 }
 
 type AniListQueue = ReturnType<typeof createAniListQueue>;
-type QueueHolder = { __anistreamAniListQueue?: AniListQueue };
+type QueueHolder = { __anigateAniListQueue?: AniListQueue };
 function sharedQueue(): AniListQueue {
   const holder = globalThis as typeof globalThis & QueueHolder;
-  holder.__anistreamAniListQueue ??= createAniListQueue();
-  return holder.__anistreamAniListQueue;
+  holder.__anigateAniListQueue ??= createAniListQueue();
+  return holder.__anigateAniListQueue;
 }
 
 /** Trasporto di rete di default: POST GraphQL via http.ts (timeout, retry, UA). */
@@ -264,11 +264,11 @@ function writeFixture(file: string, operation: string, variables: Vars, data: un
 }
 
 /** Richieste in corso per chiave di cache: chi chiede lo stesso dato aspetta la stessa richiesta. */
-type InflightHolder = { __anistreamAniListInflight?: Map<string, Promise<unknown>> };
+type InflightHolder = { __anigateAniListInflight?: Map<string, Promise<unknown>> };
 function inflight(): Map<string, Promise<unknown>> {
   const holder = globalThis as typeof globalThis & InflightHolder;
-  holder.__anistreamAniListInflight ??= new Map();
-  return holder.__anistreamAniListInflight;
+  holder.__anigateAniListInflight ??= new Map();
+  return holder.__anigateAniListInflight;
 }
 
 const toAniListError = (error: unknown): AniListError =>

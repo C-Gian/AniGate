@@ -8,12 +8,13 @@ import {
   generateX25519,
   open,
   pairingProof,
+  pairingProofDialect,
   PAIRING_MAX_ATTEMPTS,
+  readSignature,
   seal,
   sign,
-  SIG_HEADERS,
+  signatureHeaders,
   verify,
-  verifyPairingProof,
   MAX_CLOCK_SKEW_MS,
 } from "./crypto";
 import type { SyncContext } from "./state";
@@ -21,7 +22,7 @@ import { ExchangeRequestSchema, MAX_BODY_BYTES, PairRequestSchema, SYNC_PROTOCOL
 
 /**
  * Servizio di sync (SPEC §18): server HTTP separato dall'app, nello stesso
- * processo, sulla sua porta. È l'unica parte di AniStream raggiungibile dalla
+ * processo, sulla sua porta. È l'unica parte di AniGate raggiungibile dalla
  * rete locale ed espone SOLO tre endpoint:
  *
  *   GET  /sync/v1/hello     chi sono (id e nome del dispositivo)
@@ -89,7 +90,7 @@ function rememberNonce(ctx: SyncContext, key: string): boolean {
 }
 
 function handleHello(ctx: SyncContext, res: http.ServerResponse): void {
-  sendJson(res, 200, { app: "anistream", protocol: SYNC_PROTOCOL, deviceId: localDeviceId(ctx.db), name: ctx.state.deviceName });
+  sendJson(res, 200, { app: "anigate", protocol: SYNC_PROTOCOL, deviceId: localDeviceId(ctx.db), name: ctx.state.deviceName });
 }
 
 async function handlePair(ctx: SyncContext, req: http.IncomingMessage, res: http.ServerResponse, hooks: Hooks) {
@@ -101,7 +102,9 @@ async function handlePair(ctx: SyncContext, req: http.IncomingMessage, res: http
     ctx.state.pairing = null;
     throw new HttpError(403, "nessun codice attivo: genera un codice nelle Impostazioni dell'altro dispositivo");
   }
-  if (!verifyPairingProof(pairing.code, "request", [p.deviceId, p.publicKey], p.proof)) {
+  // Task 010: un PC non ancora aggiornato usa le etichette di prima; si risponde nel suo dialetto.
+  const dialect = pairingProofDialect(pairing.code, "request", [p.deviceId, p.publicKey], p.proof);
+  if (!dialect) {
     pairing.attempts++;
     if (pairing.attempts >= PAIRING_MAX_ATTEMPTS) ctx.state.pairing = null;
     throw new HttpError(403, "codice errato");
@@ -111,12 +114,12 @@ async function handlePair(ctx: SyncContext, req: http.IncomingMessage, res: http
   const keys = generateX25519();
   let sharedKey: string;
   try {
-    sharedKey = deriveSharedKey(keys, p.publicKey, pairing.code, self, p.deviceId);
+    sharedKey = deriveSharedKey(keys, p.publicKey, pairing.code, self, p.deviceId, dialect);
   } catch {
     throw new HttpError(400, "chiave pubblica non valida");
   }
   savePairedPeer(ctx.db, { deviceId: p.deviceId, name: p.name, host: plainAddress(req.socket.remoteAddress), port: p.port, sharedKey });
-  const proof = pairingProof(pairing.code, "response", [self, keys.publicKey, p.publicKey]);
+  const proof = pairingProof(pairing.code, "response", [self, keys.publicKey, p.publicKey], dialect);
   ctx.state.pairing = null;
   sendJson(res, 200, { deviceId: self, name: ctx.state.deviceName, publicKey: keys.publicKey, proof });
   hooks.onPaired?.(p.deviceId);
@@ -127,11 +130,12 @@ async function handleExchange(ctx: SyncContext, req: http.IncomingMessage, res: 
     const v = req.headers[name];
     return typeof v === "string" ? v : "";
   };
-  const s = { device: header(SIG_HEADERS.device), ts: header(SIG_HEADERS.ts), nonce: header(SIG_HEADERS.nonce), sig: header(SIG_HEADERS.sig) };
+  // Task 010: firma coi nomi nuovi o (PC non ancora aggiornato) con quelli di prima; la risposta usa lo stesso dialetto.
+  const { s, dialect } = readSignature(header);
   const peer = s.device ? getPeer(ctx.db, s.device) : undefined;
   if (!peer) throw new HttpError(401, "dispositivo non associato");
   const body = await readBody(req);
-  const check = verify(peer.sharedKey, "req", "POST", "/sync/v1/exchange", s, body);
+  const check = verify(peer.sharedKey, "req", "POST", "/sync/v1/exchange", s, body, Date.now(), dialect);
   if (!check.ok) throw new HttpError(401, check.reason);
   if (!rememberNonce(ctx, `${s.device}:${s.nonce}`)) throw new HttpError(401, "richiesta ripetuta");
 
@@ -154,15 +158,12 @@ async function handleExchange(ctx: SyncContext, req: http.IncomingMessage, res: 
 
   const answer: ExchangeResponse = { changes: mine.rows, upTo: mine.upTo, more: mine.more, maxRev: mine.maxRev, ack: r.upTo };
   const out = seal(peer.sharedKey, Buffer.from(JSON.stringify(answer)));
-  const rs = sign(peer.sharedKey, "res", "POST", s.nonce, localDeviceId(ctx.db), out);
+  const rs = sign(peer.sharedKey, "res", "POST", s.nonce, localDeviceId(ctx.db), out, Date.now(), dialect);
   res.writeHead(200, {
     "content-type": "application/octet-stream",
     "content-length": out.length,
     "cache-control": "no-store",
-    [SIG_HEADERS.device]: rs.device,
-    [SIG_HEADERS.ts]: rs.ts,
-    [SIG_HEADERS.nonce]: rs.nonce,
-    [SIG_HEADERS.sig]: rs.sig,
+    ...signatureHeaders(rs, dialect),
   });
   res.end(out);
 }

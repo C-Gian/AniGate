@@ -107,7 +107,7 @@ describe("retry", () => {
 
 describe("buildHeaders", () => {
   it("usa OUTBOUND_UA e rifiuta protocolli non http(s)", () => {
-    expect(buildHeaders("https://a.test/x")).toEqual({ "User-Agent": "AniStreamTest/1.0" });
+    expect(buildHeaders("https://a.test/x")).toEqual({ "User-Agent": "AniGateTest/1.0" });
     expect(() => buildHeaders("file:///etc/passwd")).toThrow(UpstreamError);
   });
 });

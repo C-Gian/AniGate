@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system AniStream (task 007, export di Claude Design in docs/design/).
+ * Design system AniGate (task 007, export di Claude Design in docs/design/).
  * Un solo tema, scuro. Grigi neutri; un solo colore nella UI, il persimmon
  * (`brand`), per lo stato (avanzamento, corrente, non letto, focus); l'azione
  * principale di ogni vista è bianca (`primary`).

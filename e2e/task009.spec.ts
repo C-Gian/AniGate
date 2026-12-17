@@ -117,7 +117,7 @@ test("barra di ricerca: mostra la q su /search, si svuota uscendo e aprendo un r
   // Uscendo da /search si svuota e il menu si chiude.
   await box.fill(QUERY);
   await expect(menu).toBeVisible();
-  await page.getByRole("link", { name: "AniStream, home" }).click();
+  await page.getByRole("link", { name: "AniGate, home" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(box).toHaveValue("");
   await expect(menu).toHaveCount(0);

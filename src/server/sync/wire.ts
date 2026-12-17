@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IncomingWatchlistStateSchema } from "../watchlist";
+import { LEGACY } from "@/lib/legacy-names";
 
 /**
  * Formato dei dati scambiati tra dispositivi (SPEC §18). Tutto ciò che arriva
@@ -116,7 +117,8 @@ export const ExchangeResponseSchema = z.object({ changes: Rows, upTo: Rev, more:
 export type ExchangeResponse = z.infer<typeof ExchangeResponseSchema>;
 
 export const HelloSchema = z.object({
-  app: z.literal("anistream"),
+  // Task 010: anche i PC non ancora aggiornati.
+  app: z.enum(["anigate", LEGACY.sync.app]),
   protocol: z.literal(SYNC_PROTOCOL),
   deviceId: UuidSchema,
   name: DeviceNameSchema,

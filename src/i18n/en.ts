@@ -6,7 +6,7 @@
 export const en = {
   "meta.description": "Local catalogue and player.",
   "nav.main": "Main",
-  "nav.home": "AniStream, home",
+  "nav.home": "AniGate, home",
   "auth.signIn": "Sign in",
   "auth.signUp": "Sign up",
   "nav.profile": "Profile",
@@ -294,7 +294,7 @@ export const en = {
   "profile.nameEmpty": "The display name cannot be empty.",
   "profile.nameMax": "The display name can have at most 40 characters.",
   "backup.notJson": "The file is not JSON.",
-  "backup.invalid": "The file is not a valid AniStream backup.",
+  "backup.invalid": "The file is not a valid AniGate backup.",
   "pair.codeLength": "The code has 8 characters (e.g. ABCD-EF23).",
   "pair.needIp": "Type an IP address (e.g. 192.168.1.20 or 192.168.1.20:3210).",
   "pair.privateOnly": "Only private network addresses are allowed (e.g. 192.168.x.x, 10.x.x.x).",

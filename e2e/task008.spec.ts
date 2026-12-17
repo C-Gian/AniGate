@@ -158,7 +158,7 @@ test("player: niente 85 s né screenshot, sorgenti e controlli a scomparsa, riga
 
   // Progresso salvato in pausa; tornando alla home dal logo (cache del router) "Continua a guardare" è aggiornato.
   await expect(player).toHaveAttribute("data-saved-position", /^[1-9]\d*$/, { timeout: 15_000 });
-  await page.getByRole("link", { name: "AniStream, home" }).click();
+  await page.getByRole("link", { name: "AniGate, home" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("continue-item").first()).toContainText("Ep. 1");
 });

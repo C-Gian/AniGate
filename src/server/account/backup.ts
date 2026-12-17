@@ -10,6 +10,7 @@ import { notifyLocalChange } from "../sync/signal";
 import { IsoSchema, MediaSnapshotSchema, type WireRow } from "../sync/wire";
 import { nowIso } from "../time";
 import { IncomingWatchlistStateSchema, normalizeWatchlistState } from "../watchlist";
+import { LEGACY } from "@/lib/legacy-names";
 
 /**
  * Backup JSON dell'account (Impostazioni → Esporta / Importa, SPEC §18).
@@ -18,13 +19,14 @@ import { IncomingWatchlistStateSchema, normalizeWatchlistState } from "../watchl
  * chiavi di sync o cache. L'import unisce con la stessa regola della sync:
  * per ogni riga vince la modifica più recente.
  */
-export const BACKUP_FORMAT = "anistream-backup";
+export const BACKUP_FORMAT = "anigate-backup";
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 const Deleted = IsoSchema.nullable();
 
 export const BackupSchema = z.object({
-  format: z.literal(BACKUP_FORMAT),
+  // Task 010: anche i backup esportati prima del rename.
+  format: z.enum([BACKUP_FORMAT, LEGACY.backupFormat]),
   version: z.literal(1),
   exportedAt: IsoSchema,
   username: z.string().max(64),
@@ -115,7 +117,7 @@ export function parseBackup(text: string): Backup {
     throw new BackupError("Il file non è JSON.");
   }
   const parsed = BackupSchema.safeParse(data);
-  if (!parsed.success) throw new BackupError("Il file non è un backup di AniStream valido.");
+  if (!parsed.success) throw new BackupError("Il file non è un backup di AniGate valido.");
   return parsed.data;
 }
 

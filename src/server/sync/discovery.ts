@@ -5,14 +5,18 @@ import { isPrivateAddress } from "./net";
 import { getPeer, updatePeerAddress, updatePeerName } from "./peers";
 import type { SyncContext } from "./state";
 import { nowIso } from "../time";
+import { LEGACY } from "@/lib/legacy-names";
 
 /**
  * Scoperta dei dispositivi sulla LAN con mDNS/DNS-SD (SPEC §18), tipo di
- * servizio `_anistream-sync._tcp`. Pubblica questo dispositivo e cerca gli
+ * servizio `_anigate-sync._tcp`. Pubblica questo dispositivo e cerca gli
  * altri; per quelli già associati aggiorna l'indirizzo e avvisa il motore.
  * Se mDNS non funziona, in Impostazioni si inserisce l'IP a mano.
+ * Task 010: si pubblica e si cerca anche il tipo di servizio di prima del
+ * rename, così un PC aggiornato e uno no continuano a vedersi.
  */
-export const SERVICE_TYPE = "anistream-sync";
+export const SERVICE_TYPE = "anigate-sync";
+const SERVICE_TYPES = [SERVICE_TYPE, LEGACY.sync.serviceType] as const;
 const REFRESH_MS = 30_000;
 
 type Stop = () => void;
@@ -28,13 +32,15 @@ export function startDiscovery(ctx: SyncContext, onPeerSeen: (deviceId: string) 
     ctx.state.mdns = { status: "error", error: error instanceof Error ? error.message : String(error) };
   });
   try {
-    bonjour.publish({
-      name: `AniStream ${ctx.state.deviceName} ${self.slice(0, 8)}`,
-      type: SERVICE_TYPE,
-      port: ctx.state.port,
-      txt: { id: self, name: ctx.state.deviceName, v: "1" },
-    });
-    const browser = bonjour.find({ type: SERVICE_TYPE }, (service) => {
+    for (const type of SERVICE_TYPES) {
+      bonjour.publish({
+        name: `AniGate ${ctx.state.deviceName} ${self.slice(0, 8)}`,
+        type,
+        port: ctx.state.port,
+        txt: { id: self, name: ctx.state.deviceName, v: "1" },
+      });
+    }
+    const onService = (service: Service) => {
       const txt = (service.txt ?? {}) as Record<string, unknown>;
       const deviceId = typeof txt.id === "string" ? txt.id : "";
       const name = typeof txt.name === "string" ? txt.name.slice(0, 64) : service.name;
@@ -47,17 +53,21 @@ export function startDiscovery(ctx: SyncContext, onPeerSeen: (deviceId: string) 
         if (peer.name !== name) updatePeerName(ctx.db, deviceId, name);
         onPeerSeen(deviceId);
       }
+    };
+    const browsers = SERVICE_TYPES.map((type) => {
+      const browser = bonjour.find({ type }, onService);
+      browser.on("down", (service: Service) => {
+        const txt = (service.txt ?? {}) as Record<string, unknown>;
+        if (typeof txt.id === "string") ctx.state.discovered.delete(txt.id);
+      });
+      return browser;
     });
-    browser.on("down", (service) => {
-      const txt = (service.txt ?? {}) as Record<string, unknown>;
-      if (typeof txt.id === "string") ctx.state.discovered.delete(txt.id);
-    });
-    const timer = setInterval(() => browser.update(), REFRESH_MS);
+    const timer = setInterval(() => browsers.forEach((b) => b.update()), REFRESH_MS);
     timer.unref();
     if (ctx.state.mdns.status !== "error") ctx.state.mdns = { status: "on" };
     return () => {
       clearInterval(timer);
-      browser.stop();
+      browsers.forEach((b) => b.stop());
       bonjour.unpublishAll(() => bonjour.destroy());
     };
   } catch (error) {

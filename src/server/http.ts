@@ -42,11 +42,12 @@ export function buildHeaders(url: string | URL): Record<string, string> {
     throw new UpstreamError("invalid", `protocollo non supportato: ${target.protocol}`);
   }
   const origin = target.origin;
-  return {
-    "User-Agent": getEnv().OUTBOUND_UA,
-    Referer: `${origin}/`,
-    Origin: origin,
-  };
+	return {
+		"User-Agent": getEnv().OUTBOUND_UA,
+		"Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
+		Referer: `${origin}/`,
+		Origin: origin,
+	  };
 }
 
 export type DispatcherOptions = {
@@ -63,20 +64,20 @@ export function createDispatcher(options: DispatcherOptions = {}): Dispatcher {
   return new Agent({ connect: { lookup: options.lookup ?? dns.lookup } });
 }
 
-type DispatcherHolder = { __anistreamDispatcher?: Dispatcher };
+type DispatcherHolder = { __anigateDispatcher?: Dispatcher };
 
 /** Dispatcher condiviso, costruito da `OUTBOUND_PROXY` al primo uso. */
 export function getDispatcher(): Dispatcher {
   const holder = globalThis as typeof globalThis & DispatcherHolder;
-  if (!holder.__anistreamDispatcher) {
+  if (!holder.__anigateDispatcher) {
     const env = getEnv();
-    holder.__anistreamDispatcher = createDispatcher({
+    holder.__anigateDispatcher = createDispatcher({
       proxyUrl: env.OUTBOUND_PROXY,
       lookup:
         !env.OUTBOUND_PROXY && env.DOH_URL ? createDohLookup(env.DOH_URL) : undefined,
     });
   }
-  return holder.__anistreamDispatcher;
+  return holder.__anigateDispatcher;
 }
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;

@@ -1,4 +1,4 @@
-# Avvio di AniStream su Windows (PowerShell): .\start.ps1  (start.cmd lo lancia)
+# Avvio di AniGate su Windows (PowerShell): .\start.ps1  (start.cmd lo lancia)
 # 1. Trova Node: quello di sistema se e' della serie giusta (.nvmrc), altrimenti
 #    quello portabile in .runtime\node; se manca, scarica da nodejs.org la
 #    versione esatta di .node-version, la verifica con SHASUMS256.txt e la
@@ -22,7 +22,7 @@ $RuntimeDir = Join-Path $PSScriptRoot '.runtime'
 $NodeHome = Join-Path $RuntimeDir 'node'
 $NodeExe = Join-Path $NodeHome 'node.exe'
 $Mirror = 'https://nodejs.org/dist'
-if ($env:ANISTREAM_NODE_MIRROR) { $Mirror = $env:ANISTREAM_NODE_MIRROR.TrimEnd('/') }
+if ($env:ANIGATE_NODE_MIRROR) { $Mirror = $env:ANIGATE_NODE_MIRROR.TrimEnd('/') }
 $MinFreeBytes = 300MB
 $script:TempDir = $null
 
@@ -94,7 +94,7 @@ function Get-WindowsArch {
         default {
             Stop-Start "Architettura non supportata: $a." @(
                 "Node $Wanted esiste per Windows solo a 64 bit (x64 e arm64).",
-                'Su questo PC AniStream non puo'' funzionare.'
+                'Su questo PC AniGate non puo'' funzionare.'
             )
         }
     }

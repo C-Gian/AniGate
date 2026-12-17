@@ -4,7 +4,7 @@ import { fetchWithRetry } from "./http";
 export const NTFY_TIMEOUT_MS = 5_000;
 
 /** Gli header HTTP accettano solo ASCII stampabile. */
-const asciiHeader = (v: string) => v.replace(/[^ -~]/g, "").trim() || "AniStream";
+const asciiHeader = (v: string) => v.replace(/[^ -~]/g, "").trim() || "AniGate";
 
 /**
  * Invio a ntfy (SPEC §11): opzionale (NTFY_URL), fire-and-forget, timeout 5s,

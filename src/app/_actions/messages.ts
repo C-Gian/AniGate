@@ -20,7 +20,7 @@ const SERVER_MESSAGES: Record<string, MessageKey> = {
   "Il nome visualizzato non può essere vuoto.": "profile.nameEmpty",
   "Il nome visualizzato può avere al massimo 40 caratteri.": "profile.nameMax",
   "Il file non è JSON.": "backup.notJson",
-  "Il file non è un backup di AniStream valido.": "backup.invalid",
+  "Il file non è un backup di AniGate valido.": "backup.invalid",
   "Il codice è di 8 caratteri (es. ABCD-EF23).": "pair.codeLength",
   "Scrivi un indirizzo IP (es. 192.168.1.20 o 192.168.1.20:3210).": "pair.needIp",
   "Sono ammessi solo indirizzi della rete privata (es. 192.168.x.x, 10.x.x.x).": "pair.privateOnly",

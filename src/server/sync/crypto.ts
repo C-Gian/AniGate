@@ -12,6 +12,7 @@ import {
   timingSafeEqual,
   type KeyObject,
 } from "node:crypto";
+import { LEGACY } from "@/lib/legacy-names";
 
 /**
  * Crittografia della sync (SPEC §18), solo node:crypto.
@@ -23,6 +24,46 @@ import {
  * per cifrare il corpo con AES-256-GCM. Chi intercetta lo scambio non ottiene
  * la chiave (non ha le chiavi private).
  */
+
+/**
+ * Identificativi del protocollo (etichette HMAC/HKDF e header). Task 010: dal
+ * rename quelli nuovi; i PC non ancora aggiornati usano quelli di prima
+ * (`LEGACY_DIALECT`), che restano accettati e vengono mandati insieme ai
+ * nuovi, così un PC aggiornato e uno no si sincronizzano lo stesso.
+ */
+export type Dialect = {
+  name: "current" | "legacy";
+  pairLabel: string;
+  keyLabel: string;
+  sigLabel: string;
+  headers: { device: string; ts: string; nonce: string; sig: string };
+};
+
+const headersWith = (prefix: string) => ({
+  device: `${prefix}device`,
+  ts: `${prefix}ts`,
+  nonce: `${prefix}nonce`,
+  sig: `${prefix}sig`,
+});
+
+export const CURRENT_DIALECT: Dialect = {
+  name: "current",
+  pairLabel: "ANIGATE-PAIR-1",
+  keyLabel: "ANIGATE-SYNC-KEY-1",
+  sigLabel: "ANIGATE-SYNC-1",
+  headers: headersWith("x-anigate-"),
+};
+
+export const LEGACY_DIALECT: Dialect = {
+  name: "legacy",
+  pairLabel: LEGACY.sync.pairLabel,
+  keyLabel: LEGACY.sync.keyLabel,
+  sigLabel: LEGACY.sync.sigLabel,
+  headers: headersWith(LEGACY.sync.headerPrefix),
+};
+
+/** In ricezione: prima i nomi nuovi, poi quelli dei PC non aggiornati. */
+export const DIALECTS = [CURRENT_DIALECT, LEGACY_DIALECT] as const;
 
 export const PAIRING_CODE_TTL_MS = 5 * 60_000;
 export const PAIRING_MAX_ATTEMPTS = 5;
@@ -45,12 +86,17 @@ export function safeEqual(a: Buffer, b: Buffer): boolean {
 }
 
 /** Prova di conoscenza del codice, legata alle chiavi pubbliche scambiate. */
-export function pairingProof(code: string, label: string, parts: string[]): string {
-  return hmac(normalizePairingCode(code), ["ANISTREAM-PAIR-1", label, ...parts].join("\n")).toString("base64url");
+export function pairingProof(code: string, label: string, parts: string[], dialect: Dialect = CURRENT_DIALECT): string {
+  return hmac(normalizePairingCode(code), [dialect.pairLabel, label, ...parts].join("\n")).toString("base64url");
 }
 
-export function verifyPairingProof(code: string, label: string, parts: string[], proof: string): boolean {
-  return safeEqual(Buffer.from(pairingProof(code, label, parts), "base64url"), Buffer.from(proof, "base64url"));
+export function verifyPairingProof(code: string, label: string, parts: string[], proof: string, dialect: Dialect = CURRENT_DIALECT): boolean {
+  return safeEqual(Buffer.from(pairingProof(code, label, parts, dialect), "base64url"), Buffer.from(proof, "base64url"));
+}
+
+/** Dialetto con cui la prova è valida (nuovo o dei PC non aggiornati), o null. */
+export function pairingProofDialect(code: string, label: string, parts: string[], proof: string): Dialect | null {
+  return DIALECTS.find((d) => verifyPairingProof(code, label, parts, proof, d)) ?? null;
 }
 
 export type X25519Pair = { privateKey: KeyObject; publicKey: string };
@@ -69,10 +115,11 @@ export function deriveSharedKey(
   code: string,
   deviceA: string,
   deviceB: string,
+  dialect: Dialect = CURRENT_DIALECT,
 ): string {
   const peer = createPublicKey({ key: { kty: "OKP", crv: "X25519", x: peerPublicKey }, format: "jwk" });
   const secret = diffieHellman({ privateKey: own.privateKey, publicKey: peer });
-  const info = ["ANISTREAM-SYNC-KEY-1", ...[deviceA, deviceB].sort()].join("\n");
+  const info = [dialect.keyLabel, ...[deviceA, deviceB].sort()].join("\n");
   return Buffer.from(hkdfSync("sha256", secret, normalizePairingCode(code), info, 64)).toString("base64url");
 }
 
@@ -84,21 +131,16 @@ function splitKey(sharedKey: string): { mac: Buffer; enc: Buffer } {
 
 // --- Richieste firmate --------------------------------------------------------
 
-export const SIG_HEADERS = {
-  device: "x-anistream-device",
-  ts: "x-anistream-ts",
-  nonce: "x-anistream-nonce",
-  sig: "x-anistream-sig",
-} as const;
+export const SIG_HEADERS = CURRENT_DIALECT.headers;
 
 /** Finestra di validità di una firma (orologi dei due PC non perfettamente allineati). */
 export const MAX_CLOCK_SKEW_MS = 5 * 60_000;
 
 export type Signature = { device: string; ts: string; nonce: string; sig: string };
 
-function canonical(kind: "req" | "res", method: string, path: string, s: Omit<Signature, "sig">, body: Buffer): string {
+function canonical(kind: "req" | "res", method: string, path: string, s: Omit<Signature, "sig">, body: Buffer, dialect: Dialect): string {
   const bodyHash = createHash("sha256").update(body).digest("hex");
-  return ["ANISTREAM-SYNC-1", kind, method.toUpperCase(), path, s.device, s.ts, s.nonce, bodyHash].join("\n");
+  return [dialect.sigLabel, kind, method.toUpperCase(), path, s.device, s.ts, s.nonce, bodyHash].join("\n");
 }
 
 /**
@@ -113,9 +155,10 @@ export function sign(
   device: string,
   body: Buffer,
   now = Date.now(),
+  dialect: Dialect = CURRENT_DIALECT,
 ): Signature {
   const base = { device, ts: String(now), nonce: randomBytes(16).toString("base64url") };
-  return { ...base, sig: hmac(splitKey(sharedKey).mac, canonical(kind, method, path, base, body)).toString("base64url") };
+  return { ...base, sig: hmac(splitKey(sharedKey).mac, canonical(kind, method, path, base, body, dialect)).toString("base64url") };
 }
 
 export function verify(
@@ -126,12 +169,13 @@ export function verify(
   s: Signature,
   body: Buffer,
   now = Date.now(),
+  dialect: Dialect = CURRENT_DIALECT,
 ): { ok: true } | { ok: false; reason: string } {
   const ts = Number(s.ts);
   if (!Number.isFinite(ts) || Math.abs(now - ts) > MAX_CLOCK_SKEW_MS) {
     return { ok: false, reason: "orario della richiesta fuori tolleranza (controlla l'ora dei due PC)" };
   }
-  const expected = hmac(splitKey(sharedKey).mac, canonical(kind, method, path, s, body));
+  const expected = hmac(splitKey(sharedKey).mac, canonical(kind, method, path, s, body, dialect));
   return safeEqual(expected, Buffer.from(s.sig, "base64url")) ? { ok: true } : { ok: false, reason: "firma non valida" };
 }
 
@@ -150,4 +194,16 @@ export function open(sharedKey: string, sealed: Buffer): Buffer {
   const decipher = createDecipheriv("aes-256-gcm", splitKey(sharedKey).enc, sealed.subarray(0, 12));
   decipher.setAuthTag(sealed.subarray(12, 28));
   return Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]);
+}
+
+/** Header HTTP di una firma nel dialetto indicato. */
+export function signatureHeaders(s: Signature, dialect: Dialect): Record<string, string> {
+  return { [dialect.headers.device]: s.device, [dialect.headers.ts]: s.ts, [dialect.headers.nonce]: s.nonce, [dialect.headers.sig]: s.sig };
+}
+
+/** Firma letta dagli header nel primo dialetto presente (nuovo, poi quello dei PC non aggiornati). */
+export function readSignature(get: (name: string) => string | undefined): { s: Signature; dialect: Dialect } {
+  const dialect = DIALECTS.find((d) => get(d.headers.device)) ?? CURRENT_DIALECT;
+  const h = dialect.headers;
+  return { s: { device: get(h.device) ?? "", ts: get(h.ts) ?? "", nonce: get(h.nonce) ?? "", sig: get(h.sig) ?? "" }, dialect };
 }

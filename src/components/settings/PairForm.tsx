@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { pairAction } from "@/app/_actions/sync";
+import { AppLoader } from "@/components/brand/AppLoader";
 import { useI18n } from "@/components/i18n/I18nProvider";
 
 export type DiscoveredView = { deviceId: string; name: string; address: string };
@@ -38,6 +39,7 @@ export function PairForm({ discovered }: { discovered: DiscoveredView[] }) {
       </div>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <Button type="submit" variant="primary" disabled={pending}>
+          {pending && <AppLoader size={18} />}
           {pending ? t("pair.pending") : t("pair.submit")}
         </Button>
         {state?.ok && <InlineMessage kind="ok">{state.ok}</InlineMessage>}

@@ -14,7 +14,7 @@ const PORT_B = 3101;
 const record = process.env.ANILIST_RECORD === "1";
 
 const common = {
-  ANISTREAM_MOCK: "1",
+  ANIGATE_MOCK: "1",
   ANILIST_FIXTURES: record ? "0" : "1",
   ANILIST_RECORD: record ? "1" : "0",
   NEXT_TELEMETRY_DISABLED: "1",
@@ -25,7 +25,7 @@ const common = {
   DOH_URL: "",
   OUTBOUND_PROXY: "",
   SYNC_MDNS: "0",
-  ...(record ? {} : { OUTBOUND_UA: "AniStream-e2e/1.0" }),
+  ...(record ? {} : { OUTBOUND_UA: "AniGate-e2e/1.0" }),
 };
 
 export default defineConfig({

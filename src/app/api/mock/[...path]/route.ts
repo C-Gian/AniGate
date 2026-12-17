@@ -16,7 +16,7 @@ const notFound = () =>
   new Response("not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
 /**
- * Endpoint del provider finto, attivi solo con ANISTREAM_MOCK=1:
+ * Endpoint del provider finto, attivi solo con ANIGATE_MOCK=1:
  *   /api/mock/episodes/:anilistId → JSON episodi
  *   /api/mock/subs/:epId.srt      → sottotitoli SRT
  *   /api/mock/hls/<file>          → stream HLS locale (fixtures/hls)

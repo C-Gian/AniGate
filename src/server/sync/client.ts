@@ -5,17 +5,21 @@ import { applyChanges, collectChanges } from "./merge";
 import { hostForUrl, isPrivateAddress } from "./net";
 import { getPeer, recordSyncFailure, recordSyncSuccess, resetCursors, savePairedPeer, type Peer } from "./peers";
 import {
+  CURRENT_DIALECT,
   deriveSharedKey,
   generateX25519,
+  LEGACY_DIALECT,
   normalizePairingCode,
   open,
   pairingProof,
+  readSignature,
   seal,
   sign,
-  SIG_HEADERS,
+  signatureHeaders,
   verify,
   verifyPairingProof,
 } from "./crypto";
+import { LEGACY } from "@/lib/legacy-names";
 import type { SyncContext } from "./state";
 import {
   ErrorBodySchema,
@@ -42,17 +46,17 @@ export class SyncError extends Error {
   }
 }
 
-type Holder = { __anistreamSyncAgent?: Dispatcher };
+type Holder = { __anigateSyncAgent?: Dispatcher };
 
 function agent(): Dispatcher {
   const holder = globalThis as typeof globalThis & Holder;
-  holder.__anistreamSyncAgent ??= new Agent({
+  holder.__anigateSyncAgent ??= new Agent({
     connect: { timeout: SYNC_TIMEOUT_MS },
     headersTimeout: SYNC_TIMEOUT_MS,
     bodyTimeout: SYNC_TIMEOUT_MS,
     keepAliveTimeout: 4_000,
   });
-  return holder.__anistreamSyncAgent;
+  return holder.__anigateSyncAgent;
 }
 
 type RawResponse = { status: number; headers: Record<string, string>; body: Buffer };
@@ -120,7 +124,7 @@ function errorText(res: RawResponse): string {
 /** Chi risponde a questo indirizzo? (endpoint pubblico del servizio di sync) */
 export async function fetchHello(host: string, port: number): Promise<Hello> {
   const res = await call(host, port, "GET", "/sync/v1/hello");
-  if (res.status !== 200) throw new SyncError(`nessun AniStream a questo indirizzo (${errorText(res)})`);
+  if (res.status !== 200) throw new SyncError(`nessun AniGate a questo indirizzo (${errorText(res)})`);
   return parseJson(HelloSchema, res.body, "hello");
 }
 
@@ -131,6 +135,9 @@ export async function fetchHello(host: string, port: number): Promise<Hello> {
 export async function pairWithDevice(ctx: SyncContext, host: string, port: number, rawCode: string): Promise<Peer> {
   const code = normalizePairingCode(rawCode);
   if (!/^[A-Z2-9]{8}$/.test(code)) throw new SyncError("Il codice è di 8 caratteri (es. ABCD-EF23).");
+  // Task 010: un PC non ancora aggiornato si presenta col vecchio nome e si associa con le sue etichette.
+  const hello = await fetchHello(host, port);
+  const dialect = hello.app === LEGACY.sync.app ? LEGACY_DIALECT : CURRENT_DIALECT;
   const deviceId = localDeviceId(ctx.db);
   const keys = generateX25519();
   const payload = {
@@ -138,16 +145,16 @@ export async function pairWithDevice(ctx: SyncContext, host: string, port: numbe
     name: ctx.state.deviceName,
     port: ctx.state.port,
     publicKey: keys.publicKey,
-    proof: pairingProof(code, "request", [deviceId, keys.publicKey]),
+    proof: pairingProof(code, "request", [deviceId, keys.publicKey], dialect),
   };
   const res = await call(host, port, "POST", "/sync/v1/pair", Buffer.from(JSON.stringify(payload)));
   if (res.status !== 200) throw new SyncError(`associazione rifiutata: ${errorText(res)}`);
   const answer = parseJson(PairResponseSchema, res.body, "associazione");
   if (answer.deviceId === deviceId) throw new SyncError("questo è lo stesso dispositivo");
-  if (!verifyPairingProof(code, "response", [answer.deviceId, answer.publicKey, keys.publicKey], answer.proof)) {
+  if (!verifyPairingProof(code, "response", [answer.deviceId, answer.publicKey, keys.publicKey], answer.proof, dialect)) {
     throw new SyncError("l'altro dispositivo non conosce il codice: associazione annullata");
   }
-  const sharedKey = deriveSharedKey(keys, answer.publicKey, code, deviceId, answer.deviceId);
+  const sharedKey = deriveSharedKey(keys, answer.publicKey, code, deviceId, answer.deviceId, dialect);
   savePairedPeer(ctx.db, { deviceId: answer.deviceId, name: answer.name, host, port, sharedKey });
   const peer = getPeer(ctx.db, answer.deviceId);
   if (!peer) throw new SyncError("associazione non salvata");
@@ -161,23 +168,22 @@ async function exchangeOnce(ctx: SyncContext, peer: Peer, req: ExchangeRequest) 
   const self = localDeviceId(ctx.db);
   const path = "/sync/v1/exchange";
   const body = seal(peer.sharedKey, Buffer.from(JSON.stringify(req)));
-  const s = sign(peer.sharedKey, "req", "POST", path, self, body);
+  // Task 010: firma doppia, coi nomi nuovi e con quelli di prima: un PC non ancora
+  // aggiornato legge i suoi header, uno aggiornato quelli nuovi.
+  const sigs = {
+    current: sign(peer.sharedKey, "req", "POST", path, self, body, Date.now(), CURRENT_DIALECT),
+    legacy: sign(peer.sharedKey, "req", "POST", path, self, body, Date.now(), LEGACY_DIALECT),
+  };
   const res = await call(peer.host, peer.port, "POST", path, body, {
-    [SIG_HEADERS.device]: s.device,
-    [SIG_HEADERS.ts]: s.ts,
-    [SIG_HEADERS.nonce]: s.nonce,
-    [SIG_HEADERS.sig]: s.sig,
+    ...signatureHeaders(sigs.current, CURRENT_DIALECT),
+    ...signatureHeaders(sigs.legacy, LEGACY_DIALECT),
   });
   if (res.status === 401) throw new SyncError(`l'altro dispositivo non riconosce l'associazione (${errorText(res)}): associali di nuovo`);
   if (res.status !== 200) throw new SyncError(`scambio rifiutato: ${errorText(res)}`);
-  const rs = {
-    device: res.headers[SIG_HEADERS.device] ?? "",
-    ts: res.headers[SIG_HEADERS.ts] ?? "",
-    nonce: res.headers[SIG_HEADERS.nonce] ?? "",
-    sig: res.headers[SIG_HEADERS.sig] ?? "",
-  };
+  const { s: rs, dialect } = readSignature((name) => res.headers[name]);
   if (rs.device !== peer.deviceId) throw new SyncError("risposta da un dispositivo diverso");
-  const check = verify(peer.sharedKey, "res", "POST", s.nonce, rs, res.body);
+  const asked = dialect.name === "legacy" ? sigs.legacy : sigs.current;
+  const check = verify(peer.sharedKey, "res", "POST", asked.nonce, rs, res.body, Date.now(), dialect);
   if (!check.ok) throw new SyncError(`risposta non autentica: ${check.reason}`);
   let plain: Buffer;
   try {

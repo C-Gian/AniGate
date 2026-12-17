@@ -114,7 +114,7 @@ describe("/api/proxy", () => {
       { fetchImpl },
     );
     expect(fetchImpl.mock.calls[0][1].headers).toEqual({
-      "User-Agent": "AniStreamTest/1.0",
+      "User-Agent": "AniGateTest/1.0",
       Range: "bytes=0-2",
       "Content-Type": "application/octet-stream",
     });

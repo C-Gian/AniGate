@@ -10,7 +10,7 @@ export function GET(request: NextRequest): NextResponse {
   return new NextResponse(JSON.stringify(exportBackup(user.id, user.username), null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="anistream-${user.username}-${day}.json"`,
+      "Content-Disposition": `attachment; filename="anigate-${user.username}-${day}.json"`,
       "Cache-Control": "no-store",
     },
   });

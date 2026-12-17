@@ -42,20 +42,20 @@ export function newSyncState(deviceName: string, port: number): SyncState {
   };
 }
 
-type Holder = { __anistreamSyncState?: SyncState };
+type Holder = { __anigateSyncState?: SyncState };
 
 /** Nome mostrato agli altri dispositivi: SYNC_DEVICE_NAME o il nome del computer. */
 function defaultDeviceName(env: { deviceName?: string }): string {
-  return (env.deviceName ?? os.hostname()).slice(0, 64) || "AniStream";
+  return (env.deviceName ?? os.hostname()).slice(0, 64) || "AniGate";
 }
 
 export function getSyncState(): SyncState {
   const holder = globalThis as typeof globalThis & Holder;
-  if (!holder.__anistreamSyncState) {
+  if (!holder.__anigateSyncState) {
     const env = getSyncEnv();
-    holder.__anistreamSyncState = newSyncState(defaultDeviceName(env), env.port);
+    holder.__anigateSyncState = newSyncState(defaultDeviceName(env), env.port);
   }
-  return holder.__anistreamSyncState;
+  return holder.__anigateSyncState;
 }
 
 export function defaultSyncContext(): SyncContext {

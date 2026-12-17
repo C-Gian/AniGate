@@ -282,7 +282,7 @@ describe("anilistQuery", () => {
 describe("fixture", () => {
   let dir: string;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "anistream-fx-"));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "anigate-fx-"));
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });

@@ -44,11 +44,11 @@ export async function syncAll(ctx: SyncContext): Promise<void> {
   await Promise.all(listPeers(ctx.db).map((p) => syncPeer(ctx, p.deviceId)));
 }
 
-type EngineHolder = { __anistreamSyncEngine?: { server: Server | null; stop: () => void } };
+type EngineHolder = { __anigateSyncEngine?: { server: Server | null; stop: () => void } };
 
 export function startSyncEngine(ctx: SyncContext = defaultSyncContext()): void {
   const holder = globalThis as typeof globalThis & EngineHolder;
-  if (holder.__anistreamSyncEngine) return;
+  if (holder.__anigateSyncEngine) return;
 
   const env = getSyncEnv();
   const server = createSyncServer(ctx, { onPaired: (id) => void syncPeer(ctx, id) });
@@ -96,7 +96,7 @@ export function startSyncEngine(ctx: SyncContext = defaultSyncContext()): void {
   first.unref();
   every.unref();
 
-  holder.__anistreamSyncEngine = {
+  holder.__anigateSyncEngine = {
     server,
     stop: () => {
       clearTimeout(first);

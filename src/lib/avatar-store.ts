@@ -4,7 +4,9 @@
  * torna l'iniziale del nome. Solo codice client.
  */
 
-const DB_NAME = "anistream-local";
+import { LEGACY } from "./legacy-names";
+
+const DB_NAME = "anigate-local";
 const STORE = "avatars";
 
 /** Lato del quadrato salvato (ridimensionato e ritagliato al centro). */
@@ -13,15 +15,83 @@ export const AVATAR_SIZE = 256;
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 /** Evento della finestra: l'immagine di un account è cambiata (header e profilo si aggiornano). */
-export const AVATAR_EVENT = "anistream:avatar";
+export const AVATAR_EVENT = "anigate:avatar";
 
-function openStore(): Promise<IDBDatabase> {
+function openNamed(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
+    const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("IndexedDB non disponibile"));
   });
+}
+
+const done = (tx: IDBTransaction) =>
+  new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("errore IndexedDB"));
+    tx.onabort = () => reject(tx.error ?? new Error("transazione annullata"));
+  });
+
+/**
+ * Migrazione task 010, una tantum per browser: le immagini del database
+ * IndexedDB col nome di prima del rename passano in quello nuovo (senza
+ * sovrascrivere un'immagine già salvata col nome nuovo), poi il vecchio
+ * database viene cancellato, così un'immagine tolta dopo non torna.
+ * Se qualcosa va storto il vecchio resta e si riprova al prossimo caricamento.
+ */
+async function migrateLegacyStore(): Promise<void> {
+  if (typeof indexedDB.databases === "function") {
+    const names = (await indexedDB.databases()).map((d) => d.name);
+    if (!names.includes(LEGACY.indexedDb)) return;
+  }
+  const legacy = await openNamed(LEGACY.indexedDb);
+  const entries: { key: IDBValidKey; value: unknown }[] = [];
+  try {
+    const tx = legacy.transaction(STORE, "readonly");
+    const cursorReq = tx.objectStore(STORE).openCursor();
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (!cursor) return;
+      entries.push({ key: cursor.key, value: cursor.value });
+      cursor.continue();
+    };
+    await done(tx);
+  } finally {
+    legacy.close();
+  }
+  if (entries.length > 0) {
+    const current = await openNamed(DB_NAME);
+    try {
+      const tx = current.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      for (const { key, value } of entries) {
+        const has = store.count(key);
+        has.onsuccess = () => {
+          if (has.result === 0) store.put(value, key);
+        };
+      }
+      await done(tx);
+    } finally {
+      current.close();
+    }
+  }
+  await new Promise<void>((resolve) => {
+    const del = indexedDB.deleteDatabase(LEGACY.indexedDb);
+    del.onsuccess = () => resolve();
+    del.onerror = () => resolve();
+    del.onblocked = () => resolve();
+  });
+}
+
+let migration: Promise<void> | null = null;
+
+async function openStore(): Promise<IDBDatabase> {
+  migration ??= migrateLegacyStore().catch(() => {
+    migration = null;
+  });
+  await migration;
+  return openNamed(DB_NAME);
 }
 
 async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {

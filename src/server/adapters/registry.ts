@@ -18,7 +18,7 @@ const FACTORIES: Record<string, (base: string) => Adapter> = {
   p4: (base) => createGenericAdapter("p4", base),
 };
 
-/** Tutti gli adapter configurati, anche disattivati (per l'health check). Con ANISTREAM_MOCK=1 solo il mock. */
+/** Tutti gli adapter configurati, anche disattivati (per l'health check). Con ANIGATE_MOCK=1 solo il mock. */
 export function getAllAdapters(): RegisteredAdapter[] {
   if (isMockMode()) return [{ adapter: mockAdapter, priority: 0 }];
   return [...PROVIDERS]

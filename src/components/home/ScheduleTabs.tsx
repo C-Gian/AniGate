@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarDays, ChevronDown, LoaderCircle } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { loadMoreScheduleAction } from "@/app/_actions";
+import { AppLoader } from "@/components/brand/AppLoader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -135,7 +136,7 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
                       aria-busy={loading === d.key}
                       data-testid="schedule-more"
                     >
-                      {loading === d.key ? <LoaderCircle aria-hidden className="animate-spin" /> : <ChevronDown aria-hidden />}
+                      {loading === d.key ? <AppLoader size={18} /> : <ChevronDown aria-hidden />}
                       {t("schedule.more", { n: total - items.length })}
                     </Button>
                   </div>

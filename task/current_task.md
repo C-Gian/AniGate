@@ -1,212 +1,89 @@
-# Task 009: 17 ritocchi (velocità, skeleton, inglese, profilo, scheda, home)
+# Task 010: rename in AniGate, nuova icona e loader animato
 
-Requisiti SPEC e AGENTS validi alla lettera. Non toccare proxy, account e sync,
-salvo dove un punto lo chiede esplicitamente. Niente nuove dipendenze senza chiedere.
-Il browser parla solo con localhost (anche immagini).
+Requisiti SPEC e AGENTS validi alla lettera. Niente nuove dipendenze senza chiedere.
+Il browser parla solo con localhost. Questo task va eseguito DOPO il task 009.
+Le scelte ambigue sono decise qui sotto; il resto scegli la lettura più
+ragionevole e annotala nell'Esito.
 
-Questo task è lungo: fai TUTTI i punti nella stessa sessione, nell'ordine,
-senza fermarti tra un punto e l'altro. Le scelte ambigue sono già decise qui sotto;
-se trovi altro di ambiguo, scegli la lettura più ragionevole, vai avanti e
-scrivila nei "dubbi" dell'Esito. Fermati a chiedere solo se un punto è
-impossibile senza violare la SPEC.
+## File forniti da Gian
+- `docs/brand/app-icon.png`: icona dell'app, 1024x1024, PNG con angoli trasparenti
+  (quadrato arrotondato scuro, pianeta arancione con anello, torii, nuvole).
+- `docs/brand/loader.svg`: lo stesso logo animato (SVG con animazioni SMIL, senza
+  script né risorse esterne, ~7 KB). È la sorgente del loader.
 
----
-
-## A. Velocità e caricamento
-
-### 1. Apertura di un titolo lenta
-Aprire un titolo (pagina scheda/watch) è molto lento. Prima misura, poi correggi.
-- Misura in produzione (`pnpm build` + start, come start.cmd) e in `pnpm dev` il tempo
-  per aprire un titolo: a cache fredda e a cache calda. Indica quanto è colpa del dev
-  (compilazione on-demand) e quanto è codice nostro.
-- Sospetti da verificare: la catena prequel/sequel di "Stagioni e correlati"
-  fatta con N richieste AniList in serie (la coda adattiva le distanzia di ~2 s),
-  ensureEpisodes / adapter che blocca il render, query non in cache o non
-  stale-while-revalidate, waterfall di await nel server component.
-- Correzioni attese: la pagina mostra subito header, card info e player (dati
-  base del titolo, una sola query AniList); stagioni/correlati ed episodi arrivano
-  in streaming con Suspense e non bloccano il resto. La catena delle stagioni va
-  in cache (lunga, è un dato che cambia di rado) e va risolta con il minor numero
-  di richieste possibile (es. relazioni con più livelli nella stessa query).
-- Obiettivo in produzione: titolo con cache calda < 300 ms; a cache fredda, contenuto
-  principale visibile senza aspettare la catena delle stagioni.
-
-### 2. Skeleton al posto di "Caricamento…"
-Oggi durante il caricamento si vedono header, footer e la scritta "Caricamento…"
-in alto a sinistra. Va tolto ovunque.
-- Ogni pagina (home, ricerca, scheda/watch, profilo, notifiche, impostazioni,
-  schedule e liste) ha un `loading.tsx` / fallback Suspense con skeleton che
-  riproduce la forma reale della pagina (carousel, righe di card, card info,
-  player, lista episodi, tabella…), con animazione shimmer/pulse leggera.
-- Lo stesso per le sezioni che arrivano in streaming (es. stagioni, schedule).
-- Nessuna scritta "Caricamento…"/"Loading…" a vista da nessuna parte.
+Se uno dei due file manca, fermati e dillo.
 
 ---
 
-## B. Lingua
+## 1. Rename completo: AniStream -> AniGate
+Il nome dell'app diventa **AniGate** ovunque, non solo nel titolo.
+- Cerca in tutto il repo (codice, test, e2e, config, script, `.cmd`/`.ps1`,
+  package.json, README, SPEC, AGENTS, docs, commenti, metadata Next, manifest,
+  dizionari en/it, testi delle notifiche, User-Agent verso AniList, nomi dei
+  collegamenti creati dal setup) tutte le forme: `AniStream`, `Anistream`,
+  `anistream`, `ani-stream`, `ani_stream`, `ANISTREAM`, `Ani Stream`.
+  Sostituiscile con la forma corrispondente di AniGate
+  (`AniGate`, `anigate`, `ani-gate`, `ANIGATE`…).
+- Alla fine `grep -ri "ani.\?stream"` sul repo (escluse node_modules, .next,
+  lockfile generati e la cartella `.git`) deve restituire solo le righe di
+  migrazione del punto 2, e nient'altro. Riporta l'output nell'Esito.
+- NON rinominare tu il repository GitHub né la cartella `C:\Projects\AniStream`:
+  se servono, lo fa Gian a mano. Elenca nell'Esito cosa andrebbe aggiornato
+  se lo fa (es. remote git).
 
-### 3. Sito in inglese, con scelta IT/EN
-- Lingua di default: **inglese**. Tutti i testi dell'interfaccia in inglese
-  (nav, pulsanti, stati, errori, toast, date, empty state, liste, notifiche).
-- In Impostazioni: selettore lingua **English / Italiano**. Impostazione utente
-  salvata e sincronizzata come le altre impostazioni utente.
-- Senza nuove dipendenze: dizionari `en` / `it` in un file per lingua e un helper
-  `t()` usabile sia lato server sia lato client. Nessun testo scritto a mano
-  nei componenti: tutti passano dal dizionario.
-- Date e numeri formattati secondo la lingua scelta.
-- I dati di AniList (titoli, sinossi, generi) restano come arrivano.
-- Aggiorna gli e2e che cercano testi in italiano.
+## 2. Nessun dato perso con il rename (importante)
+Il rename non deve far perdere niente a chi ha già usato l'app sul fisso e sul portatile.
+- Se il nome è usato in percorsi o chiavi di dati (file SQLite, cartella dati,
+  cookie di sessione, chiavi localStorage, nome del database IndexedDB
+  dell'immagine profilo, nomi/identificativi della sync LAN), fai una
+  **migrazione automatica una tantum**: al primo avvio, se esiste il dato col
+  vecchio nome e non quello nuovo, spostalo/copialo sul nuovo nome.
+  L'immagine profilo in IndexedDB va copiata nel nuovo database del browser.
+- Sync LAN: i due PC devono continuare a vedersi. Se l'identificativo del
+  servizio cambia, finché c'è la migrazione accetta anche quello vecchio,
+  così un PC aggiornato e uno non ancora aggiornato si sincronizzano lo stesso.
+- Sessione: se il nome del cookie cambia, va bene dover rifare il login una volta,
+  ma scrivilo nell'Esito.
+- Aggiungi test per le migrazioni (file/DB e chiavi).
 
----
+## 3. Icona dell'app
+Da `docs/brand/app-icon.png` genera, con lo script `pnpm icons` (se il task 009
+l'ha già creato usa quello, altrimenti crealo con `sharp`, già presente con Next):
+- `favicon.ico` (16, 32, 48), `icon.png` (512x512), `apple-icon.png` (180x180)
+  nella cartella `app` secondo le convenzioni dei file metadata di Next;
+- se c'è un manifest, le icone 192 e 512.
+Togli le vecchie icone.
 
-## C. Profilo e impostazioni
+## 4. Logo nell'header
+Il logo nell'header diventa la nuova icona (versione piccola, nitida, da `app-icon.png`
+o da una versione statica del loader SVG) + scritta **AniGate**, mantenendo
+lo stile della scritta attuale ("Ani" bianco + "Gate" arancione).
+Stesso posto, stesso link alla home.
 
-### 4. Profilo e Modifica profilo diventano una pagina sola
-- La pagina /profile resta l'unica: la pagina "Modifica profilo" sparisce
-  (la vecchia rotta fa redirect a /profile) e il pulsante "Modifica profilo" non c'è più.
-- **Nick**: accanto al nick un'icona matita; cliccandola il nick diventa un campo
-  modificabile nello stesso punto, con conferma (Invio o ✓) e annulla (Esc o ✕).
-  Stesse validazioni di oggi.
-- **Immagine profilo**: cliccando l'avatar (con icona matita in sovrapposizione
-  al passaggio del mouse) si sceglie la nuova immagine, lì sul posto. Opzione per
-  rimuoverla. Restano tutte le regole attuali: solo nel browser (IndexedDB),
-  mai su server, DB o sync; ridimensionamento lato client; formati e limite di peso.
-- **Password**: il cambio password si sposta in **Impostazioni**, con la stessa
-  logica di oggi (password attuale richiesta, propagazione via sync).
-
----
-
-## D. Home
-
-### 5. Immagini del carousel sgranate
-Le immagini del carousel sono di pessima qualità (molto sgranate). Va bene non 4K,
-ma devono essere nitide.
-- Verifica quale campo AniList usiamo e a che dimensione lo serviamo
-  (probabilmente un campo piccolo, oppure `bannerImage` ingrandito,
-  oppure `sizes`/`quality` di next/image sbagliati).
-- Usa l'immagine migliore disponibile: `bannerImage` alla sua risoluzione piena
-  se adatta al formato dell'hero, altrimenti `coverImage.extraLarge`
-  (con un taglio sensato). next/image con `sizes="100vw"` e qualità adeguata
-  (es. 85), `priority` sul primo slide. Mai ingrandire un'immagine oltre la sua
-  risoluzione nativa più del necessario.
-- Controlla anche le altre immagini grandi (card info della scheda, ranking) e
-  correggi se hanno lo stesso problema.
-
-### 11. Pulsante Info nel carousel
-Cliccando **Info** si va alla pagina del titolo con la card delle informazioni
-in vista (scroll automatico fino alla card) e il **player NON parte**
-(niente autoplay, nemmeno se l'autoplay utente è attivo). Usa un parametro o
-un'ancora nell'URL (es. `#info`) per distinguerlo da Play.
-**Play** invece si comporta come oggi.
-
-### 12. Etichetta "Inizia/Riprendi episodio N" nel carousel
-Eliminala del tutto (accanto al tasto +). Non sostituirla con altro.
-
-### 13. IMPORTANTE: rimuovere elementi da "Continue watching"
-- Al passaggio del mouse su una miniatura di Continue watching compare una
-  **X in alto a destra**; cliccandola l'elemento sparisce **solo** da Continue
-  watching. Watchlist, cronologia, progresso ed episodi visti restano intatti.
-- Salva la rimozione come dato utente sincronizzato tra dispositivi
-  (es. tabella/flag "nascosto da continue watching" con timestamp, seguendo
-  le regole di sync esistenti).
-- Se poi l'utente guarda di nuovo un episodio di quel titolo, il titolo
-  ricompare in Continue watching.
-- Su dispositivi touch la X è sempre visibile (non esiste hover).
-- Aggiungi test (unit sulla logica, e2e sulla X).
-
-### 15. Card: icona del numero episodi
-Sulle card (e nel ranking) togli l'icona elenco puntato accanto a "26 ep.":
-resta solo la scritta.
-
-### 16. Top anime (ranking)
-- Il titolo "Top anime" oggi sembra staccato dalla classifica: stessa grandezza
-  dei tab sotto, nessuna gerarchia. Rendilo un vero titolo di sezione (come gli
-  altri titoli di sezione della home, più grande dei tab) e fai capire che titolo,
-  tab (Today / Week / All time) e lista sono un unico blocco.
-- Le righe della classifica devono essere **più basse** (circa 2/3 dell'altezza
-  attuale): poster più piccolo, meno padding, titolo su una riga con ellissi.
-- Lo sfondo di ogni riga (l'immagine sfocata) è troppo sfocato: riduci la sfocatura
-  in modo che l'immagine si riconosca leggermente, mantenendo il testo leggibile
-  (overlay scuro adeguato).
-
-### 17. Schedule: prima i titoli che contano
-- Per ogni giorno mostra solo i **primi 10** titoli ordinati per **popolarità**
-  AniList (desc), poi un pulsante **"Load more"** che carica gli altri
-  (a blocchi di 10, o tutti: scegli e scrivilo).
-- L'ordine visibile è per popolarità; l'orario resta mostrato su ogni riga come oggi.
-- Per efficienza, il primo caricamento chiede/rende solo quello che serve.
-
----
-
-## E. Scheda / pagina watch
-
-### 6. Breadcrumb
-Elimina "Home > Titolo > Episodio N".
-
-### 7. Card info: stagioni e correlati dentro la card
-Oggi "Stagioni e correlati" è una sezione separata sotto la card e sembra
-una cosa a parte. Nuova disposizione della card info:
-- **Colonna sinistra**: copertina e, **sotto la copertina**, i riquadri info
-  che oggi stanno a destra (Release, Episodes, Score, Favorites, Studio,
-  Duration), impilati/in griglia stretta nella larghezza della copertina.
-- **A destra**, dove oggi ci sono quei riquadri (sotto titolo e sinossi):
-  **stagioni e correlati** come riquadri semplici affiancati, uno per titolo:
-  "Season 1", "Season 2", "Movie", "OVA", "Special"… (etichetta breve + anno),
-  in ordine cronologico, cliccabili, con la **stagione corrente evidenziata**.
-  Se sono tanti vanno a capo o scorrono orizzontalmente.
-- Generi restano nella card.
-- La vecchia sezione "Stagioni e correlati" sotto la card viene eliminata.
-  Se non ci sono altre stagioni/correlati, i riquadri non compaiono
-  (nessun empty state "Nessuna altra stagione…").
-- I riquadri arrivano in streaming (punto 1) con il loro skeleton.
-
-### 8. Riga watchlist + prossimo episodio nella card
-- Elimina del tutto, dalla card info, la riga con il menu della watchlist e
-  "Prossimo episodio: …". Il menu della watchlist resta solo nella riga sotto
-  il player (con autoplay ecc.).
-- Su quella riga sotto il player aggiungi il prossimo episodio, nel formato:
-  `Next episode: {dd/MM/yyyy} - {HH:mm}` (ora locale, 24 h; in italiano
-  "Prossimo episodio: …" con lo stesso formato). Se non c'è un prossimo episodio,
-  non mostrare nulla.
-
----
-
-## F. Layout generale
-
-### 9. Footer
-Elimina il footer del sito. Le pagine che linkava restano raggiungibili dai
-"See all" della home e dalla ricerca.
-
-### 10. Barra di ricerca che non si svuota
-Dopo una ricerca (es. "naruto") la barra in alto resta con "naruto" anche
-tornando alla home.
-- Sulla pagina /search la barra mostra il testo della ricerca corrente (dall'URL).
-- Uscendo da /search (home, scheda, qualsiasi altra pagina) la barra si svuota
-  e il menu dei risultati istantanei si chiude.
-- Anche aprendo un risultato dal menu istantaneo la barra si svuota.
-
-### 14. Icona dell'app
-Il file sorgente lo mette Gian in `docs/brand/app-icon.png`
-(PNG quadrato, almeno 512x512, ideale 1024x1024, sfondo trasparente).
-- Se il file esiste: genera da quello `favicon.ico` (16, 32, 48 px),
-  `icon.png` (512x512) e `apple-icon.png` (180x180) nella cartella `app`
-  secondo le convenzioni dei file metadata di Next, togliendo le vecchie icone.
-  Per generarle usa uno script con `sharp` (già presente con Next) o altro
-  strumento senza nuove dipendenze; aggiungi lo script come `pnpm icons` così
-  Gian può rigenerarle cambiando solo il PNG.
-- Se il file non esiste ancora: prepara lo script e la convenzione, lascia le
-  icone attuali e scrivilo nell'Esito.
-- Il logo nell'header NON cambia.
-
----
+## 5. Loader animato
+Il loader ufficiale è `docs/brand/loader.svg` (copialo in `public/brand/loader.svg`
+o importalo come componente, come è più pulito con la CSP; deve funzionare con la
+CSP con nonce in produzione).
+- Componente unico `<AppLoader size=… />` usato ovunque serve un'attesa
+  **senza layout da mostrare**:
+  - primo avvio a freddo / warm-up della home, prima che ci siano dati da mettere
+    negli skeleton (loader centrato con "AniGate" sotto, niente pagina bianca);
+  - buffering e caricamento della sorgente nel **player** (al centro del video,
+    al posto dello spinner attuale);
+  - pulsanti o azioni lunghe dove oggi c'è uno spinner generico (versione piccola).
+- Gli **skeleton del task 009 restano** per il contenuto delle pagine: il loader
+  non li sostituisce.
+- Con `prefers-reduced-motion` il loader è fermo (logo statico con una leggera
+  pulsazione di opacità al massimo).
+- Accessibilità: `role="status"` e testo nascosto "Loading…" / "Caricamento…" dal dizionario.
 
 ## Verifica
 pnpm lint, typecheck, test, build, check:bundle, test:e2e.
-Aggiorna gli e2e toccati (testi in inglese, profilo, scheda, carousel, schedule)
-e aggiungi e2e per: X di Continue watching, Info senza autoplay, barra di ricerca
-che si svuota, cambio lingua, Load more dello schedule.
+Controlla in produzione (`pnpm build` + start) che loader e icone si vedano
+(nessun blocco della CSP) e che dopo l'aggiornamento il vecchio account, la
+watchlist, la cronologia e l'immagine profilo ci siano ancora.
 
 ## Esito
-(da compilare punto per punto 1-17: fatto / non fatto e perché.
-Tabella tempi di apertura titolo prima/dopo, in produzione e in dev.
-Dubbi e scelte fatte. Comandi PowerShell per provare, uno per riga.)
+(da compilare: fatto / non fatto per ogni punto, output del grep finale,
+migrazioni fatte e come verificarle, cosa deve fare Gian a mano per repo e cartella,
+comandi PowerShell uno per riga, compresi quelli per aggiornare anche il portatile.)

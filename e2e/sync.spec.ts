@@ -46,7 +46,7 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
   await b.page.getByLabel("Or the other device's IP").fill("127.0.0.1:3290");
   await b.page.getByLabel("Code shown on the other device").fill(code.toLowerCase());
   await b.page.getByRole("button", { name: "Pair", exact: true }).click();
-  await expect(b.page.getByRole("status")).toContainText("Paired with e2e-A");
+  await expect(b.page.getByRole("status").filter({ hasText: "Paired with e2e-A" })).toBeVisible();
 
   // 3. Sul portatile si entra con l'account creato sul fisso.
   await signIn(b.page, USER, "password-e2e", B);

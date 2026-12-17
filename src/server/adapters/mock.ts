@@ -3,7 +3,7 @@ import { getMediaByAnilistId } from "../media";
 import type { Adapter, EpisodeRef } from "./types";
 
 /**
- * Adapter finto (ANISTREAM_MOCK=1). Lo stream è una copia locale di 20 s di
+ * Adapter finto (ANIGATE_MOCK=1). Lo stream è una copia locale di 20 s di
  * Big Buck Bunny in `fixtures/hls/`, servita da `/api/mock/hls/*`: nessuna rete.
  *
  * Episodi (task 006): tanti quanti ne ha l'anime su AniList (`episodes`,
@@ -39,7 +39,7 @@ export function mockSrt(epId: string): string {
   return [
     "1",
     "00:00:01,000 --> 00:00:05,000",
-    `AniStream mock — episodio ${epId}`,
+    `AniGate mock — episodio ${epId}`,
     "",
     "2",
     "00:00:05,500 --> 00:00:10,000",

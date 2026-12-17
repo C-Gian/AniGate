@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
  * tutti i dispositivi (l'id interno di `media` no).
  */
 
-/** Namespace fisso di AniStream (UUIDv4 generato una volta, non segreto). */
+/** Namespace fisso di AniGate (UUIDv4 generato una volta, non segreto). */
 const NAMESPACE = "6f1b8f4e-2a8d-4c55-9d4e-7f0a3c2b9e11";
 
 function uuidBytes(uuid: string): Buffer {

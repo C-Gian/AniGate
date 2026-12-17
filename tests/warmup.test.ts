@@ -34,7 +34,7 @@ describe("warm-up", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     startWarmup();
     startWarmup();
-    await (globalThis as { __anistreamWarmup?: Promise<void> }).__anistreamWarmup;
+    await (globalThis as { __anigateWarmup?: Promise<void> }).__anigateWarmup;
     expect(calls.filter((c) => c === "home")).toHaveLength(1);
     warn.mockRestore();
   });

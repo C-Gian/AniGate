@@ -4,7 +4,7 @@ import type { Messages } from "./index";
 export const it: Messages = {
   "meta.description": "Catalogo e player locale.",
   "nav.main": "Principale",
-  "nav.home": "AniStream, home",
+  "nav.home": "AniGate, home",
   "auth.signIn": "Entra",
   "auth.signUp": "Registrati",
   "nav.profile": "Profilo",
@@ -292,7 +292,7 @@ export const it: Messages = {
   "profile.nameEmpty": "Il nome visualizzato non può essere vuoto.",
   "profile.nameMax": "Il nome visualizzato può avere al massimo 40 caratteri.",
   "backup.notJson": "Il file non è JSON.",
-  "backup.invalid": "Il file non è un backup di AniStream valido.",
+  "backup.invalid": "Il file non è un backup di AniGate valido.",
   "pair.codeLength": "Il codice è di 8 caratteri (es. ABCD-EF23).",
   "pair.needIp": "Scrivi un indirizzo IP (es. 192.168.1.20 o 192.168.1.20:3210).",
   "pair.privateOnly": "Sono ammessi solo indirizzi della rete privata (es. 192.168.x.x, 10.x.x.x).",

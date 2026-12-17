@@ -31,7 +31,7 @@ import { clearDb } from "./db-helpers";
 
 type Node = SyncContext & { server: Server; port: number; id: string; file: string };
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anistream-sync-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anigate-sync-"));
 
 async function startNode(name: string): Promise<Node> {
   const file = path.join(dir, `${name}.db`);
@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe("associazione", () => {
   it("hello, associazione con codice: entrambi si conoscono con la stessa chiave", async () => {
-    expect(await fetchHello("127.0.0.1", A.port)).toMatchObject({ app: "anistream", deviceId: A.id, name: "fisso" });
+    expect(await fetchHello("127.0.0.1", A.port)).toMatchObject({ app: "anigate", deviceId: A.id, name: "fisso" });
     const onA = getPeer(A.db, B.id);
     const onB = getPeer(B.db, A.id);
     expect(onA?.sharedKey).toBe(onB?.sharedKey);

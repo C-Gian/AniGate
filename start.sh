@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Avvio di AniStream su macOS e Linux: ./start.sh   (oppure: sh start.sh)
+# Avvio di AniGate su macOS e Linux: ./start.sh   (oppure: sh start.sh)
 # 1. Trova Node: quello di sistema se e' della serie giusta (.nvmrc), altrimenti
 #    quello portabile in .runtime/node; se manca, scarica da nodejs.org la
 #    versione esatta di .node-version, la verifica con SHASUMS256.txt e la
@@ -24,7 +24,7 @@ EXACT="${EXACT#v}"
 RUNTIME_DIR="$ROOT/.runtime"
 NODE_HOME="$RUNTIME_DIR/node"
 NODE_BIN="$NODE_HOME/bin/node"
-MIRROR="${ANISTREAM_NODE_MIRROR:-https://nodejs.org/dist}"
+MIRROR="${ANIGATE_NODE_MIRROR:-https://nodejs.org/dist}"
 MIRROR="${MIRROR%/}"
 MIN_FREE_KB=307200
 TMP_DIR=""

@@ -16,7 +16,7 @@ import { userIdFor, watchlistIdFor } from "@/server/ids";
  * "in pausa" passa a Watching con la 0002; updated_at e device_id non cambiano
  * (ogni dispositivo fa la stessa conversione, le copie restano uguali).
  */
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anistream-mig-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anigate-mig-"));
 
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 

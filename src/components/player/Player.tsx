@@ -35,6 +35,7 @@ import { formatSeconds } from "@/lib/labels";
 import { markProgressSaved } from "@/lib/progress-saved";
 import { cn } from "@/lib/utils";
 import type { Preferences } from "@/server/preferences";
+import { AppLoader } from "@/components/brand/AppLoader";
 
 export type PlayerSub = { lang: string; label: string; src: string };
 /** Una sorgente dell'episodio: link alla stessa pagina con `?source=`. */
@@ -117,6 +118,8 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   const [level, setLevel] = useState(-1);
   const [lastSaved, setLastSaved] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  // Sorgente in caricamento o buffering (task 010: loader al centro del video).
+  const [waiting, setWaiting] = useState(true);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -224,9 +227,17 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     };
     const events = ["play", "pause", "timeupdate", "durationchange", "volumechange", "ratechange", "loadedmetadata"];
     for (const e of events) video.addEventListener(e, sync);
+    const busy = () => setWaiting(true);
+    const ready = () => setWaiting(false);
+    const busyEvents = ["loadstart", "waiting", "seeking"];
+    const readyEvents = ["canplay", "playing", "seeked", "error"];
+    for (const e of busyEvents) video.addEventListener(e, busy);
+    for (const e of readyEvents) video.addEventListener(e, ready);
     const onFs = () => setFullscreen(document.fullscreenElement !== null);
     document.addEventListener("fullscreenchange", onFs);
     return () => {
+      for (const e of busyEvents) video.removeEventListener(e, busy);
+      for (const e of readyEvents) video.removeEventListener(e, ready);
       for (const e of events) video.removeEventListener(e, sync);
       document.removeEventListener("fullscreenchange", onFs);
     };
@@ -412,10 +423,14 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
             <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
           ))}
         </video>
-        {!playing && (
-          <span aria-hidden className="glass pointer-events-none absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full">
-            <Play className="size-7 translate-x-0.5 fill-current" />
-          </span>
+        {waiting && !error ? (
+          <AppLoader size={88} className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+        ) : (
+          !playing && (
+            <span aria-hidden className="glass pointer-events-none absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full">
+              <Play className="size-7 translate-x-0.5 fill-current" />
+            </span>
+          )
         )}
         {sources.length > 0 && (
           <div
