@@ -27,7 +27,7 @@ function RankNumber({ n }: { n: number }) {
     <span
       aria-hidden
       className={cn(
-        "pr-1 text-center text-[34px] leading-none font-extrabold tracking-[-0.05em] italic sm:text-rank",
+        "pr-1 text-center text-[30px] leading-none font-extrabold tracking-[-0.05em] italic",
         RANK_FILL[n - 1] ?? "text-surface-300 [-webkit-text-stroke:1.5px_var(--ink-subtle)]",
       )}
     >
@@ -36,7 +36,11 @@ function RankNumber({ n }: { n: number }) {
   );
 }
 
-/** Classifica 1-10 di una scheda: righe tinte dall'immagine sfocata del titolo. */
+/**
+ * Classifica 1-10 di una scheda: righe tinte dall'immagine del titolo. Task
+ * 009: righe alte circa 2/3 di prima (poster più piccolo, meno padding, titolo
+ * su una riga con i puntini), sfondo poco sfocato sotto un velo più scuro.
+ */
 function Ranking({ items }: { items: MediaCardData[] }) {
   const { t, code } = useI18n();
   if (items.length === 0) return <EmptyState icon={Trophy} text={t("top.empty")} />;
@@ -47,36 +51,36 @@ function Ranking({ items }: { items: MediaCardData[] }) {
           <Link
             href={animeHref(m.anilistId)}
             aria-label={`${i + 1}. ${m.title}`}
-            className="group relative isolate grid grid-cols-[58px_46px_minmax(0,1fr)_40px] items-center gap-3 overflow-hidden rounded-lg border border-line bg-surface-100 py-3 pr-3 transition-colors duration-150 hover:border-line-strong"
+            className="group relative isolate grid grid-cols-[44px_40px_minmax(0,1fr)_32px] items-center gap-3 overflow-hidden rounded-md border border-line bg-surface-100 py-2 pr-2.5 transition-colors duration-150 hover:border-line-strong"
           >
-            <span aria-hidden className="absolute -inset-6 -z-20 opacity-40 blur-[10px] saturate-[1.15]">
-              {/* Sfondo sfocato: basta una copertina piccola. */}
+            <span aria-hidden className="absolute -inset-2 -z-20 opacity-45 blur-[3px] saturate-[1.1]">
+              {/* Sfondo appena sfocato: basta una copertina piccola. */}
               {m.coverUrl && <Image src={m.coverUrl} alt="" fill sizes="128px" className="object-cover" />}
             </span>
-            <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim to-transparent" />
+            <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim via-scrim/85 to-scrim/55" />
             <RankNumber n={i + 1} />
-            <span className="relative h-[66px] w-[46px] overflow-hidden rounded-sm border border-line-strong">
+            <span className="relative h-14 w-10 overflow-hidden rounded-xs border border-line-strong">
               {m.coverUrl ? (
-                <Image src={m.coverUrl} alt="" fill sizes="46px" className="object-cover" />
+                <Image src={m.coverUrl} alt="" fill sizes="40px" className="object-cover" />
               ) : (
                 <span className="block size-full bg-surface-200" />
               )}
             </span>
             <span className="min-w-0 space-y-1">
-              <span className="line-clamp-2 text-[15px] leading-[19px] font-bold text-ink">{m.title}</span>
-              <span className="flex flex-wrap items-center gap-x-2 text-body-sm text-ink-muted">
-                <ScoreBadge score={m.score} className="font-semibold text-ink-muted" />
-                <span>{code("format", m.format)}</span>
+              <span className="block truncate text-[15px] leading-[19px] font-bold text-ink" title={m.title}>
+                {m.title}
               </span>
-              <span className="flex flex-wrap items-center gap-1">
+              <span className="flex items-center gap-x-2 overflow-hidden text-caption whitespace-nowrap text-ink-muted">
+                <ScoreBadge score={m.score} className="text-caption font-semibold text-ink-muted" />
+                <span>{code("format", m.format)}</span>
                 {m.status === "RELEASING" && (
-                  <span className="inline-flex h-[22px] items-center gap-1 rounded-sm border border-success-line bg-success-soft px-1.5 text-[11px] leading-none font-bold text-success">
+                  <span className="inline-flex h-5 items-center rounded-xs border border-success-line bg-success-soft px-1 text-success">
                     <Radio aria-hidden className="size-3.5" />
                     <span className="sr-only">{t("media.airing")}</span>
                   </span>
                 )}
                 {m.episodes ? (
-                  <span className="inline-flex h-[22px] items-center gap-1 rounded-sm border border-line-strong bg-line px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
+                  <span className="inline-flex h-5 items-center rounded-xs border border-line-strong bg-line px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
                     {t("media.episodesShort", { n: m.episodes })}
                   </span>
                 ) : null}
@@ -84,9 +88,9 @@ function Ranking({ items }: { items: MediaCardData[] }) {
             </span>
             <span
               aria-hidden
-              className="glass flex size-10 items-center justify-center rounded-full border border-line-strong transition-colors duration-150 group-hover:bg-primary group-hover:text-on-primary"
+              className="glass flex size-8 items-center justify-center rounded-full border border-line-strong transition-colors duration-150 group-hover:bg-primary group-hover:text-on-primary"
             >
-              <Play className="size-4 fill-current" />
+              <Play className="size-3.5 fill-current" />
             </span>
           </Link>
         </li>
@@ -95,14 +99,18 @@ function Ranking({ items }: { items: MediaCardData[] }) {
   );
 }
 
-/** Top anime (task 006, aspetto task 007): schede segmentate Oggi / Settimana / Sempre. */
+/**
+ * Top anime (task 006, aspetto task 007): schede segmentate Oggi / Settimana /
+ * Sempre. Task 009: schede e classifica in un unico riquadro sotto il titolo
+ * della sezione, così titolo, schede e lista si leggono come un blocco.
+ */
 export function TopAnimeTabs({ tabs }: { tabs: Tab[] }) {
   const { t } = useI18n();
   return (
-    <Tabs defaultValue={tabs[0]?.value}>
-      <TabsList aria-label={t("top.period")}>
+    <Tabs defaultValue={tabs[0]?.value} className="gap-3 rounded-lg border border-line bg-surface-100/50 p-2.5" data-testid="top-anime">
+      <TabsList aria-label={t("top.period")} className="w-full max-w-none">
         {tabs.map((tab) => (
-          <TabsTrigger key={tab.value} value={tab.value}>
+          <TabsTrigger key={tab.value} value={tab.value} className="flex-1">
             {t(tab.label)}
           </TabsTrigger>
         ))}

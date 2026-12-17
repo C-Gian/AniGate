@@ -62,8 +62,16 @@ export default async function HomePage() {
               <DiscoverSection />
             </Suspense>
           </Section>
-          <Section id="h-top" title={t("home.top")} icon={Trophy}>
-            <Suspense fallback={<RowsSkeleton rows={10} tall />}>
+          <Section
+            id="h-top"
+            title={
+              <span className="inline-flex items-center gap-2">
+                <Trophy aria-hidden className="size-5 text-rank-gold" />
+                {t("home.top")}
+              </span>
+            }
+          >
+            <Suspense fallback={<RowsSkeleton rows={10} />}>
               <TopAnimeSection />
             </Suspense>
           </Section>
