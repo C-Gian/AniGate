@@ -133,7 +133,6 @@ export const it: Messages = {
   "info.minutes": "{n} min",
   "info.label": "Scheda",
   "info.watching": "Stai guardando: episodio {n}",
-  "info.nextEpisode": "Prossimo episodio: {n} — {date}",
   "info.genres": "Generi",
   "unavailable.title": "Nessuna sorgente ha episodi per questo titolo",
   "unavailable.text": "Controllato il {date}. Si riprova da solo dopo 24 ore, oppure subito con il pulsante.",
@@ -200,8 +199,6 @@ export const it: Messages = {
   "episodes.error": "Episodi non disponibili.",
   "episode.unavailable": "Episodio non disponibile",
   "episode.notFound": "L'episodio {n} non è tra quelli trovati.",
-  "breadcrumb.label": "Percorso",
-  "breadcrumb.home": "Home",
   "recs.title": "Consigliati",
   "recs.empty": "Nessun consiglio.",
   "playback.noSources": "Nessuna sorgente per questo episodio.",
@@ -432,4 +429,5 @@ export const it: Messages = {
   "auth.createAccount": "Crea account",
   "auth.haveAccount": "Hai già un account?",
   "auth.noAccount": "Non hai un account?",
+  "player.nextEpisode": "Prossimo episodio: {date}",
 };

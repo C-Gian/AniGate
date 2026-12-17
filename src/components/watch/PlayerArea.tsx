@@ -38,11 +38,13 @@ type Props = {
   /** Titolo e suo stato in lista, per il selettore della riga opzioni (task 008). */
   mediaId: number;
   listState: WatchlistState | null;
+  /** Uscita del prossimo episodio (ISO UTC), se AniList la conosce (task 009). */
+  nextAiringAt: string | null;
 };
 
 /** Sorgenti fuori dal player: solo quando il player non c'è (episodio non riproducibile). */
 function SourceList({ sources }: { sources: SourceLink[] }) {
-  const { t } = useI18n();
+  const { t, f } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1" data-testid="source-selector">
       <p className="text-caption text-ink-subtle">{t("player.trySource")}</p>
@@ -72,14 +74,14 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
  * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
  * (stessa azione della watchlist, quindi sincronizzato).
  */
-export function PlayerArea({ player, unavailable, options, sources, mediaId, listState }: Props) {
+export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, nextAiringAt }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
     autoplayNext: options.autoplayNext,
     autoSkip: options.autoSkip,
   });
   const [, start] = useTransition();
-  const { t } = useI18n();
+  const { t, f } = useI18n();
   const toggle = (key: ToggleKey, value: boolean) => {
     setValues((v) => ({ ...v, [key]: value }));
     start(() => setPlayerOptionAction(key, value));
@@ -107,7 +109,13 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
             </label>
           ))}
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+          {nextAiringAt && (
+            // Ora locale del PC, 24 ore (server e browser sono sulla stessa macchina).
+            <p className="text-caption font-semibold text-ink-muted" data-testid="next-episode" suppressHydrationWarning>
+              {t("player.nextEpisode", { date: f.slashDateTime(nextAiringAt) })}
+            </p>
+          )}
           <AddToListMenu mediaId={mediaId} state={listState} variant="compact" testId="player-list-state" />
         </div>
       </div>

@@ -1,14 +1,17 @@
 import { Badge } from "@/components/ui/badge";
-import type { MediaDetailData } from "@/server/anilist/types";
 import { getI18n } from "@/i18n/server";
+import type { MediaDetailData } from "@/server/anilist/types";
 import { CoverImage } from "../media/CoverImage";
 
 /**
- * Scheda della pagina player (task 006; task 007: a tutta larghezza sotto il player): copertina, badge
- * formato e stato, titolo, episodio corrente, sinossi e dati. `actions`
- * ospita il menu "Aggiungi alla lista".
+ * Scheda della pagina player (task 006; task 007: a tutta larghezza sotto il
+ * player). Task 009: a sinistra la copertina con sotto i dati (uscita,
+ * episodi, punteggio, preferiti, studio, durata); a destra badge, titolo,
+ * sinossi, i riquadri di "Stagioni e correlati" (`seasons`, in streaming) e
+ * i generi. La lista e il prossimo episodio stanno nella riga sotto il player.
+ * `id="info"`: destinazione del pulsante Info del carousel.
  */
-export async function AnimeInfo({ detail, episode, actions }: { detail: MediaDetailData; episode: number; actions: React.ReactNode }) {
+export async function AnimeInfo({ detail, episode, seasons }: { detail: MediaDetailData; episode: number; seasons: React.ReactNode }) {
   const { t, f, code } = await getI18n();
   const facts: [string, string][] = [
     [t("info.release"), f.date(detail.startDate)],
@@ -19,9 +22,25 @@ export async function AnimeInfo({ detail, episode, actions }: { detail: MediaDet
     [t("info.duration"), detail.duration ? t("info.minutes", { n: detail.duration }) : "—"],
   ];
   return (
-    <aside className="grid gap-6 rounded-lg border border-line bg-surface-100 p-5 sm:grid-cols-[var(--spacing-rail-left)_minmax(0,1fr)] sm:p-6" aria-label={t("info.label")}>
-      <div className="mx-auto w-40 sm:w-full">
+    <aside
+      id="info"
+      tabIndex={-1}
+      className="grid scroll-mt-24 gap-6 rounded-lg border border-line bg-surface-100 p-5 outline-none sm:grid-cols-[248px_minmax(0,1fr)] sm:p-6"
+      aria-label={t("info.label")}
+      data-testid="info-card"
+    >
+      <div className="mx-auto w-full max-w-60 space-y-3 sm:max-w-none">
         <CoverImage src={detail.coverUrl} alt={detail.title} width={240} className="rounded-md shadow-card" />
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line" data-testid="info-facts">
+          {facts.map(([k, v]) => (
+            <div key={k} className="min-w-0 bg-surface-100 px-3 py-2.5">
+              <dt className="text-overline text-ink-subtle uppercase">{k}</dt>
+              <dd className="mt-0.5 truncate text-body-sm font-semibold text-ink" title={v}>
+                {v}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -36,25 +55,8 @@ export async function AnimeInfo({ detail, episode, actions }: { detail: MediaDet
           </Badge>
         </div>
         <h1 className="text-display-lg">{detail.title}</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          {actions}
-          {detail.nextEpisode && (
-            <p className="text-body-sm text-ink-muted">
-              {t("info.nextEpisode", { n: detail.nextEpisode.episode, date: f.dateTime(detail.nextEpisode.airingAt) })}
-            </p>
-          )}
-        </div>
         {detail.description && <p className="line-clamp-[8] max-w-[75ch] text-body whitespace-pre-line text-ink-muted">{detail.description}</p>}
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-3 xl:grid-cols-6">
-          {facts.map(([k, v]) => (
-            <div key={k} className="bg-surface-100 px-4 py-3">
-              <dt className="text-overline text-ink-subtle uppercase">{k}</dt>
-              <dd className="mt-1 truncate text-body-sm font-semibold text-ink" title={v}>
-                {v}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {seasons}
         <ul aria-label={t("info.genres")} className="flex flex-wrap gap-1.5">
           {detail.genres.map((g) => (
             <li key={g}>

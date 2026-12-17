@@ -135,7 +135,6 @@ export const en = {
   "info.minutes": "{n} min",
   "info.label": "Title info",
   "info.watching": "Watching: episode {n}",
-  "info.nextEpisode": "Next episode: {n} — {date}",
   "info.genres": "Genres",
   "unavailable.title": "No source has episodes for this title",
   "unavailable.text": "Checked on {date}. It retries by itself after 24 hours, or right away with the button.",
@@ -202,8 +201,6 @@ export const en = {
   "episodes.error": "Episodes not available.",
   "episode.unavailable": "Episode not available",
   "episode.notFound": "Episode {n} is not among those found.",
-  "breadcrumb.label": "Breadcrumb",
-  "breadcrumb.home": "Home",
   "recs.title": "Recommended",
   "recs.empty": "No recommendations.",
   "playback.noSources": "No source for this episode.",
@@ -434,4 +431,5 @@ export const en = {
   "auth.createAccount": "Create account",
   "auth.haveAccount": "Already have an account?",
   "auth.noAccount": "Don't have an account?",
+  "player.nextEpisode": "Next episode: {date}",
 };
