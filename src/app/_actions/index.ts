@@ -5,6 +5,8 @@ import { z } from "zod";
 import { requireUser } from "@/server/account/current";
 import { kvClear } from "@/server/cache";
 import { hideFromContinueWatching } from "@/server/continue-watching";
+import { getI18n } from "@/i18n/server";
+import { scheduleBlock, type ScheduleItem } from "@/server/schedule";
 import { retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
@@ -118,4 +120,17 @@ export async function hideContinueWatchingAction(anilistId: number): Promise<voi
   const user = await requireUser();
   hideFromContinueWatching(user.id, Id.parse(anilistId));
   revalidatePath("/");
+}
+
+/**
+ * "Load more" dello schedule (task 009): le successive uscite di un giorno, in
+ * ordine di popolarità, lette dallo schedule già in cache sul server.
+ */
+export async function loadMoreScheduleAction(day: string, offset: number): Promise<{ items: ScheduleItem[]; total: number }> {
+  await requireUser();
+  const input = z
+    .object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), offset: z.number().int().min(0).max(1000) })
+    .parse({ day, offset });
+  const { f } = await getI18n();
+  return scheduleBlock(input.day, input.offset, f);
 }

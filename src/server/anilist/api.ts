@@ -344,7 +344,7 @@ export async function getSchedule(fromMs: number, days = 7, deps?: AniListDeps):
       deps,
     );
     for (const s of data.Page.airingSchedules) {
-      if (s.media && !s.media.isAdult) out.push({ episode: s.episode, airingAt: toIso(s.airingAt), media: toCard(s.media) });
+      if (s.media && !s.media.isAdult) out.push({ episode: s.episode, airingAt: toIso(s.airingAt), media: toCard(s.media), popularity: s.media.popularity });
     }
     if (!data.Page.pageInfo.hasNextPage) break;
   }

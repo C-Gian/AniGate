@@ -432,4 +432,6 @@ export const en = {
   "player.nextEpisode": "Next episode: {date}",
   "continue.remove": "Remove {title} from Continue watching",
   "continue.removeHint": "Remove from Continue watching (watchlist and history stay)",
+  "schedule.more": "Load more ({n} left)",
+  "schedule.moreFailed": "Couldn't load more releases. Try again.",
 };

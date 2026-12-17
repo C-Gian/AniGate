@@ -110,7 +110,7 @@ export const SCHEDULE = /* GraphQL */ `
       airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
         episode
         airingAt
-        media { ...Card }
+        media { ...Card popularity }
       }
     }
   }

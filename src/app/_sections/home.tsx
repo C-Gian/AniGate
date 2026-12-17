@@ -8,13 +8,14 @@ import { MediaGrid } from "@/components/media/MediaGrid";
 import { MediaRow } from "@/components/media/MediaRow";
 import { ErrorState } from "@/components/states/StateBlocks";
 import { cache } from "react";
-import { currentSeason, getHomeLists, getSchedule, scheduleStart, type HomeLists } from "@/server/anilist/api";
+import { currentSeason, getHomeLists, type HomeLists } from "@/server/anilist/api";
 import type { MediaCardData } from "@/server/anilist/types";
 import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { getMediaByAnilistId } from "@/server/media";
 import { listContinueWatching, localDay, nextEpisodeFor } from "@/server/progress";
 import { getWatchlistState } from "@/server/watchlist";
+import { SCHEDULE_BLOCK, SCHEDULE_DAYS, toScheduleItem, weekSchedule } from "@/server/schedule";
 import { searchHref } from "@/lib/links";
 import { getI18n } from "@/i18n/server";
 
@@ -125,36 +126,29 @@ export async function TopAnimeSection() {
 
 /**
  * 5. Schedule: 7 giorni a partire da oggi (ora locale del PC: server e browser
- * sono sulla stessa macchina), una scheda per giorno.
+ * sono sulla stessa macchina), una scheda per giorno. Task 009: per giorno le
+ * uscite più popolari prima; nella pagina solo le prime SCHEDULE_BLOCK, le
+ * altre con "Load more".
  */
 export async function ScheduleSection() {
   const now = new Date();
-  const start = scheduleStart(now);
-  const r = await attempt(() => getSchedule(start.getTime(), 7));
+  const r = await attempt(() => weekSchedule(now));
   if (!r.ok) return <ErrorState detail={r.error} />;
+  const { start, byDay } = r.value;
   const { t, f } = await getI18n();
-  const days: ScheduleDay[] = Array.from({ length: 7 }, (_, i) => {
+  const days: ScheduleDay[] = Array.from({ length: SCHEDULE_DAYS }, (_, i) => {
     const date = new Date(start);
     date.setDate(start.getDate() + i);
+    const key = localDay(date);
+    const all = byDay.get(key) ?? [];
     return {
-      key: localDay(date),
+      key,
       label: i === 0 ? t("schedule.today") : f.weekdayShort(date),
       sublabel: f.dayMonth(date),
-      items: [],
+      items: all.slice(0, SCHEDULE_BLOCK).map((item) => toScheduleItem(item, f)),
+      total: all.length,
     };
   });
-  const byKey = new Map(days.map((d) => [d.key, d]));
-  for (const item of r.value) {
-    const at = new Date(item.airingAt);
-    byKey.get(localDay(at))?.items.push({
-      anilistId: item.media.anilistId,
-      title: item.media.title,
-      coverUrl: item.media.coverUrl,
-      episode: item.episode,
-      airingAt: item.airingAt,
-      time: f.time(at),
-    });
-  }
   return <ScheduleTabs days={days} nowIso={now.toISOString()} />;
 }
 

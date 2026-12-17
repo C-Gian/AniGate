@@ -430,4 +430,6 @@ export const it: Messages = {
   "player.nextEpisode": "Prossimo episodio: {date}",
   "continue.remove": "Togli {title} da Continua a guardare",
   "continue.removeHint": "Togli da Continua a guardare (watchlist e cronologia restano)",
+  "schedule.more": "Carica altri ({n} rimanenti)",
+  "schedule.moreFailed": "Impossibile caricare altre uscite. Riprova.",
 };

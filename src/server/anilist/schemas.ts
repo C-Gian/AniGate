@@ -91,7 +91,8 @@ export const ScheduleDataSchema = z.object({
   Page: z.object({
     pageInfo: z.object({ hasNextPage: z.boolean() }),
     airingSchedules: z.array(
-      z.object({ episode: z.number().int(), airingAt: z.number().int(), media: CardSchema.nullable() }),
+      // popularity: ordine dello schedule (task 009).
+      z.object({ episode: z.number().int(), airingAt: z.number().int(), media: CardSchema.extend({ popularity: nullableInt }).nullable() }),
     ),
   }),
 });

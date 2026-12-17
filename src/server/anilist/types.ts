@@ -53,7 +53,8 @@ export type MediaDetailData = MediaCardData & {
   recommendations: MediaCardData[];
 };
 
-export type AiringItem = { episode: number; airingAt: string; media: MediaCardData };
+/** `popularity`: utenti AniList che hanno il titolo in lista (ordine dello schedule, task 009). */
+export type AiringItem = { episode: number; airingAt: string; media: MediaCardData; popularity: number | null };
 
 export type SearchFilters = {
   q?: string;
