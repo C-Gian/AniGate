@@ -4,8 +4,8 @@ import { Search } from "lucide-react";
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -34,14 +34,18 @@ function isSuggestions(data: unknown): data is { items: Suggestion[] } {
  * formato) da /api/search/suggest su localhost; frecce per scegliere, Invio su
  * un risultato evidenziato apre il titolo, Esc chiude. Invio senza selezione
  * apre /search come prima, con navigazione client (`next/form`).
+ * Task 009: su /search il campo mostra la q dell'URL; uscendo da /search o
+ * aprendo un risultato dal menu il campo si svuota e il menu si chiude.
  */
-export function GlobalSearch() {
+function SearchField() {
   const ref = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlQuery = pathname === "/search" ? (searchParams.get("q") ?? "") : "";
   const listId = useId();
   const { t, code } = useI18n();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(urlQuery);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [results, setResults] = useState<Record<string, Results>>({});
@@ -57,7 +61,8 @@ export function GlobalSearch() {
     setResults(next);
     if (r?.status === "ok") setLastOk({ query: q, items: r.items });
   };
-  const [closedOn, setClosedOn] = useState(pathname);
+  const location = `${pathname}?q=${urlQuery}`;
+  const [syncedWith, setSyncedWith] = useState(location);
 
   const query = value.trim();
   const enough = query.length >= MIN_CHARS;
@@ -68,9 +73,10 @@ export function GlobalSearch() {
   const items = current?.status === "ok" ? current.items : (previous ?? []);
   const showMenu = open && enough && (current !== undefined || previous !== null);
 
-  // Cambio pagina (risultato scelto, Invio, link): il menu si chiude.
-  if (closedOn !== pathname) {
-    setClosedOn(pathname);
+  // Cambio pagina o ricerca (risultato scelto, Invio, link, indietro): il campo segue l'URL e il menu si chiude.
+  if (syncedWith !== location) {
+    setSyncedWith(location);
+    setValue(urlQuery);
     setOpen(false);
     setActive(-1);
   }
@@ -138,6 +144,7 @@ export function GlobalSearch() {
       e.preventDefault();
       const target = items[active];
       close();
+      setValue("");
       router.push(animeHref(target.anilistId));
     }
   };
@@ -221,7 +228,10 @@ export function GlobalSearch() {
                     href={animeHref(s.anilistId)}
                     tabIndex={-1}
                     onMouseEnter={() => setActive(i)}
-                    onClick={close}
+                    onClick={() => {
+                      close();
+                      setValue("");
+                    }}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-2 py-1.5 outline-none transition-colors duration-150",
                       i === active ? "bg-surface-300" : "hover:bg-surface-200",
@@ -247,5 +257,17 @@ export function GlobalSearch() {
         </div>
       )}
     </Form>
+  );
+}
+
+/**
+ * `useSearchParams` va dentro un confine Suspense: il segnaposto ha la stessa
+ * misura del campo, così l'header non si sposta.
+ */
+export function GlobalSearch() {
+  return (
+    <Suspense fallback={<div className="h-10 w-full max-w-[560px] rounded-full border border-line bg-surface-200" aria-hidden />}>
+      <SearchField />
+    </Suspense>
   );
 }
