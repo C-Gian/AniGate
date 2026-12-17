@@ -76,12 +76,23 @@ export function StillGridSkeleton({ label = "loading.generic" }: { label?: Messa
 }
 
 /** Righe (classifica, schedule, liste). */
-export function RowsSkeleton({ rows = 6, label = "loading.generic", tall = false }: { rows?: number; label?: MessageKey; tall?: boolean }) {
+/** `compact`: righe della classifica Top anime (task 009, poster 34×48). */
+export function RowsSkeleton({
+  rows = 6,
+  label = "loading.generic",
+  tall = false,
+  compact = false,
+}: {
+  rows?: number;
+  label?: MessageKey;
+  tall?: boolean;
+  compact?: boolean;
+}) {
   return (
     <Busy label={label} className="space-y-2">
       {repeat(rows).map((i) => (
-        <div key={i} className={cn("flex items-center gap-3 rounded-lg border border-line bg-surface-100 p-3", tall && "py-4")}>
-          <Skeleton className="h-[58px] w-[42px] shrink-0 rounded-sm" />
+        <div key={i} className={cn("flex items-center gap-3 rounded-lg border border-line bg-surface-100 p-3", tall && "py-4", compact && "rounded-md py-1.5")}>
+          <Skeleton className={cn("h-[58px] w-[42px] shrink-0 rounded-sm", compact && "h-12 w-[34px] rounded-xs")} />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-3.5 w-2/3 rounded-full" />
             <Skeleton className="h-3 w-1/3 rounded-full" />

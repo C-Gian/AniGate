@@ -75,9 +75,9 @@ test("home: sezioni nell'ordine giusto, con dati reali", async ({ page }) => {
   expect(headingSize).toBeGreaterThan(tabSize);
   await topBlock.getByRole("tab", { name: "All time" }).click();
   await expect(topBlock.getByRole("tabpanel").getByTestId("top-item")).toHaveCount(10);
-  // Righe basse con il titolo su una riga.
+  // Righe basse (circa 2/3 delle 92 px di prima) con il titolo su una riga.
   const row = topBlock.getByTestId("top-item").first();
-  expect((await row.boundingBox())?.height ?? 999).toBeLessThan(80);
+  expect((await row.boundingBox())?.height ?? 999).toBeLessThanOrEqual(66);
   await expect(row.locator("svg.lucide-list")).toHaveCount(0);
   await topBlock.getByRole("tab", { name: "Week" }).click();
   await expect(top.getByRole("tabpanel").getByTestId("top-item").first()).toBeVisible();

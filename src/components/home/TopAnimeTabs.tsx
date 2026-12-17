@@ -27,7 +27,7 @@ function RankNumber({ n }: { n: number }) {
     <span
       aria-hidden
       className={cn(
-        "pr-1 text-center text-[30px] leading-none font-extrabold tracking-[-0.05em] italic",
+        "pr-1 text-center text-[28px] leading-none font-extrabold tracking-[-0.05em] italic",
         RANK_FILL[n - 1] ?? "text-surface-300 [-webkit-text-stroke:1.5px_var(--ink-subtle)]",
       )}
     >
@@ -51,7 +51,7 @@ function Ranking({ items }: { items: MediaCardData[] }) {
           <Link
             href={animeHref(m.anilistId)}
             aria-label={`${i + 1}. ${m.title}`}
-            className="group relative isolate grid grid-cols-[44px_40px_minmax(0,1fr)_32px] items-center gap-3 overflow-hidden rounded-md border border-line bg-surface-100 py-2 pr-2.5 transition-colors duration-150 hover:border-line-strong"
+            className="group relative isolate grid grid-cols-[40px_34px_minmax(0,1fr)_32px] items-center gap-3 overflow-hidden rounded-md border border-line bg-surface-100 py-1.5 pr-2.5 transition-colors duration-150 hover:border-line-strong"
           >
             <span aria-hidden className="absolute -inset-2 -z-20 opacity-45 blur-[3px] saturate-[1.1]">
               {/* Sfondo appena sfocato: basta una copertina piccola. */}
@@ -59,14 +59,14 @@ function Ranking({ items }: { items: MediaCardData[] }) {
             </span>
             <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim via-scrim/85 to-scrim/55" />
             <RankNumber n={i + 1} />
-            <span className="relative h-14 w-10 overflow-hidden rounded-xs border border-line-strong">
+            <span className="relative h-12 w-[34px] overflow-hidden rounded-xs border border-line-strong">
               {m.coverUrl ? (
-                <Image src={m.coverUrl} alt="" fill sizes="40px" className="object-cover" />
+                <Image src={m.coverUrl} alt="" fill sizes="34px" className="object-cover" />
               ) : (
                 <span className="block size-full bg-surface-200" />
               )}
             </span>
-            <span className="min-w-0 space-y-1">
+            <span className="min-w-0 space-y-0.5">
               <span className="block truncate text-[15px] leading-[19px] font-bold text-ink" title={m.title}>
                 {m.title}
               </span>

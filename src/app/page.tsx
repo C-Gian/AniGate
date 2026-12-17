@@ -71,7 +71,7 @@ export default async function HomePage() {
               </span>
             }
           >
-            <Suspense fallback={<RowsSkeleton rows={10} />}>
+            <Suspense fallback={<RowsSkeleton rows={10} compact />}>
               <TopAnimeSection />
             </Suspense>
           </Section>

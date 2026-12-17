@@ -194,11 +194,13 @@ test("schedule: prime 10 per giorno, poi Load more a blocchi di 10", async ({ pa
   const more = panel.getByTestId("schedule-more");
   const left = Number((await more.textContent())?.match(/\((\d+) left\)/)?.[1]);
   expect(left).toBeGreaterThan(0);
-  const firstTen = await rows.allTextContents();
+  // Si confrontano i titoli (lo stato "in 2h 3m" scorre col tempo).
+  const titles = panel.getByTestId("schedule-item").locator("a");
+  const firstTen = await titles.allTextContents();
   await more.click();
   await expect(rows).toHaveCount(10 + Math.min(10, left));
   // Le prime 10 restano le stesse e in cima; ogni riga ha l'ora.
-  expect((await rows.allTextContents()).slice(0, 10)).toEqual(firstTen);
+  expect((await titles.allTextContents()).slice(0, 10)).toEqual(firstTen);
   for (const time of await panel.locator("li time").allTextContents()) expect(time).toMatch(/^\d{2}:\d{2}$/);
   if (left > 10) await expect(more).toContainText(`(${left - 10} left)`);
   else await expect(more).toHaveCount(0);
