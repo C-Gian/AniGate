@@ -88,8 +88,6 @@ export const en = {
   "hero.slide": "{n} of {count}: {title}",
   "hero.episodes.one": "{count} episode",
   "hero.episodes.other": "{count} episodes",
-  "hero.resume": "Resume episode {n}",
-  "hero.start": "Start episode {n}",
   "hero.prev": "Previous",
   "hero.next": "Next",
   "hero.indicators": "Slides",

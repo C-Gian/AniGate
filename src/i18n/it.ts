@@ -86,8 +86,6 @@ export const it: Messages = {
   "hero.slide": "{n} di {count}: {title}",
   "hero.episodes.one": "{count} episodio",
   "hero.episodes.other": "{count} episodi",
-  "hero.resume": "Riprendi episodio {n}",
-  "hero.start": "Inizia episodio {n}",
   "hero.prev": "Precedente",
   "hero.next": "Successivo",
   "hero.indicators": "Indicatori",

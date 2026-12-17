@@ -27,9 +27,8 @@ export type HeroSlide = {
   /** Banner AniList (circa 1900×400) e copertina grande (circa 460×650), task 009. */
   bannerUrl: string | null;
   coverUrl: string | null;
-  /** Episodio da cui partire e se è una ripresa. */
+  /** Episodio da cui parte Play. */
   episode: number;
-  resume: boolean;
   state: WatchlistState | null;
 };
 
@@ -106,7 +105,8 @@ function usePrefersReducedMotion(): boolean {
 /**
  * Hero della home (task 006, aspetto task 007): banner a tutta larghezza sotto
  * l'header, contenuto in basso a sinistra (titolo, generi, dati, sinossi,
- * Play / Info / lista e box episodio), frecce e indicatori in basso a destra.
+ * Play / Info / lista; task 009: niente etichetta "Inizia/Riprendi episodio N"),
+ * frecce e indicatori in basso a destra.
  * Cambio slide in dissolvenza di 400 ms.
  */
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
@@ -205,19 +205,11 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </Link>
             </Button>
             <Button asChild variant="secondary" className="h-[46px] rounded-sm px-5 text-[15px]">
-              <Link href={animeHref(s.anilistId)}>
+              <Link href={`${animeHref(s.anilistId)}?info=1`} data-testid="hero-info">
                 <Info aria-hidden /> Info
               </Link>
             </Button>
             <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} variant="hero" />
-            <Link
-              href={watchHref(s.anilistId, s.episode)}
-              data-testid="hero-episode"
-              className="ml-1 inline-flex items-center gap-2 rounded-sm px-1 text-body-sm font-semibold text-ink-muted transition-colors duration-150 hover:text-ink"
-            >
-              <span aria-hidden className={cn("size-1.5 rounded-full", s.resume ? "bg-brand" : "bg-ink-subtle")} />
-              {t(s.resume ? "hero.resume" : "hero.start", { n: s.episode })}
-            </Link>
           </div>
         </div>
       </div>

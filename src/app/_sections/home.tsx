@@ -62,7 +62,6 @@ export async function HeroSection() {
         bannerUrl: h.bannerUrl,
         coverUrl: h.coverUrl,
         episode: next.episode,
-        resume: next.resume,
         state: getWatchlistState(user.id, row.id),
       },
     ];
