@@ -12,6 +12,7 @@ import { ErrorState, InlineMessage } from "@/components/states/StateBlocks";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EpisodePanel, type PanelEpisode } from "@/components/watch/EpisodePanel";
 import { PlayerArea, type SourceLink } from "@/components/watch/PlayerArea";
+import { ScrollToInfo } from "@/components/watch/ScrollToInfo";
 import { getI18n } from "@/i18n/server";
 import { watchHref } from "@/lib/links";
 import { getAnimeDetail, getFranchise } from "@/server/anilist/api";
@@ -33,6 +34,8 @@ type Props = {
 
 const POSITIVE_INT = /^[1-9]\d{0,8}$/;
 const SourceParam = z.string().regex(/^[a-z0-9_-]{1,32}$/).optional().catch(undefined);
+/** `?info=1` (pulsante Info del carousel, task 009): card info in vista, niente autoplay per questa apertura. */
+const InfoParam = z.literal("1").optional().catch(undefined);
 
 /**
  * Episodi del titolo (adapter, task 009): chiesti una volta per richiesta e
@@ -67,10 +70,19 @@ function Notice({ title, message }: { title: string; message: string }) {
   );
 }
 
-type Ctx = { userId: string; anilistId: number; mediaId: number; episode: number; source: string | undefined; detail: MediaDetailData };
+type Ctx = {
+  userId: string;
+  anilistId: number;
+  mediaId: number;
+  episode: number;
+  source: string | undefined;
+  detail: MediaDetailData;
+  /** Aperta dal pulsante Info: il player non parte da solo. */
+  info: boolean;
+};
 
 /** Player e riga opzioni (task 009: in streaming; episodi e sorgente dagli adapter). */
-async function PlayerSection({ userId, anilistId, mediaId, episode, source, detail }: Ctx) {
+async function PlayerSection({ userId, anilistId, mediaId, episode, source, detail, info }: Ctx) {
   const list = await loadEpisodes(mediaId);
   const { t } = await getI18n();
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
@@ -130,6 +142,7 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
       mediaId={mediaId}
       listState={getWatchlistState(userId, mediaId)}
       nextAiringAt={detail.nextEpisode?.airingAt ?? null}
+      suppressAutoplay={info}
     />
   );
 }
@@ -167,7 +180,9 @@ export default async function WatchPage({ params, searchParams }: Props) {
   if (!POSITIVE_INT.test(rawId) || !POSITIVE_INT.test(rawEp)) notFound();
   const anilistId = Number(rawId);
   const episode = Number(rawEp);
-  const source = SourceParam.parse((await searchParams).source);
+  const query = await searchParams;
+  const source = SourceParam.parse(query.source);
+  const info = InfoParam.parse(query.info) === "1";
 
   const r = await attempt(() => getAnimeDetail(anilistId));
   if (!r.ok) {
@@ -177,13 +192,13 @@ export default async function WatchPage({ params, searchParams }: Props) {
   }
   if (!r.value) notFound();
   const { detail, mediaId } = r.value;
-  const ctx: Ctx = { userId: user.id, anilistId, mediaId, episode, source, detail };
+  const ctx: Ctx = { userId: user.id, anilistId, mediaId, episode, source, detail, info };
   const { t } = await getI18n();
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)]">
-        <Suspense key={`p-${anilistId}-${episode}-${source ?? ""}`} fallback={<PlayerSkeleton />}>
+        <Suspense key={`p-${anilistId}-${episode}-${source ?? ""}-${info}`} fallback={<PlayerSkeleton />}>
           <PlayerSection {...ctx} />
         </Suspense>
         {/* Il pannello riempie la cella: alto quanto il player, con la lista che scorre dentro. */}
@@ -205,6 +220,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
           </Suspense>
         }
       />
+      {info && <ScrollToInfo />}
       <Section id="w-recs" title={t("recs.title")}>
         <MediaGrid items={detail.recommendations} columns="7" emptyText={t("recs.empty")} />
       </Section>

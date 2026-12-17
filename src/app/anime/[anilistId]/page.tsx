@@ -10,14 +10,14 @@ import { listEpisodes } from "@/server/episodes";
 import { getMediaByAnilistId } from "@/server/media";
 import { nextEpisodeFor } from "@/server/progress";
 
-type Props = { params: Promise<{ anilistId: string }> };
+type Props = { params: Promise<{ anilistId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /**
  * Scheda (task 006): la scheda e il player sono una pagina unica
  * /watch/<id>/<ep>; qui si sceglie l'episodio da riprendere (o il primo) e si
  * rimanda lì.
  */
-export default async function AnimePage({ params }: Props) {
+export default async function AnimePage({ params, searchParams }: Props) {
   const user = await requireUser();
   const { anilistId: raw } = await params;
   if (!/^[1-9]\d{0,8}$/.test(raw)) notFound();
@@ -40,5 +40,7 @@ export default async function AnimePage({ params }: Props) {
   let episode = next.episode;
   // Dopo l'ultimo episodio visto non c'è un "successivo": resta sull'ultimo disponibile.
   if (known.length > 0 && !known.includes(episode)) episode = known.filter((n) => n <= episode).at(-1) ?? known[0];
-  redirect(watchHref(anilistId, episode));
+  // Pulsante Info del carousel (task 009): si passa avanti `info=1` e l'ancora della card.
+  const info = (await searchParams).info === "1";
+  redirect(info ? `${watchHref(anilistId, episode)}?info=1#info` : watchHref(anilistId, episode));
 }

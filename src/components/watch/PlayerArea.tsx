@@ -40,6 +40,8 @@ type Props = {
   listState: WatchlistState | null;
   /** Uscita del prossimo episodio (ISO UTC), se AniList la conosce (task 009). */
   nextAiringAt: string | null;
+  /** Aperta dal pulsante Info (task 009): niente autoplay solo per questa apertura, la preferenza resta com'è. */
+  suppressAutoplay?: boolean;
 };
 
 /** Sorgenti fuori dal player: solo quando il player non c'è (episodio non riproducibile). */
@@ -74,7 +76,7 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
  * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
  * (stessa azione della watchlist, quindi sincronizzato).
  */
-export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, nextAiringAt }: Props) {
+export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, nextAiringAt, suppressAutoplay = false }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
     autoplayNext: options.autoplayNext,
@@ -90,7 +92,7 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
   return (
     <div className="flex flex-col gap-2">
       {player ? (
-        <Player {...player} options={{ ...options, ...values }} sources={sources} />
+        <Player {...player} options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} sources={sources} />
       ) : (
         <>
           {unavailable}
