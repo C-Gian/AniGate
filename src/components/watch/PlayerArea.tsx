@@ -44,7 +44,7 @@ type Props = {
 
 /** Sorgenti fuori dal player: solo quando il player non c'è (episodio non riproducibile). */
 function SourceList({ sources }: { sources: SourceLink[] }) {
-  const { t, f } = useI18n();
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1" data-testid="source-selector">
       <p className="text-caption text-ink-subtle">{t("player.trySource")}</p>

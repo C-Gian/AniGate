@@ -20,8 +20,8 @@ import {
 /**
  * Home (task 006, aspetto task 007), dall'alto in basso: hero a tutta
  * larghezza sotto l'header, continua a guardare (sovrapposto alla sfumatura
- * del banner), trending, discover + top anime, schedule, coming soon (il
- * footer è nel layout). Ogni sezione carica e fallisce da sola.
+ * del banner), trending, discover + top anime, schedule, coming soon (task 009:
+ * niente footer; i suoi link restano raggiungibili dai "See all" e dalla ricerca). Ogni sezione carica e fallisce da sola.
  */
 export default async function HomePage() {
   await requireUser();

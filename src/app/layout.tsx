@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { cn } from "@/lib/utils";
 import { CONTAINER } from "@/components/layout/container";
 import { MainNav, type NavUser } from "@/components/layout/MainNav";
-import { SiteFooter } from "@/components/layout/SiteFooter";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import type { BellItem } from "@/components/notifications/NotificationBell";
 import { SyncRefresher } from "@/components/sync/SyncRefresher";
@@ -72,7 +71,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <MainNav user={navUser} unseen={unseen} notifications={bell} />
           {user && <SyncRefresher />}
           <main className={cn(CONTAINER, "flex-1 pt-6 pb-16")}>{children}</main>
-          {user && <SiteFooter />}
         </I18nProvider>
       </body>
     </html>
