@@ -428,4 +428,6 @@ export const it: Messages = {
   "auth.haveAccount": "Hai già un account?",
   "auth.noAccount": "Non hai un account?",
   "player.nextEpisode": "Prossimo episodio: {date}",
+  "continue.remove": "Togli {title} da Continua a guardare",
+  "continue.removeHint": "Togli da Continua a guardare (watchlist e cronologia restano)",
 };

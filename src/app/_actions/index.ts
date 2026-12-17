@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/server/account/current";
 import { kvClear } from "@/server/cache";
+import { hideFromContinueWatching } from "@/server/continue-watching";
 import { retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
@@ -107,4 +108,14 @@ export async function runHealthCheckAction(): Promise<void> {
   await requireUser();
   await runHealthCheck();
   revalidatePath("/settings");
+}
+
+/**
+ * X di "Continua a guardare" (task 009): toglie il titolo solo da lì (chiave
+ * sincronizzata con l'ora); watchlist, cronologia e progresso restano.
+ */
+export async function hideContinueWatchingAction(anilistId: number): Promise<void> {
+  const user = await requireUser();
+  hideFromContinueWatching(user.id, Id.parse(anilistId));
+  revalidatePath("/");
 }

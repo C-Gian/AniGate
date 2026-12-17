@@ -430,4 +430,6 @@ export const en = {
   "auth.haveAccount": "Already have an account?",
   "auth.noAccount": "Don't have an account?",
   "player.nextEpisode": "Next episode: {date}",
+  "continue.remove": "Remove {title} from Continue watching",
+  "continue.removeHint": "Remove from Continue watching (watchlist and history stay)",
 };

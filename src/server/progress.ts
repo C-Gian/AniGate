@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { continueHidden, isHiddenFromContinue } from "./continue-watching";
 import { getDb, type Db } from "./db/client";
 import { media, progress } from "./db/schema";
 import { progressIdFor } from "./ids";
@@ -114,6 +115,8 @@ export function listHistory(userId: string, limit = 100, db: Db = getDb()): Prog
 
 /** "Continua a guardare": per ogni media solo l'ultimo episodio toccato. */
 export function listContinueWatching(userId: string, limit = 12, db: Db = getDb()): ProgressEntry[] {
+  // Task 009: titoli tolti con la X, finché non si riguarda un loro episodio.
+  const hidden = continueHidden(userId, db);
   const latest = db
     .select({ mediaId: progress.mediaId, updatedAt: sql<string>`max(${progress.updatedAt})`.as("latest") })
     .from(progress)
@@ -127,8 +130,10 @@ export function listContinueWatching(userId: string, limit = 12, db: Db = getDb(
     .innerJoin(media, eq(media.id, progress.mediaId))
     .where(alive(userId))
     .orderBy(desc(progress.updatedAt))
-    .limit(limit)
-    .all();
+    .limit(limit + hidden.size)
+    .all()
+    .filter((e) => !isHiddenFromContinue(hidden, e.anilistId, e.updatedAt))
+    .slice(0, limit);
 }
 
 /** Stato degli episodi di un anime per l'account: posizione e "visto". */
