@@ -5,7 +5,7 @@ const CARD = /* GraphQL */ `
     id
     isAdult
     title { romaji english }
-    coverImage { large }
+    coverImage { large extraLarge }
     format
     status
     episodes

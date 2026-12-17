@@ -15,7 +15,7 @@ export const CardSchema = z.object({
   id: z.number().int(),
   isAdult: z.boolean().nullable().optional(),
   title: z.object({ romaji: nullableString, english: nullableString }),
-  coverImage: z.object({ large: nullableString }).nullable().optional(),
+  coverImage: z.object({ large: nullableString, extraLarge: nullableString }).nullable().optional(),
   format: nullableString,
   status: nullableString,
   episodes: nullableInt,

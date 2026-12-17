@@ -46,7 +46,8 @@ export function toCard(raw: CardRaw): MediaCardData {
   return {
     anilistId: raw.id,
     title: raw.title.english ?? raw.title.romaji ?? `#${raw.id}`,
-    coverUrl: raw.coverImage?.large ?? null,
+    // Task 009: la copertina più grande (circa 460×650) per card, scheda e hero nitide anche su schermi ad alta densità.
+    coverUrl: raw.coverImage?.extraLarge ?? raw.coverImage?.large ?? null,
     format: raw.format,
     status: raw.status,
     episodes: raw.episodes,

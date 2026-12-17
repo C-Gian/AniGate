@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3", "bonjour-service"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "s4.anilist.co" }],
+    // 85 per l'hero (task 009), 75 il resto.
+    qualities: [75, 85],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders() }];

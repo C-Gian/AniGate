@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Info, Play } from "lucide-react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -24,12 +24,69 @@ export type HeroSlide = {
   episodes: number | null;
   genres: string[];
   synopsis: string;
-  imageUrl: string | null;
+  /** Banner AniList (circa 1900×400) e copertina grande (circa 460×650), task 009. */
+  bannerUrl: string | null;
+  coverUrl: string | null;
   /** Episodio da cui partire e se è una ripresa. */
   episode: number;
   resume: boolean;
   state: WatchlistState | null;
 };
+
+/** Qualità delle immagini dell'hero (task 009; ammessa in next.config). */
+const HERO_QUALITY = 85;
+/** Dimensioni native tipiche di AniList: servono a next/image per i srcset. */
+const BANNER = { width: 1900, height: 400 };
+const COVER = { width: 460, height: 650 };
+
+/**
+ * Immagine di una slide (task 009), sempre a risoluzione nativa o quasi:
+ * - con il banner, da 640px in su il banner a tutta larghezza nel suo formato
+ *   (circa 19:4, sfuma in basso) invece di stirarlo a tutta l'altezza;
+ *   sotto i 640px la copertina grande, ritagliata in alto (art direction con
+ *   `<picture>`);
+ * - senza banner: su mobile la copertina a tutto schermo, su desktop la
+ *   copertina come poster nitido a destra;
+ * - dietro, la stessa immagine piccola e sfocata riempie il resto della cornice.
+ * La prima slide si carica subito e con priorità alta.
+ */
+function HeroArt({ slide, first }: { slide: HeroSlide; first: boolean }) {
+  const back = slide.bannerUrl ?? slide.coverUrl;
+  if (!back) return <div className="size-full bg-surface-100" />;
+  const common = {
+    alt: "",
+    quality: HERO_QUALITY,
+    loading: first ? "eager" : "lazy",
+    fetchPriority: first ? "high" : "low",
+  } as const;
+  const cover = slide.coverUrl
+    ? getImageProps({ ...common, src: slide.coverUrl, ...COVER, sizes: slide.bannerUrl ? "100vw" : "(min-width: 1024px) 380px, 100vw" }).props
+    : null;
+  const banner = slide.bannerUrl ? getImageProps({ ...common, src: slide.bannerUrl, ...BANNER, sizes: "100vw" }).props : null;
+  return (
+    <>
+      {/* Sfondo: piccolo e sfocato, l'ingrandimento non si vede. */}
+      <Image src={back} alt="" fill sizes="256px" loading={common.loading} className="scale-110 object-cover opacity-60 blur-2xl" />
+      {banner ? (
+        <picture>
+          <source media="(min-width: 640px)" srcSet={banner.srcSet} sizes={banner.sizes} />
+          <img
+            {...(cover ?? banner)}
+            alt=""
+            className="absolute inset-0 size-full object-cover object-[center_22%] sm:bottom-auto sm:h-auto sm:min-h-[55%] sm:aspect-[19/4] sm:object-[center_30%] sm:[mask-image:linear-gradient(to_bottom,black_65%,transparent)]"
+          />
+        </picture>
+      ) : cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- stesse props di next/image, posizione diversa per breakpoint
+        <img
+          {...cover}
+          alt=""
+          className="absolute inset-0 size-full object-cover object-[center_22%] sm:hidden lg:inset-auto lg:top-[calc(var(--spacing-header)+3.5rem)] lg:right-[max(1.5rem,calc(50vw-38rem))] lg:block lg:h-[58%] lg:w-auto lg:aspect-[23/32] lg:rounded-lg lg:border lg:border-line-strong lg:shadow-pop"
+        />
+      ) : null}
+    </>
+  );
+}
 
 /** Scorrimento automatico ogni 8 s; si ferma con il puntatore o il focus sopra e con prefers-reduced-motion. */
 const AUTOPLAY_MS = 8_000;
@@ -92,8 +149,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       onBlur={() => setPaused(false)}
     >
       {/*
-        Banner in dissolvenza: solo quello attivo è visibile. Il primo ha la
-        priorità (preload, fetchpriority alta); gli altri si caricano quando
+        Immagini in dissolvenza: solo quella attiva è visibile. La prima ha la
+        priorità (subito, fetchpriority alta); le altre si caricano quando
         servono: slide già mostrate e la prossima.
       */}
       {slides.map((slide, i) => (
@@ -102,17 +159,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           aria-hidden
           className={cn("absolute inset-0 -z-20 transition-opacity duration-400 ease-out", i === index ? "opacity-100" : "opacity-0")}
         >
-          {slide.imageUrl && (shown.has(i) || i === (index + 1) % count) ? (
-            <Image
-              src={slide.imageUrl}
-              alt=""
-              fill
-              sizes="100vw"
-              preload={i === 0}
-              loading={i === 0 ? "eager" : "lazy"}
-              fetchPriority={i === 0 ? "high" : "low"}
-              className="object-cover"
-            />
+          {shown.has(i) || i === (index + 1) % count ? (
+            <HeroArt slide={slide} first={i === 0} />
           ) : (
             <div className="size-full bg-surface-100" />
           )}
