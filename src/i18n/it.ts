@@ -432,4 +432,6 @@ export const it: Messages = {
   "continue.removeHint": "Togli da Continua a guardare (watchlist e cronologia restano)",
   "schedule.more": "Carica altri ({n} rimanenti)",
   "schedule.moreFailed": "Impossibile caricare altre uscite. Riprova.",
+  "hero.play": "Play",
+  "hero.info": "Info",
 };

@@ -201,12 +201,12 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
             <Button asChild variant="primary" className="h-[46px] w-full rounded-sm px-5 text-[15px] sm:w-auto">
               <Link href={watchHref(s.anilistId, s.episode)}>
-                <Play aria-hidden className="fill-current" /> Play
+                <Play aria-hidden className="fill-current" /> {t("hero.play")}
               </Link>
             </Button>
             <Button asChild variant="secondary" className="h-[46px] rounded-sm px-5 text-[15px]">
               <Link href={`${animeHref(s.anilistId)}?info=1`} data-testid="hero-info">
-                <Info aria-hidden /> Info
+                <Info aria-hidden /> {t("hero.info")}
               </Link>
             </Button>
             <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} variant="hero" />

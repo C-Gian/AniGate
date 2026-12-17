@@ -217,7 +217,7 @@ test("scheda/player con molti episodi: 3 colonne, griglia a blocchi, riquadri st
   await expect(info.getByTestId("status-badge")).not.toBeEmpty();
   await expect(info.getByTestId("current-episode")).toHaveText("Watching: episode 1");
   const facts = info.getByTestId("info-facts");
-  for (const k of ["Release", "Episodes", "Score", "Favourites", "Studio"]) await expect(facts.getByText(k, { exact: true })).toBeVisible();
+  for (const k of ["Release", "Episodes", "Score", "Favorites", "Studio", "Duration"]) await expect(facts.getByText(k, { exact: true })).toBeVisible();
   const cover = await info.locator("img").first().boundingBox();
   const factsBox = await facts.boundingBox();
   const title = await info.getByRole("heading", { level: 1 }).boundingBox();

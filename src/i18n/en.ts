@@ -127,7 +127,7 @@ export const en = {
   "info.episodes": "Episodes",
   "info.episodesAiring": "{n}+ (airing)",
   "info.score": "Score",
-  "info.favourites": "Favourites",
+  "info.favourites": "Favorites",
   "info.studio": "Studio",
   "info.duration": "Duration",
   "info.minutes": "{n} min",
@@ -434,4 +434,6 @@ export const en = {
   "continue.removeHint": "Remove from Continue watching (watchlist and history stay)",
   "schedule.more": "Load more ({n} left)",
   "schedule.moreFailed": "Couldn't load more releases. Try again.",
+  "hero.play": "Play",
+  "hero.info": "Info",
 };
