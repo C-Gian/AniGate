@@ -1,6 +1,6 @@
 "use client";
 
-import { List, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -64,7 +64,6 @@ export function MediaCard({
         </div>
         {media.episodes ? (
           <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
-            <List aria-hidden className="size-3" />
             <span data-testid="episodes-count">{t("media.episodesShort", { n: media.episodes })}</span>
           </span>
         ) : null}

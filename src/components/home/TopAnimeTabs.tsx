@@ -1,6 +1,6 @@
 "use client";
 
-import { List, Play, Radio, Trophy } from "lucide-react";
+import { Play, Radio, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,6 @@ function Ranking({ items }: { items: MediaCardData[] }) {
                 )}
                 {m.episodes ? (
                   <span className="inline-flex h-[22px] items-center gap-1 rounded-sm border border-line-strong bg-line px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
-                    <List aria-hidden className="size-3" />
                     {t("media.episodesShort", { n: m.episodes })}
                   </span>
                 ) : null}
