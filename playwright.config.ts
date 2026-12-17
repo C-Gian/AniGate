@@ -19,6 +19,11 @@ const common = {
   ANILIST_RECORD: record ? "1" : "0",
   NEXT_TELEMETRY_DISABLED: "1",
   NTFY_URL: "",
+  // Rete solo verso AniList in registrazione: niente DoH (risolverebbe anche
+  // "localhost" su un server esterno e il proxy non raggiungerebbe lo stream
+  // mock) né proxy in uscita, qualunque cosa ci sia nel .env.
+  DOH_URL: "",
+  OUTBOUND_PROXY: "",
   SYNC_MDNS: "0",
   ...(record ? {} : { OUTBOUND_UA: "AniStream-e2e/1.0" }),
 };
