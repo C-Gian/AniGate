@@ -4,6 +4,7 @@ import { expect, showPlayerControls, signIn, test } from "./fixtures";
  * Task 008: ricerca istantanea dell'header, player (controlli e sorgenti in
  * sovraimpressione, riga opzioni con lo stato in lista) e cache del router.
  * Il guard di fixtures.ts controlla che il browser parli solo con localhost.
+ * Task 009: testi in inglese; il menu watchlist è solo nella riga sotto il player.
  */
 
 const QUERY = "Frieren";
@@ -17,9 +18,9 @@ test("ricerca istantanea: menu dei risultati, frecce, Invio, Esc", async ({ page
     if (url.pathname === "/api/search/suggest") suggestCalls.push(url.searchParams.get("q") ?? "");
   });
 
-  const box = page.getByRole("combobox", { name: "Cerca anime" });
+  const box = page.getByRole("combobox", { name: "Search anime" });
   const menu = page.getByTestId("search-suggestions");
-  const options = page.getByRole("listbox", { name: "Risultati" }).getByRole("option");
+  const options = page.getByRole("listbox", { name: "Results" }).getByRole("option");
 
   // Un solo carattere: niente menu, nessuna richiesta.
   await box.fill("F");
@@ -37,7 +38,7 @@ test("ricerca istantanea: menu dei risultati, frecce, Invio, Esc", async ({ page
   expect(count).toBeLessThanOrEqual(8);
   await expect(box).toHaveAttribute("aria-expanded", "true");
   await expect(options.first().locator("img")).toHaveAttribute("src", /^\/(_next\/image\?|cover-placeholder\.svg)/);
-  await expect(options.first()).toContainText(/\d{4}|TV|Film|OVA|ONA|Special/);
+  await expect(options.first()).toContainText(/\d{4}|TV|Movie|OVA|ONA|Special/);
 
   // Frecce: l'opzione evidenziata è quella attiva della combobox.
   await box.press("ArrowDown");
@@ -63,7 +64,9 @@ test("ricerca istantanea: menu dei risultati, frecce, Invio, Esc", async ({ page
   const chosen = ((await options.first().locator("span.truncate").textContent()) ?? "").trim();
   await box.press("Enter");
   await expect(page).toHaveURL(/\/watch\/\d+\/\d+$/);
-  await expect(page.getByRole("complementary", { name: "Scheda" }).getByRole("heading", { level: 1 })).toHaveText(chosen);
+  await expect(page.getByRole("complementary", { name: "Title info" }).getByRole("heading", { level: 1 })).toHaveText(chosen);
+  // Task 009: aperto un risultato dal menu, il campo si svuota.
+  await expect(box).toHaveValue("");
   // Stesso testo: risultati già in memoria, nessuna nuova richiesta.
   expect(suggestCalls).toEqual([QUERY]);
 
@@ -73,7 +76,7 @@ test("ricerca istantanea: menu dei risultati, frecce, Invio, Esc", async ({ page
   await expect(options.first()).toBeVisible();
   await box.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/search\\?q=${QUERY}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Risultati per "${QUERY}"`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Results for "${QUERY}"`);
   await expect(page.getByTestId("media-card").first()).toBeVisible();
   await expect(menu).toHaveCount(0);
 });
@@ -83,7 +86,7 @@ test("player: niente 85 s né screenshot, sorgenti e controlli a scomparsa, riga
   // Home visitata prima: resta nella cache del router (task 008).
   await page.goto("/");
   await expect(page.getByTestId("hero-title").first()).toBeVisible();
-  const box = page.getByRole("combobox", { name: "Cerca anime" });
+  const box = page.getByRole("combobox", { name: "Search anime" });
   await box.fill(QUERY);
   await box.press("Enter");
   await page.getByTestId("media-card").first().click();
@@ -94,16 +97,16 @@ test("player: niente 85 s né screenshot, sorgenti e controlli a scomparsa, riga
   await expect(video).toBeVisible();
 
   // Tolti: "salta 85 s", screenshot, riga dei tasti e "Posizione salvata".
-  await expect(page.getByRole("button", { name: /Salta 85|Screenshot/ })).toHaveCount(0);
-  await expect(page.getByText(/^Tasti:/)).toHaveCount(0);
-  await expect(page.getByText(/Posizione salvata|Ripresa da/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Skip 85|Salta 85|Screenshot/ })).toHaveCount(0);
+  await expect(page.getByText(/^(Keys|Tasti):/)).toHaveCount(0);
+  await expect(page.getByText(/Position saved|Resumed from|Posizione salvata|Ripresa da/)).toHaveCount(0);
 
   // Sorgenti: solo dentro il player, in alto a sinistra.
   await expect(page.getByTestId("source-selector")).toHaveCount(1);
   const sources = player.getByTestId("source-selector");
-  await expect(sources.getByRole("link", { name: "Sorgente 1" })).toHaveAttribute("aria-current", "true");
+  await expect(sources.getByRole("link", { name: "Source 1" })).toHaveAttribute("aria-current", "true");
   const playerBox = await player.boundingBox();
-  const sourcesBox = await sources.getByRole("list", { name: "Sorgenti" }).boundingBox();
+  const sourcesBox = await sources.getByRole("list", { name: "Sources" }).boundingBox();
   expect(playerBox && sourcesBox).toBeTruthy();
   if (playerBox && sourcesBox) {
     expect(sourcesBox.x - playerBox.x).toBeLessThan(40);
@@ -121,16 +124,16 @@ test("player: niente 85 s né screenshot, sorgenti e controlli a scomparsa, riga
     await expect(sw).not.toBeChecked();
   }
   const listState = row.getByTestId("player-list-state");
-  await expect(listState).toHaveText(/Aggiungi alla lista/);
+  await expect(listState).toHaveText(/Add to list/);
   await listState.click();
   for (const l of ["Watching", "Completed", "Dropped", "Planned"]) await expect(page.getByRole("menuitemradio", { name: l })).toBeVisible();
   await page.getByRole("menuitemradio", { name: "Completed" }).click();
   await expect(listState).toContainText("Completed");
-  // Stessa logica della watchlist: anche il menu della scheda lo vede.
-  await expect(page.getByRole("complementary", { name: "Scheda" }).getByTestId("add-to-list")).toContainText("Completed");
+  // Task 009: nella scheda niente menu watchlist; lo stato si vede nella watchlist.
+  await expect(page.getByRole("complementary", { name: "Title info" }).getByTestId("add-to-list")).toHaveCount(0);
   await listState.click();
-  await page.getByRole("menuitem", { name: "Rimuovi dalla lista" }).click();
-  await expect(listState).toHaveText(/Aggiungi alla lista/);
+  await page.getByRole("menuitem", { name: "Remove from list" }).click();
+  await expect(listState).toHaveText(/Add to list/);
 
   // Controlli e sorgenti: visibili col mouse sul video, nascosti dopo 3 s di riproduzione senza mouse.
   await video.evaluate((v: HTMLVideoElement) => {

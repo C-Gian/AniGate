@@ -21,12 +21,12 @@ test("account: senza sessione si va al login; uscita e nuovo accesso", async ({ 
   expect(session?.httpOnly).toBe(true);
   expect(session?.expires).toBe(-1); // cookie di sessione, non persistente
 
-  await userMenu(page, "Esci");
+  await userMenu(page, "Sign out");
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel("Nome utente").fill("e2e");
+  await page.getByLabel("Username").fill("e2e");
   await page.getByLabel("Password", { exact: true }).fill("sbagliata");
-  await page.getByRole("button", { name: "Entra" }).click();
-  await expect(page.getByText("Nome utente o password errati.")).toBeVisible();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Wrong username or password.")).toBeVisible();
   await signIn(page, "e2e");
   await expect(page.getByTestId("current-user")).toHaveText("e2e");
 });
@@ -41,32 +41,32 @@ async function openFirstSearchResult(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
-/** Sceglie una lista dal menu "Aggiungi alla lista". */
+/** Sceglie una lista dal menu della riga sotto il player (task 009: unico menu watchlist della pagina). */
 async function addToList(page: Page, list: string) {
-  await page.getByTestId("add-to-list").first().click();
+  await page.getByTestId("player-list-state").click();
   await page.getByRole("menuitemradio", { name: list }).click();
-  await expect(page.getByTestId("add-to-list").first()).toContainText(list);
+  await expect(page.getByTestId("player-list-state")).toContainText(list);
 }
 
 test("ricerca: testo e filtri", async ({ page }) => {
   await page.goto("/");
   // Invio a campo vuoto nella ricerca dell'header apre la pagina di ricerca (task 007).
-  await page.getByRole("combobox", { name: "Cerca anime" }).press("Enter");
+  await page.getByRole("combobox", { name: "Search anime" }).press("Enter");
   await expect(page).toHaveURL(/\/search/);
-  await page.getByLabel("Testo").fill(QUERY);
-  await page.getByRole("button", { name: "Cerca" }).click();
+  await page.getByLabel("Text", { exact: true }).fill(QUERY);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=Frieren/);
   await expect(page.getByTestId("media-card").first()).toContainText(/Frieren/i);
 
-  await page.getByLabel("Formato").selectOption("TV");
-  await page.getByRole("button", { name: "Cerca" }).click();
+  await page.getByLabel("Format", { exact: true }).selectOption("TV");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/format=TV/);
   await expect(page.getByTestId("media-card").first()).toBeVisible();
 });
 
 test("scheda: dati, episodi e watchlist", async ({ page }) => {
   await openFirstSearchResult(page);
-  await expect(page.getByRole("list", { name: "Generi" }).getByRole("listitem").first()).toBeVisible();
+  await expect(page.getByRole("list", { name: "Genres" }).getByRole("listitem").first()).toBeVisible();
   await expect(page.getByText("Studio", { exact: true })).toBeVisible();
   // Il mock ha tanti episodi quanti l'anime su AniList (sotto i 100: lista normale).
   const panel = page.getByTestId("episode-panel");
@@ -91,7 +91,7 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
   await expect(video).toBeVisible();
   await expect(page.getByTestId("episode-link").first()).toHaveAttribute("aria-current", "page");
   await showPlayerControls(page);
-  await page.getByRole("button", { name: "Impostazioni" }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   // Qualità: Auto + le due varianti dello stream mock.
   await expect(page.getByRole("menuitemradio", { name: "Auto" })).toBeVisible();
   await expect(page.getByRole("menuitemradio", { name: /^\d+p$/ })).toHaveCount(2);
@@ -107,7 +107,7 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
   // Task 008: "Posizione salvata" non è più scritto sotto il player; il dato è sull'elemento.
   await expect(page.getByTestId("player-box")).toHaveAttribute("data-saved-position", /^[1-9]\d*$/, { timeout: 15_000 });
 
-  await userMenu(page, "Cronologia");
+  await userMenu(page, "History");
   await expect(page.getByTestId("history-row")).toHaveCount(1);
 
   await page.goto("/");
@@ -120,45 +120,45 @@ test("player: riproduzione, qualità, progresso salvato e ripreso", async ({ pag
 test("notifiche e impostazioni raggiungibili; health check del mock", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("bell").click();
-  await expect(page.getByRole("dialog", { name: "Pannello notifiche" })).toBeVisible();
-  await page.getByRole("link", { name: "Vedi tutte" }).click();
-  await expect(page.getByRole("heading", { name: "Notifiche" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Notifications panel" })).toBeVisible();
+  await page.getByRole("link", { name: "See all" }).click();
+  await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
 
-  await userMenu(page, "Impostazioni");
+  await userMenu(page, "Settings");
   await expect(page.getByTestId("provider-row")).toHaveCount(5);
-  await page.getByRole("button", { name: "Esegui health check ora" }).click();
-  await expect(page.getByTestId("provider-row").filter({ hasText: "mock" })).toContainText(/OK|Sconosciuto/);
-  await page.getByRole("button", { name: "Svuota cache" }).click();
-  await expect(page.getByRole("heading", { name: "Impostazioni" })).toBeVisible();
+  await page.getByRole("button", { name: "Run health check now" }).click();
+  await expect(page.getByTestId("provider-row").filter({ hasText: "mock" })).toContainText(/OK|Unknown/);
+  await page.getByRole("button", { name: "Clear cache" }).click();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });
 
 test("impostazioni: preferenze dell'account, servizio di sync, backup JSON", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByLabel("Qualità preferita").selectOption("240");
-  await page.getByLabel("Passa da solo all'episodio successivo").uncheck();
-  await page.getByRole("button", { name: "Salva preferenze" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Preferenze salvate." })).toBeVisible();
+  await page.getByLabel("Preferred quality").selectOption("240");
+  await page.getByLabel("Go to the next episode automatically").uncheck();
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Preferences saved." })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Qualità preferita")).toHaveValue("240");
-  await expect(page.getByLabel("Passa da solo all'episodio successivo")).not.toBeChecked();
+  await expect(page.getByLabel("Preferred quality")).toHaveValue("240");
+  await expect(page.getByLabel("Go to the next episode automatically")).not.toBeChecked();
 
-  await expect(page.getByTestId("sync-server-status")).toContainText("in ascolto");
-  await page.getByRole("button", { name: "Mostra codice di associazione" }).click();
+  await expect(page.getByTestId("sync-server-status")).toContainText("listening");
+  await page.getByRole("button", { name: "Show pairing code" }).click();
   await expect(page.getByTestId("pairing-code")).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-  await page.getByRole("button", { name: "Annulla" }).click();
-  await expect(page.getByRole("button", { name: "Mostra codice di associazione" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Show pairing code" })).toBeVisible();
 
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Esporta JSON" }).click();
+  await page.getByRole("link", { name: "Export JSON" }).click();
   const file = await (await download).path();
   const fs = await import("node:fs");
   const backup = JSON.parse(fs.readFileSync(file, "utf8"));
   expect(backup).toMatchObject({ format: "anistream-backup", version: 1, username: "e2e" });
   expect(backup.watchlist.length).toBeGreaterThan(0);
 
-  await page.getByLabel("File di backup (.json)").setInputFiles(file);
-  await page.getByRole("button", { name: "Importa" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Backup importato" })).toBeVisible();
+  await page.getByLabel("Backup file (.json)").setInputFiles(file);
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Backup imported" })).toBeVisible();
 
   // Il player usa la qualità preferita: "fino a 240p" sceglie la variante più alta entro 240
   // (lo stream mock ha 184p e 288p) invece di "Auto".
@@ -166,6 +166,6 @@ test("impostazioni: preferenze dell'account, servizio di sync, backup JSON", asy
   await page.getByTestId("watchlist-row").first().getByRole("link").first().click();
   await page.getByTestId("episode-link").first().click();
   await showPlayerControls(page);
-  await page.getByRole("button", { name: "Impostazioni" }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("menuitemradio", { name: "184p" })).toHaveAttribute("aria-checked", "true");
 });

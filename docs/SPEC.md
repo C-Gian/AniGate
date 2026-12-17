@@ -132,9 +132,11 @@ locale, non viaggia in rete):
   `autoplay`, `autoplayNext`, `autoSkip` del player e
   `notifyWatching` / `notifyCompleted` / `notifyDropped` /
   `notifyPlanning`, l'opzione notifiche di ogni lista: predefinite attive
-  per Watching e Planned, spente per Completed e Dropped),
-  `profile.displayName` (nick, §10) e `openingAt.<anilistId>` (Auto
-  skip, §10).
+  per Watching e Planned, spente per Completed e Dropped, e `language`,
+  lingua dell'interfaccia `en` / `it`, predefinita `en`, task 009),
+  `profile.displayName` (nick, §10), `openingAt.<anilistId>` (Auto
+  skip, §10) e `continueHidden.<anilistId>` (task 009: ora ISO 8601 UTC in
+  cui il titolo è stato tolto da "Continua a guardare", §10).
 
 Stato locale, mai sincronizzato:
 
@@ -235,7 +237,7 @@ interface Adapter {
   dettaglio 24h, liste della home (hero, trending, popolari, stagionali,
   top rated, coming soon, trend giornalieri `mediaTrends`, metadati per id)
   6h, airingSchedule (schedule, uscite per le notifiche) 1h, generi e tag
-  24h. Le liste della home arrivano da **una sola richiesta GraphQL** con un
+  24h, relazioni per "Stagioni e correlati" 7 giorni (task 009). Le liste della home arrivano da **una sola richiesta GraphQL** con un
   alias per lista (task 008, `HOME` in `src/server/anilist/queries.ts`):
   così la coda (§8.1) non le serializza a ~2 s l'una. Lo schedule resta a
   parte (TTL 1h, numero di pagine variabile).
@@ -257,6 +259,15 @@ interface Adapter {
   stabili: quando la finestra cambia (nuovo giorno) la si mostra subito come
   dato scaduto mentre arriva quella giusta (task 008). Il job delle notifiche
   non la usa.
+- **Catena delle stagioni (task 009).** "Stagioni e correlati" non apre più
+  un dettaglio per ogni anello: una query `RELATIONS` chiede le relazioni
+  di più titoli insieme (`id_in`, fino a 50) con due livelli di
+  annidamento, e la catena prequel/sequel si visita a blocchi (al massimo 6
+  richieste anche per franchise lunghi). Il risultato (titoli, formato,
+  date, relazione) va in `kv_cache` con chiave `franchise:<anilistId>` per
+  ogni titolo della catena: 7 giorni fresco, poi stale-while-revalidate come
+  sopra (entry tenuta altri 7 giorni). Richieste uguali in contemporanea
+  fanno un solo calcolo. La pagina non lo aspetta (streaming, §10).
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
   salvato con upsert in `media` (lo schedule no: la scheda lo salva
   all'apertura).
@@ -365,8 +376,12 @@ di Claude Design, export in `docs/design/`, fuori da git):
   globale (il tasto "/" la mette a fuoco, fuori dai campi di testo; invio
   vuoto apre `/search`), campanella notifiche (contatore non lette,
   pannello con le ultime e "Vedi tutte") e menu dell'avatar: avatar, nick e
-  @nome utente sul pulsante; nel menu Profilo, Modifica profilo, Watchlist,
-  Cronologia, Impostazioni, Esci. Nessun link nella barra.
+  @nome utente sul pulsante; nel menu Profilo, Watchlist, Cronologia,
+  Impostazioni, Esci (task 009: niente "Modifica profilo"). Nessun link
+  nella barra.
+  Campo di ricerca (task 009): su `/search` mostra la `q` dell'URL (anche
+  tornando indietro); uscendo da `/search` si svuota e il menu si chiude;
+  aprendo un risultato dal menu istantaneo (clic o Invio) si svuota.
   Ricerca istantanea (task 008): da 2 caratteri, 250 ms dopo l'ultimo tasto,
   un menu a tendina (combobox ARIA) mostra fino a 8 risultati con poster
   piccolo, titolo, anno e formato, da `GET /api/search/suggest?q=` (solo
@@ -377,16 +392,33 @@ di Claude Design, export in `docs/design/`, fuori da git):
   Invio senza selezione apre `/search?q=…` come prima. I testi già cercati
   restano in memoria nella pagina. Le form GET verso `/search` (header e
   filtri) usano `next/form`: navigazione client, niente ricarica completa.
-- Footer: Questa stagione, In arrivo, Film, Serie TV (ricerca con filtri),
-  Schedule (sezione della home).
-- Card di un anime ovunque: copertina, punteggio, numero episodi, titolo,
-  tipo e anno; link alla scheda. Ogni "Vedi tutti" apre `/search` con i
+- Niente footer (task 009). I suoi link restano raggiungibili: Questa
+  stagione e In arrivo dai "Vedi tutti" di Discover → Season e Coming soon,
+  Film e Serie TV dal filtro Formato di `/search`, Schedule è una sezione
+  della home.
+- Lingua (task 009): inglese predefinito, italiano in alternativa, scelta in
+  Impostazioni → Preferenze (`language`, sincronizzata). Testi in
+  `src/i18n/en.ts` e `src/i18n/it.ts` (stesse chiavi, controllate da
+  TypeScript), `t()` unica per server (`getI18n()`) e client
+  (`useI18n()`, `<T>`), nessuna dipendenza: al browser va solo il
+  dizionario attivo. Date e numeri con `Intl` nella lingua scelta (`en` =
+  formato `en-GB`, 24 h; `it` = `it-IT`); i dati AniList (titoli,
+  sinossi, generi, studi) restano come arrivano, e così i nomi delle liste
+  Watching / Completed / Dropped / Planned. Senza sessione (`/login`,
+  `/register`, `/pair`) l'interfaccia è in inglese. `<html lang>` segue
+  la lingua.
+- Caricamento (task 009): skeleton con sheen al posto dei testi
+  "Caricamento…" in ogni pagina (`loading.tsx`) e in ogni sezione in
+  streaming, con la forma del contenuto che arriva.
+- Card di un anime ovunque: copertina, punteggio, numero episodi (senza
+  icona elenco, task 009), titolo, tipo e anno; link alla scheda. Ogni "Vedi tutti" apre `/search` con i
   filtri già impostati.
 - `/` home, dall'alto: hero carousel (trending con episodi in uscita:
   banner via next/image, titolo, tipo, anno, punteggio, episodi, sinossi
-  breve, Play / Info / Aggiungi alla lista, box "Inizia/Riprendi episodio
-  N", scorrimento automatico, frecce, indicatori); Continua a guardare
-  (almeno due righe, barra di avanzamento, numero episodio); Trending now
+  breve, Play / Info / Aggiungi alla lista, scorrimento automatico, frecce,
+  indicatori; task 009: niente box "Inizia/Riprendi episodio N"); Continua
+  a guardare (almeno due righe, barra di avanzamento, numero episodio);
+  Trending now
   (riga orizzontale); Discover (schede Season / Popular / Top rated) a
   sinistra e Top anime 1-10 (schede Oggi / Settimana / Sempre) a destra;
   Schedule (7 giorni da oggi, ora locale, "Uscito" o countdown); Coming soon
@@ -400,6 +432,35 @@ di Claude Design, export in `docs/design/`, fuori da git):
   mezzanotte UTC di due giorni fa); Settimana = somma dei trend degli ultimi
   7 giorni (finestra dalla mezzanotte UTC); Sempre = i più popolari di
   sempre.
+  Hero (task 009): immagini nitide. Da 640 px il `bannerImage` di AniList
+  alla sua risoluzione piena e nel suo formato (circa 19:4) sopra uno sfondo
+  sfocato; sotto i 640 px, o senza banner, `coverImage.extraLarge` con
+  ritaglio verso l'alto del viso/titolo (senza banner su desktop il poster a
+  destra). `sizes="100vw"`, qualità 85 (`images.qualities` = 75, 85), la
+  prima slide caricata subito con priorità alta, mai ingrandite oltre la
+  sorgente. Card e classifica usano `extraLarge` dove servono più pixel.
+  Info (task 009) porta a `/anime/<id>?info=1`, quindi alla pagina del
+  titolo scorsa fino alla card info (`#info`) e senza autoplay per quella
+  apertura (la preferenza non cambia); Play invariato.
+  Continua a guardare (task 009): X in alto a destra al passaggio del mouse
+  (sempre visibile sui dispositivi touch) toglie il titolo solo da questa
+  sezione: `continueHidden.<anilistId>` in `user_settings` con l'ora,
+  quindi sincronizzato; watchlist, cronologia e progresso restano. Il
+  titolo ricompare quando si salva un progresso più recente di quell'ora
+  (si riguarda un suo episodio).
+  Top anime (task 009): titolo di sezione vero, più grande delle schede;
+  titolo, schede e classifica in un unico blocco; righe alte circa 2/3 di
+  prima (poster più piccolo, meno padding, titolo su una riga con i
+  puntini), sfondo con la copertina poco sfocata (3 px) e velo scuro per la
+  leggibilità.
+  Schedule (task 009): in ogni giorno le uscite in ordine di popolarità
+  AniList decrescente (a parità, per ora); al primo caricamento le prime 10,
+  poi "Load more" aggiunge blocchi di 10 (scelta: blocchi, non "tutte",
+  per tenere corta la pagina) chiesti al server con una server action che
+  legge lo schedule già in cache. L'ora resta su ogni riga. AniList non
+  ordina le uscite per popolarità: il server chiede comunque la settimana
+  (stessa query, stessa cache di prima), ma al browser arrivano solo le
+  righe mostrate.
 - `/search`: testo, formato, anno, stagione, stato, tag, studio,
   ordinamento, "Pulisci"; generi come chip a scelta multipla; filtro per
   iniziale A-Z e "#". Parametri GET validati con Zod: tutto lo stato è
@@ -418,13 +479,21 @@ di Claude Design, export in `docs/design/`, fuori da git):
   formato, stato, anno e stagione, e la pagina lo dice.
 - `/anime/<anilistId>`: rimanda a `/watch/<anilistId>/<ep>`
   sull'episodio da riprendere (ultimo toccato, o il successivo se è già
-  visto), altrimenti il primo.
+  visto), altrimenti il primo. Con `?info=1` (task 009) rimanda a
+  `/watch/<anilistId>/<ep>?info=1#info`.
 - `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
-  Breadcrumb Home › Titolo › Episodio N. In alto (task 007) il player a
+  Niente breadcrumb (task 009). In alto (task 007) il player a
   sinistra e gli episodi a destra, alti uguali; sotto, a tutta larghezza,
-  la scheda: copertina, badge formato e stato, titolo, episodio corrente,
-  sinossi, data di uscita, episodi totali, punteggio, preferiti, studio,
-  generi, menu "Aggiungi alla lista" con le 4 liste. Sotto i 1024 px gli
+  la scheda (task 009): a sinistra la copertina con sotto i box
+  informativi (Uscita, Episodi, Punteggio, Preferiti, Studio, Durata); a
+  destra badge formato e stato, titolo, episodio corrente, sinossi, poi i
+  riquadri delle stagioni e i generi. Niente menu watchlist né prossimo
+  episodio nella scheda.
+  Apertura veloce (task 009): la pagina aspetta solo il dettaglio AniList
+  (una query); intestazione, scheda e layout arrivano subito, player,
+  episodi e riquadri delle stagioni in streaming ognuno col suo skeleton.
+  `?info=1` (pulsante Info del carousel): la card info in vista e niente
+  autoplay per quell'apertura. Sotto i 1024 px gli
   episodi vanno sotto il player. Player: hls.js con controlli propri
   (play/pausa, volume, tempo, ±10 s, impostazioni con qualità / velocità /
   sottotitoli, PiP, schermo intero, scorciatoie da tastiera funzionanti ma
@@ -440,23 +509,31 @@ di Claude Design, export in `docs/design/`, fuori da git):
   né tasti (dissolvenza 200 ms). Sotto il player una riga sottile: toggle
   piccoli Auto play / Auto next / Auto skip (preferenze sincronizzate) e lo
   stato del titolo in lista (Watching / Completed / Dropped / Planned /
-  Rimuovi), con la stessa azione della watchlist, quindi sincronizzato.
+  Rimuovi), con la stessa azione della watchlist, quindi sincronizzato:
+  dal task 009 è l'unico menu watchlist della pagina. Accanto, se AniList
+  ha il prossimo episodio, "Next episode: dd/MM/yyyy - HH:mm" (in italiano
+  "Prossimo episodio: …"; ora locale, 24 h); altrimenti niente.
   Episodi:
   numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
   sono, altrimenti "Episodio N"; niente miniature: sono su host esterni non
   ammessi, §9, decisione confermata nel task 008), corrente
   evidenziato, visti segnati; oltre 100 episodi griglia di numeri a blocchi
   (1-100, 101-200…) con selettore; ricerca per numero e toggle
-  lista/griglia sempre. Sotto la scheda: "Stagioni e correlati" (catena
-  prequel/sequel di AniList, con film, special, OVA e gli altri anime
-  collegati, in ordine cronologico, attuale evidenziato), poi i consigliati.
+  lista/griglia sempre. "Stagioni e correlati" (task 009: riquadri dentro
+  la scheda, sotto la sinossi; la vecchia sezione sotto la scheda non c'è
+  più): catena prequel/sequel di AniList con film, special, OVA e gli altri
+  anime collegati, in ordine cronologico, un riquadro per titolo con
+  etichetta breve ("Season N" per gli anelli TV / TV corto / ONA della
+  catena, altrimenti il formato: "Movie", "OVA"…) e anno, cliccabile,
+  l'attuale evidenziato; vanno a capo con uno scorrimento orizzontale.
+  Senza altri titoli non compare nulla. Sotto la scheda i consigliati.
   Auto skip: AniList non ha i tempi dell'opening. Fino al task 007 lo si
   imparava premendo "Salta 85 s" (`openingAt.<anilistId>`, sincronizzato).
   Dal task 008 il pulsante non c'è più: Auto skip usa solo gli `openingAt`
   già salvati o arrivati dalla sync/backup (gli 85 s da quel punto) e non ne
   impara di nuovi.
-- `/profile`: avatar, nick e @nome utente, data di iscrizione, "Modifica
-  profilo"; contatori Watching / Completed / Planned / Dropped / episodi
+- `/profile` (task 009: profilo e modifica in una pagina): avatar, nick e
+  @nome utente, data di iscrizione; contatori Watching / Completed / Planned / Dropped / episodi
   visti; barra di distribuzione con legenda; watchlist a schede (le 4
   liste) con ricerca per titolo, ordinamento (data di aggiunta, titolo,
   punteggio, anno) crescente o decrescente, tabella (#, copertina, titolo,
@@ -464,10 +541,14 @@ di Claude Design, export in `docs/design/`, fuori da git):
   "Ricevi notifiche per gli elementi di questa lista"; activity calendar
   delle ultime 60 settimane (7 righe, intensità per episodi visti nel
   giorno, tooltip con data e numero, totale sopra).
-- `/profile/edit`: nick (nome visualizzato in `user_settings`, sincronizzato;
-  il nome utente del login non cambia), password (serve quella attuale; il
-  nuovo hash è una modifica di `users` e arriva agli altri dispositivi con
-  la sync), immagine profilo.
+  Modifica in linea (task 009): matita accanto al nick, Invio o ✓ salva,
+  Esc o ✕ annulla, stesse validazioni (nome visualizzato in
+  `user_settings`, sincronizzato; il nome utente del login non cambia).
+  Immagine: clic sull'avatar (matita in sovraimpressione) per cambiarla,
+  pulsante per toglierla.
+- `/profile/edit` rimanda a `/profile` (task 009). La password si cambia in
+  Impostazioni → Account (serve quella attuale; il nuovo hash è una
+  modifica di `users` e arriva agli altri dispositivi con la sync).
   Immagine profilo: solo nel browser (IndexedDB), mai sul server, nel DB o
   nella sync. PNG, JPG o WebP fino a 5 MB, ridimensionata nel browser a
   256×256 (ritaglio centrale) e mostrata come `data:` URL. Senza immagine:
@@ -476,7 +557,7 @@ di Claude Design, export in `docs/design/`, fuori da git):
   condivisioni, achievement).
 - `/watchlist` (schede per lista), `/history` (cronologia),
   `/notifications` (segna lette, "Segna tutte come lette"), `/settings` (account ed esci,
-  preferenze, sincronizzazione: questo dispositivo, dispositivi associati
+  cambio password, preferenze con la lingua, sincronizzazione: questo dispositivo, dispositivi associati
   con ultimo sync, "Sincronizza ora", codice di associazione, associazione
   per dispositivo trovato o IP; backup: esporta/importa JSON; stato provider
   da `provider_state`, health check manuale, svuota cache).
@@ -574,6 +655,10 @@ applica anche le migrazioni del DB (§5).
     calendar, dati AniList della home (trend, schedule), ricerca (totale
     aperto, studio, catalogo locale), "Stagioni e correlati", cambio
     password, nick, Auto skip, sorgente scelta, mock con N episodi;
+  - task 009: "Stagioni e correlati" a blocchi con la cache `franchise:`,
+    etichette dei riquadri, X di "Continua a guardare" (solo da lì, dato
+    sincronizzato con l'ora, ricompare riguardando), schedule per
+    popolarità a blocchi di 10, formati di data e numeri per lingua;
   - I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
     `data/anistream.db`.
 - Bundle client: `pnpm build && pnpm check:bundle` fallisce se il codice
@@ -591,18 +676,24 @@ applica anche le migrazioni del DB (§5).
   l'account creato su A, watchlist, "continua a guardare" e preferenze
   uguali entro pochi secondi in entrambi i versi, poi nick e nuova password
   validi anche su B. Task 006 (`e2e/task006.spec.ts`): home (sezioni,
-  ordine, dati, "Vedi tutti", footer, niente community), ricerca (tasto
+  ordine, dati, "Vedi tutti", niente footer dal task 009, niente community), ricerca (tasto
   "/", filtri, chip, studio, lettera, paginazione nell'URL), scheda/player
   con molti episodi (One Piece: player ed episodi affiancati e scheda sotto
   (task 007), griglia a blocchi, ricerca per
-  numero, correlati), profilo (contatori, liste, opzione notifiche,
+  numero, riquadri delle stagioni nella scheda), profilo (contatori, liste, opzione notifiche,
   activity, nick, password, immagine profilo che non lascia mai il browser:
   nessuna richiesta ne contiene i byte), campanella. Task 008
   (`e2e/task008.spec.ts`): ricerca istantanea (2 caratteri, una richiesta
   dopo il debounce, frecce, Invio su un risultato, Esc, Invio senza
   selezione → `/search`), player senza "85 s" né screenshot, sorgenti nel
   player, controlli a scomparsa, riga opzioni con lo stato in lista,
-  "Continua a guardare" aggiornato tornando alla home dal logo. Ogni test fallisce se il
+  "Continua a guardare" aggiornato tornando alla home dal logo. Task 009
+  (`e2e/task009.spec.ts`, e gli altri spec aggiornati: testi in inglese,
+  profilo unico, scheda, carousel, schedule): X di "Continua a guardare"
+  (al passaggio, sempre visibile in touch, ricompare riguardando; nella
+  sync arriva anche all'altra istanza), Info del carousel senza autoplay,
+  campo di ricerca che segue l'URL, cambio lingua, "Load more" dello
+  schedule. Ogni test fallisce se il
   browser chiama un host diverso da localhost o se la console mostra una
   violazione CSP.
 - Browser degli smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
@@ -642,6 +733,12 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   licenza in `src/app/fonts/LICENSES.txt`), file `.woff2` in
   `src/app/fonts/` caricati con `next/font/local`: il browser li chiede
   solo a localhost (`font-src 'self'`).
+- Icone dell'app (task 009): sorgente unica `docs/brand/app-icon.png`
+  (PNG quadrato, almeno 512×512). `pnpm icons` (`scripts/icons.mjs`, sharp
+  già installato con Next, nessuna dipendenza nuova) genera in `src/app/`
+  `favicon.ico` (16/32/48), `icon.png` (512) e `apple-icon.png` (180) e
+  toglie le icone vecchie; senza sorgente non tocca nulla e lo dice. Il
+  logo dell'header (`public/logo.svg`) non cambia.
 - Node 24: `.nvmrc` = `24`, `engines.node` = `>=24 <25`; versione esatta
   per il download automatico in `.node-version` (`24.24.0`, task 004).
 - pnpm è fissato dal campo `packageManager` di `package.json`; gli script di
@@ -672,6 +769,20 @@ spostato nella sezione giusta.
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
    `.github/workflows/`). Da creare in un task dedicato, con
    `ANILIST_FIXTURES=1`.
+
+Risolte nel task 009 (2026-12-17):
+
+- Interfaccia in inglese di default con italiano in Impostazioni, dizionari
+  propri senza dipendenze (§10).
+- Profilo e modifica in una pagina; password in Impostazioni (§10).
+- Niente footer né breadcrumb; scheda con box informativi e riquadri delle
+  stagioni; watchlist solo sotto il player (§10).
+- "Stagioni e correlati" con una query di relazioni a blocchi e cache
+  `franchise:` di 7 giorni (§8). Scelta lasciata all'agente.
+- X di "Continua a guardare" come dato utente sincronizzato (§5, §10).
+- Schedule per popolarità con "Load more" a blocchi di 10 (§10). Scelta
+  (blocchi invece di "tutte") lasciata all'agente.
+- Icone dell'app da `docs/brand/app-icon.png` con `pnpm icons` (§15).
 
 Risolte nel task 008 (2026-12-16):
 

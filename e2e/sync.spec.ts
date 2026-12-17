@@ -21,11 +21,11 @@ async function open(browser: Browser, baseURL: string): Promise<{ page: Page; ch
 
 test.describe.configure({ mode: "serial" });
 
-/** Menu "Aggiungi alla lista" della pagina scheda/player (task 006). */
+/** Menu watchlist della pagina scheda/player: task 009, solo nella riga sotto il player. */
 async function chooseList(page: Page, list: string) {
-  await page.getByTestId("add-to-list").first().click();
+  await page.getByTestId("player-list-state").click();
   await page.getByRole("menuitemradio", { name: list }).click();
-  await expect(page.getByTestId("add-to-list").first()).toContainText(list);
+  await expect(page.getByTestId("player-list-state")).toContainText(list);
 }
 
 test("due istanze: associazione, stesso account, stessi dati entro pochi secondi", async ({ browser }) => {
@@ -37,16 +37,16 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
 
   // 2. Il fisso mostra il codice, il portatile (senza account) si associa per IP.
   await a.page.goto(`${A}/settings`);
-  await a.page.getByRole("button", { name: "Mostra codice di associazione" }).click();
+  await a.page.getByRole("button", { name: "Show pairing code" }).click();
   const code = (await a.page.getByTestId("pairing-code").textContent())?.trim() ?? "";
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 
   await b.page.goto(`${B}/login`);
-  await b.page.getByRole("link", { name: "Associa questo dispositivo" }).click();
-  await b.page.getByLabel("Oppure IP dell'altro dispositivo").fill("127.0.0.1:3290");
-  await b.page.getByLabel("Codice mostrato sull'altro dispositivo").fill(code.toLowerCase());
-  await b.page.getByRole("button", { name: "Associa" }).click();
-  await expect(b.page.getByRole("status")).toContainText("Associato a e2e-A");
+  await b.page.getByRole("link", { name: "Pair this device" }).click();
+  await b.page.getByLabel("Or the other device's IP").fill("127.0.0.1:3290");
+  await b.page.getByLabel("Code shown on the other device").fill(code.toLowerCase());
+  await b.page.getByRole("button", { name: "Pair", exact: true }).click();
+  await expect(b.page.getByRole("status")).toContainText("Paired with e2e-A");
 
   // 3. Sul portatile si entra con l'account creato sul fisso.
   await signIn(b.page, USER, "password-e2e", B);
@@ -86,51 +86,69 @@ test("due istanze: associazione, stesso account, stessi dati entro pochi secondi
   await a.page.getByTestId("continue-item").first().click();
   await expect(a.page.getByTestId("player-box")).toHaveAttribute("data-resume-from", /^[1-9]\d*$/);
 
+  // 6b. Task 009: la X di "Continue watching" è un dato utente sincronizzato.
+  await a.page.goto(`${A}/`);
+  const item = a.page.getByTestId("continue-item").first();
+  await item.hover();
+  await item.getByTestId("continue-remove").click();
+  await expect(a.page.getByTestId("continue-item")).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      await b.page.goto(`${B}/`);
+      // La sezione arriva in streaming: si conta solo quando c'è (righe o stato vuoto).
+      await b.page.getByTestId("continue-item").or(b.page.getByText("You haven't started any episode yet.")).first().waitFor();
+      return b.page.getByTestId("continue-item").count();
+    }, FEW_SECONDS)
+    .toBe(0);
+
   // 7. Preferenze dell'account sincronizzate.
   await a.page.goto(`${A}/settings`);
-  await a.page.getByLabel("Qualità preferita").selectOption("480");
-  await a.page.getByRole("button", { name: "Salva preferenze" }).click();
-  await expect(a.page.getByRole("status").filter({ hasText: "Preferenze salvate." })).toBeVisible();
+  await a.page.getByLabel("Preferred quality").selectOption("480");
+  await a.page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(a.page.getByRole("status").filter({ hasText: "Preferences saved." })).toBeVisible();
   await expect
     .poll(async () => {
       await b.page.goto(`${B}/settings`);
-      return b.page.getByLabel("Qualità preferita").inputValue();
+      return b.page.getByLabel("Preferred quality").inputValue();
     }, FEW_SECONDS)
     .toBe("480");
 
   // 8. Impostazioni: dispositivo associato con ultimo sync; "Sincronizza ora".
   await expect(b.page.getByTestId("peer-row")).toContainText("e2e-A");
-  await expect(b.page.getByTestId("peer-last-sync")).not.toHaveText("mai");
-  await b.page.getByRole("button", { name: "Sincronizza ora" }).click();
+  await expect(b.page.getByTestId("peer-last-sync")).not.toHaveText("never");
+  await b.page.getByRole("button", { name: "Sync now" }).click();
   await expect(b.page.getByTestId("peer-row")).toContainText("OK");
   await a.page.goto(`${A}/settings`);
   await expect(a.page.getByTestId("peer-row")).toContainText("e2e-B");
 
-  // 9. Profilo (task 006): nick e nuova password valgono anche sull'altro dispositivo.
-  await a.page.goto(`${A}/profile/edit`);
-  await a.page.getByLabel("Nome visualizzato", { exact: true }).fill("Utente Sync");
-  await a.page.getByRole("button", { name: "Salva nome" }).click();
-  await expect(a.page.getByRole("status").filter({ hasText: "Nome aggiornato." })).toBeVisible();
-  await a.page.getByLabel("Password attuale", { exact: true }).fill("password-e2e");
-  await a.page.getByLabel("Nuova password", { exact: true }).fill("password-nuova");
-  await a.page.getByLabel("Ripeti la nuova password", { exact: true }).fill("password-nuova");
-  await a.page.getByRole("button", { name: "Cambia password" }).click();
-  await expect(a.page.getByRole("status").filter({ hasText: "Password cambiata" })).toBeVisible();
+  // 9. Profilo (task 006; task 009: nick in linea nel profilo, password in Impostazioni):
+  // nick e nuova password valgono anche sull'altro dispositivo.
+  await a.page.goto(`${A}/profile`);
+  await a.page.getByRole("button", { name: "Edit nickname" }).click();
+  await a.page.getByLabel("Display name", { exact: true }).fill("Utente Sync");
+  await a.page.getByRole("button", { name: "Save name" }).click();
+  await expect(a.page.getByRole("status").filter({ hasText: "Name updated." })).toBeVisible();
+  await a.page.goto(`${A}/settings`);
+  await a.page.getByLabel("Current password", { exact: true }).fill("password-e2e");
+  await a.page.getByLabel("New password", { exact: true }).fill("password-nuova");
+  await a.page.getByLabel("Repeat the new password", { exact: true }).fill("password-nuova");
+  await a.page.getByRole("button", { name: "Change password" }).click();
+  await expect(a.page.getByRole("status").filter({ hasText: "Password changed" })).toBeVisible();
   await expect
     .poll(async () => {
       await b.page.goto(`${B}/profile`);
       return b.page.getByTestId("profile-name").textContent();
     }, FEW_SECONDS)
     .toBe("Utente Sync");
-  await userMenu(b.page, "Esci");
-  await b.page.getByLabel("Nome utente").fill(USER);
+  await userMenu(b.page, "Sign out");
+  await b.page.getByLabel("Username").fill(USER);
   await b.page.getByLabel("Password", { exact: true }).fill("password-e2e");
-  await b.page.getByRole("button", { name: "Entra" }).click();
-  await expect(b.page.getByText("Nome utente o password errati.")).toBeVisible();
+  await b.page.getByRole("button", { name: "Sign in" }).click();
+  await expect(b.page.getByText("Wrong username or password.")).toBeVisible();
   // Dopo un tentativo fallito il form si svuota (reset dei form action di React 19).
-  await b.page.getByLabel("Nome utente").fill(USER);
+  await b.page.getByLabel("Username").fill(USER);
   await b.page.getByLabel("Password", { exact: true }).fill("password-nuova");
-  await b.page.getByRole("button", { name: "Entra" }).click();
+  await b.page.getByRole("button", { name: "Sign in" }).click();
   await expect(b.page.getByTestId("current-user")).toHaveText(USER);
 
   a.check();

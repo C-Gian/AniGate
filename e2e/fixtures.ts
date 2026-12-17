@@ -38,7 +38,7 @@ export const test = base.extend<{ guard: void }>({
   ],
 });
 
-/** Apre il menu dell'avatar nell'header (task 007) e sceglie una voce (Profilo, Watchlist, Cronologia, Impostazioni, Esci…). */
+/** Apre il menu dell'avatar nell'header (task 007) e sceglie una voce (Profile, Watchlist, History, Settings, Sign out…; task 009: interfaccia in inglese di default). */
 export async function userMenu(page: Page, item: string): Promise<void> {
   await page.getByTestId("user-menu").click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
@@ -57,13 +57,13 @@ export async function showPlayerControls(page: Page): Promise<void> {
 /** Entra con l'account; se non esiste ancora su questa istanza lo registra. */
 export async function signIn(page: Page, username: string, password = "password-e2e", baseURL = ""): Promise<void> {
   await page.goto(`${baseURL}/login`);
-  await page.getByLabel("Nome utente").fill(username);
+  await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Entra" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   const outcome = await Promise.race([
     page.getByTestId("current-user").waitFor().then(() => "ok" as const),
     // Solo il messaggio del form: Next ha anche un role="alert" vuoto (annuncio di rotta).
-    page.getByRole("alert").filter({ hasText: "Nome utente o password errati" }).waitFor().then(() => "error" as const),
+    page.getByRole("alert").filter({ hasText: "Wrong username or password" }).waitFor().then(() => "error" as const),
   ]);
   if (outcome === "ok") return;
   await register(page, username, password, baseURL);
@@ -71,10 +71,10 @@ export async function signIn(page: Page, username: string, password = "password-
 
 export async function register(page: Page, username: string, password = "password-e2e", baseURL = ""): Promise<void> {
   await page.goto(`${baseURL}/register`);
-  await page.getByLabel("Nome utente").fill(username);
+  await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByLabel("Ripeti la password").fill(password);
-  await page.getByRole("button", { name: "Crea account" }).click();
+  await page.getByLabel("Repeat the password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByTestId("current-user")).toHaveText(username);
 }
 
