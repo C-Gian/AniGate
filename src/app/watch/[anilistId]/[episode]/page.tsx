@@ -14,6 +14,7 @@ import { StatusPanel } from "@/components/StatusPanel";
 import { EpisodePanel, type PanelEpisode } from "@/components/watch/EpisodePanel";
 import { PlayerArea, type SourceLink } from "@/components/watch/PlayerArea";
 import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
+import { getI18n } from "@/i18n/server";
 import { animeHref, watchHref } from "@/lib/links";
 import { getAnimeDetail, getFranchise } from "@/server/anilist/api";
 import type { MediaDetailData } from "@/server/anilist/types";
@@ -44,7 +45,9 @@ const loadEpisodes = cache((mediaId: number) => attempt(() => ensureEpisodes(med
 /** Stagioni e correlati (task 009): in streaming, dalla cache lunga della catena. */
 async function SeasonsSection({ anilistId }: { anilistId: number }) {
   const r = await attempt(() => getFranchise(anilistId));
-  return r.ok ? <SeasonTiles items={r.value} /> : <ErrorState text="Stagioni e correlati non disponibili." detail={r.error} />;
+  if (r.ok) return <SeasonTiles items={r.value} />;
+  const { t } = await getI18n();
+  return <ErrorState text={t("seasons.error")} detail={r.error} plain />;
 }
 
 function Notice({ title, message }: { title: string; message: string }) {
@@ -64,24 +67,25 @@ type Ctx = { userId: string; anilistId: number; mediaId: number; episode: number
 /** Player e riga opzioni (task 009: in streaming; episodi e sorgente dagli adapter). */
 async function PlayerSection({ userId, anilistId, mediaId, episode, source }: Ctx) {
   const list = await loadEpisodes(mediaId);
+  const { t } = await getI18n();
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
   const sources = playbackSources(mediaId, episode);
   const preferred = source && sources.includes(source) ? source : undefined;
   let center: { player: Parameters<typeof PlayerArea>[0]["player"]; unavailable: React.ReactNode; current: string | undefined };
   if (!list.ok) {
-    center = { player: null, unavailable: <ErrorState text="Episodi non disponibili." detail={list.error} />, current: undefined };
+    center = { player: null, unavailable: <ErrorState text={t("episodes.error")} detail={list.error} />, current: undefined };
   } else if (list.value.status === "unavailable") {
     center = { player: null, unavailable: <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />, current: undefined };
   } else if (!available.some((e) => e.number === episode)) {
     center = {
       player: null,
-      unavailable: <Notice title="Episodio non disponibile" message={`L'episodio ${episode} non è tra quelli trovati.`} />,
+      unavailable: <Notice title={t("episode.unavailable")} message={t("episode.notFound", { n: episode })} />,
       current: undefined,
     };
   } else {
     const playback = await resolvePlayback(mediaId, episode, { provider: preferred });
     if (!playback.ok) {
-      center = { player: null, unavailable: <Notice title="Episodio non disponibile" message={playback.reason} />, current: preferred };
+      center = { player: null, unavailable: <Notice title={t("episode.unavailable")} message={t(playback.reason)} />, current: preferred };
     } else {
       const next = available.find((e) => e.number > episode)?.number ?? null;
       center = {
@@ -101,7 +105,7 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source }: Ct
     }
   }
   const sourceLinks: SourceLink[] = sources.map((name, i) => ({
-    label: `Sorgente ${i + 1}`,
+    label: t("player.sourceN", { n: i + 1 }),
     href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(name)}`,
     current: name === center.current,
   }));
@@ -129,9 +133,10 @@ async function EpisodesSection({ userId, anilistId, mediaId, episode, detail }: 
   const list = await loadEpisodes(mediaId);
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
   if (available.length === 0) {
+    const { t } = await getI18n();
     return (
       <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-line-strong p-6 text-body-sm text-ink-muted">
-        Nessun episodio trovato.
+        {t("episodes.noneFound")}
       </div>
     );
   }
@@ -161,20 +166,22 @@ export default async function WatchPage({ params, searchParams }: Props) {
   const r = await attempt(() => getAnimeDetail(anilistId));
   if (!r.ok) {
     if (r.cause instanceof AniListError && r.cause.notFound) notFound();
-    return <StatusPanel title="Scheda non disponibile" message={`AniList non risponde: ${r.error}`} />;
+    const { t } = await getI18n();
+    return <StatusPanel title={t("title.unavailable")} message={t("title.anilistDown", { error: r.error })} />;
   }
   if (!r.value) notFound();
   const { detail, mediaId } = r.value;
   const ctx: Ctx = { userId: user.id, anilistId, mediaId, episode, source, detail };
   const listState = getWatchlistState(user.id, mediaId);
+  const { t } = await getI18n();
 
   return (
     <div className="-mt-2 flex flex-col gap-6">
-      <nav aria-label="Percorso" className="text-body-sm text-ink-muted">
+      <nav aria-label={t("breadcrumb.label")} className="text-body-sm text-ink-muted">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link href="/" className="transition-colors hover:text-ink">
-              Home
+              {t("breadcrumb.home")}
             </Link>
           </li>
           <li aria-hidden>
@@ -189,7 +196,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
             <ChevronRight className="size-3.5 text-ink-subtle" />
           </li>
           <li aria-current="page" className="font-semibold text-brand">
-            Episodio {episode}
+            {t("common.episodeN", { n: episode })}
           </li>
         </ol>
       </nav>
@@ -210,13 +217,13 @@ export default async function WatchPage({ params, searchParams }: Props) {
 
       <AnimeInfo detail={detail} episode={episode} actions={<AddToListMenu mediaId={mediaId} state={listState} />} />
 
-      <Section id="w-franchise" title="Stagioni e correlati" className="mt-6">
+      <Section id="w-franchise" title={t("seasons.title")} className="mt-6">
         <Suspense key={`s-${anilistId}`} fallback={<SeasonTilesSkeleton />}>
           <SeasonsSection anilistId={anilistId} />
         </Suspense>
       </Section>
-      <Section id="w-recs" title="Consigliati">
-        <MediaGrid items={detail.recommendations} columns="7" emptyText="Nessun consiglio." />
+      <Section id="w-recs" title={t("recs.title")}>
+        <MediaGrid items={detail.recommendations} columns="7" emptyText={t("recs.empty")} />
       </Section>
     </div>
   );

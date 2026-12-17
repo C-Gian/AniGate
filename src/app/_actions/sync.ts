@@ -12,7 +12,9 @@ import { parsePeerAddress } from "@/server/sync/net";
 import { removePeer } from "@/server/sync/peers";
 import { syncNow } from "@/server/sync/signal";
 import { defaultSyncContext, getSyncState } from "@/server/sync/state";
+import { i18nFor } from "@/i18n/dictionaries";
 import type { FormState } from "./account";
+import { serverText, text } from "./messages";
 
 /** Impostazioni: preferenze, associazione dispositivi, sync manuale, backup (SPEC §18). */
 
@@ -24,11 +26,13 @@ export async function savePreferencesAction(_prev: FormState, formData: FormData
     preferredQuality: formData.get("preferredQuality"),
     autoplayNext: formData.get("autoplayNext") === "on",
     subtitlesEnabled: formData.get("subtitlesEnabled") === "on",
+    language: formData.get("language"),
   });
-  if (!parsed.success) return { error: "Preferenze non valide." };
+  if (!parsed.success) return { error: await text("prefs.invalid") };
   savePreferences(user.id, parsed.data);
-  revalidatePath("/settings");
-  return { ok: "Preferenze salvate." };
+  // La lingua vale per tutta l'interfaccia (task 009): si ridisegna anche il layout.
+  revalidatePath("/", "layout");
+  return { ok: i18nFor(parsed.data.language).t("prefs.saved") };
 }
 
 export async function generatePairingCodeAction(): Promise<void> {
@@ -52,7 +56,7 @@ export async function pairAction(_prev: FormState, formData: FormData): Promise<
   const input = z
     .object({ target: z.string().max(100), address: z.string().max(100), code: z.string().max(20) })
     .safeParse({ target: formData.get("target") ?? "", address: formData.get("address") ?? "", code: formData.get("code") ?? "" });
-  if (!input.success) return { error: "Dati non validi." };
+  if (!input.success) return { error: await text("form.invalid") };
   const { target, address, code } = input.data;
   try {
     let host: string;
@@ -61,15 +65,15 @@ export async function pairAction(_prev: FormState, formData: FormData): Promise<
       ({ host, port } = parsePeerAddress(address));
     } else {
       const found = getSyncState().discovered.get(target);
-      if (!found) return { error: "Scegli un dispositivo trovato in rete o scrivi il suo IP." };
+      if (!found) return { error: await text("pair.chooseDevice") };
       ({ host, port } = found);
     }
     const peer = await pairWithDevice(defaultSyncContext(), host, port, code);
     await syncNow("associazione", 10_000);
     revalidatePath("/settings");
-    return { ok: `Associato a ${peer.name}.` };
+    return { ok: await text("pair.done", { name: peer.name }) };
   } catch (error) {
-    if (error instanceof SyncError || error instanceof Error) return { error: error.message };
+    if (error instanceof SyncError || error instanceof Error) return { error: await serverText(error.message) };
     throw error;
   }
 }
@@ -89,14 +93,14 @@ export async function removePeerAction(formData: FormData): Promise<void> {
 export async function importBackupAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Scegli un file di backup (.json)." };
-  if (file.size > MAX_BACKUP_BYTES) return { error: "File troppo grande (massimo 10 MB)." };
+  if (!(file instanceof File) || file.size === 0) return { error: await text("backup.chooseFile") };
+  if (file.size > MAX_BACKUP_BYTES) return { error: await text("backup.tooLarge") };
   try {
     const result = importBackup(user.id, parseBackup(await file.text()));
     revalidatePath("/", "layout");
-    return { ok: `Backup importato: ${result.applied} elementi aggiornati.` };
+    return { ok: await text("backup.imported", { n: result.applied }) };
   } catch (error) {
-    if (error instanceof BackupError) return { error: error.message };
+    if (error instanceof BackupError) return { error: await serverText(error.message) };
     throw error;
   }
 }

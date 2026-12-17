@@ -5,6 +5,8 @@ import { Pagination } from "@/components/search/Pagination";
 import { SearchForm } from "@/components/search/SearchForm";
 import { ErrorState } from "@/components/states/StateBlocks";
 import { Card } from "@/components/ui/card";
+import type { I18n, MessageKey } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { searchHref } from "@/lib/links";
 import { getGenres, getTags, searchAnime } from "@/server/anilist/api";
 import { requireUser } from "@/server/account/current";
@@ -33,34 +35,30 @@ const FiltersSchema = z.object({
   page: optional(z.coerce.number().int().min(1).max(500)),
 });
 
-const FILTER_NAMES: Partial<Record<keyof SearchFilters, string>> = {
-  q: "testo",
-  genres: "generi",
-  tag: "tag",
-  year: "anno",
-  season: "stagione",
-  format: "formato",
-  status: "stato",
-  studio: "studio",
-  sort: "ordinamento",
+const FILTER_NAMES: Partial<Record<keyof SearchFilters, MessageKey>> = {
+  q: "search.text",
+  genres: "search.genres",
+  tag: "search.tag",
+  year: "search.year",
+  season: "search.season",
+  format: "search.format",
+  status: "search.status",
+  studio: "search.studio",
+  sort: "search.sort",
 };
 
 /** Avviso sulla modalità: quali filtri non valgono e perché. */
-function ModeNotice({ result }: { result: SearchResult }) {
-  const ignored = result.ignored.map((k) => FILTER_NAMES[k] ?? k).join(", ");
-  if (result.mode === "local") {
+function ModeNotice({ result, i18n: { t } }: { result: SearchResult; i18n: I18n }) {
+  const ignoredList = result.ignored.map((k) => {
+    const key = FILTER_NAMES[k];
+    return key ? t(key).toLowerCase() : k;
+  });
+  const ignored = ignoredList.length > 0 ? ` ${t("search.ignored", { list: ignoredList.join(", ") })}` : "";
+  if (result.mode === "local" || result.mode === "studio") {
     return (
       <p role="note" className="rounded-md border border-line bg-surface-100 px-4 py-3 text-body-sm text-ink-muted">
-        Il filtro per lettera usa solo il catalogo locale (titoli già visti dall&apos;app): AniList non filtra per iniziale.
-        {ignored && ` Non applicati: ${ignored}.`}
-      </p>
-    );
-  }
-  if (result.mode === "studio") {
-    return (
-      <p role="note" className="rounded-md border border-line bg-surface-100 px-4 py-3 text-body-sm text-ink-muted">
-        Anime dello studio {result.studioName ?? ""}: AniList non combina lo studio con gli altri filtri.
-        {ignored && ` Non applicati: ${ignored}.`}
+        {result.mode === "local" ? t("search.localMode") : t("search.studioMode", { name: result.studioName ?? "" })}
+        {ignored}
       </p>
     );
   }
@@ -68,16 +66,12 @@ function ModeNotice({ result }: { result: SearchResult }) {
 }
 
 /** "Risultati per X" e numero totale (esatto, oppure "oltre N" finché AniList ha altre pagine). */
-function ResultsHeading({ filters, result }: { filters: SearchFilters; result: SearchResult | null }) {
+function ResultsHeading({ filters, result, i18n: { t, tn } }: { filters: SearchFilters; result: SearchResult | null; i18n: I18n }) {
   const what = filters.q?.trim();
-  const count = result
-    ? result.totalExact
-      ? `${result.total} ${result.total === 1 ? "titolo" : "titoli"}`
-      : `oltre ${result.total} titoli`
-    : null;
+  const count = result ? (result.totalExact ? tn("search.count", result.total) : tn("search.countOver", result.total)) : null;
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <h1 className="text-display-lg">{what ? `Risultati per "${what}"` : "Risultati"}</h1>
+      <h1 className="text-display-lg">{what ? t("search.resultsFor", { query: what }) : t("search.results")}</h1>
       {count && (
         <span className="text-body text-ink-muted tabular-nums" data-testid="results-count">
           {count}
@@ -102,10 +96,12 @@ export default async function SearchPage({ searchParams }: Props) {
   const params = { ...rest, genre };
   const hrefFor = (page: number) => searchHref({ ...params, page });
   const letterHref = (letter: string | null) => searchHref({ ...params, letter: letter ?? undefined, page: undefined });
+  const i18n = await getI18n();
+  const { t } = i18n;
 
   return (
     <div className="space-y-6">
-      <ResultsHeading filters={filters} result={result.ok ? result.value : null} />
+      <ResultsHeading filters={filters} result={result.ok ? result.value : null} i18n={i18n} />
       <Card className="gap-4">
         {/* key: i campi usano defaultValue, quindi a ogni nuova ricerca (anche da link) il form si ricrea coi filtri dell'URL. */}
         <SearchForm key={searchHref(params)} filters={filters} genres={genres.ok ? genres.value : []} tags={tags.ok ? tags.value : []} years={years} />
@@ -115,12 +111,12 @@ export default async function SearchPage({ searchParams }: Props) {
       </Card>
       {result.ok ? (
         <div className="space-y-5">
-          <ModeNotice result={result.value} />
-          <MediaGrid items={result.value.items} columns="7" align="left" emptyText="Nessun risultato con questi filtri." />
+          <ModeNotice result={result.value} i18n={i18n} />
+          <MediaGrid items={result.value.items} columns="7" align="left" emptyText={t("search.noResults")} />
           <Pagination page={result.value.page} hasNextPage={result.value.hasNextPage} lastPage={result.value.lastPage} hrefFor={hrefFor} />
         </div>
       ) : (
-        <ErrorState text="Ricerca non disponibile in questo momento." detail={result.error} />
+        <ErrorState text={t("search.error")} detail={result.error} />
       )}
     </div>
   );

@@ -6,9 +6,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref } from "@/lib/links";
 
 /** Il tasto "/" mette a fuoco la ricerca, tranne mentre si scrive in un altro campo. */
@@ -40,6 +40,7 @@ export function GlobalSearch() {
   const router = useRouter();
   const pathname = usePathname();
   const listId = useId();
+  const { t, code } = useI18n();
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -147,7 +148,7 @@ export function GlobalSearch() {
     <Form
       action="/search"
       role="search"
-      aria-label="Ricerca globale"
+      aria-label={t("search.global")}
       className="relative w-full max-w-[560px]"
       onSubmit={close}
     >
@@ -157,12 +158,12 @@ export function GlobalSearch() {
         type="search"
         name="q"
         role="combobox"
-        aria-label="Cerca anime"
+        aria-label={t("search.label")}
         aria-autocomplete="list"
         aria-expanded={showMenu}
         aria-controls={listId}
         aria-activedescendant={showMenu && active >= 0 ? optionId(active) : undefined}
-        placeholder="Cerca anime…"
+        placeholder={t("search.placeholder")}
         aria-keyshortcuts="/"
         autoComplete="off"
         value={value}
@@ -189,7 +190,7 @@ export function GlobalSearch() {
         >
           {pending && items.length === 0 && (
             <div role="status" aria-busy="true" data-testid="search-suggestions-loading" className="space-y-1">
-              <span className="sr-only">Cerco…</span>
+              <span className="sr-only">{t("search.searching")}</span>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="flex items-center gap-3 px-2 py-1.5">
                   <Skeleton className="h-[46px] w-8 shrink-0 rounded-xs" />
@@ -203,17 +204,17 @@ export function GlobalSearch() {
           )}
           {current?.status === "error" && (
             <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">
-              Risultati non disponibili. Premi Invio per la ricerca completa.
+              {t("search.suggestError")}
             </p>
           )}
           {current?.status === "ok" && items.length === 0 && (
             <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">
-              Nessun risultato per &quot;{query}&quot;.
+              {t("search.noResultsFor", { query })}
             </p>
           )}
-          <ul id={listId} role="listbox" aria-label="Risultati" aria-busy={pending} className={cn(items.length === 0 && "hidden")}>
+          <ul id={listId} role="listbox" aria-label={t("search.results")} aria-busy={pending} className={cn(items.length === 0 && "hidden")}>
             {items.map((s, i) => {
-              const meta = [s.year ? String(s.year) : null, label(FORMAT_LABELS, s.format)].filter((v) => v && v !== "—").join(" · ");
+              const meta = [s.year ? String(s.year) : null, code("format", s.format)].filter((v) => v && v !== "—").join(" · ");
               return (
                 <li key={s.anilistId} id={optionId(i)} role="option" aria-selected={i === active}>
                   <Link
@@ -240,7 +241,7 @@ export function GlobalSearch() {
           </ul>
           {items.length > 0 && (
             <p className="border-t border-line px-2.5 pt-1.5 pb-0.5 text-caption text-ink-subtle">
-              Invio senza selezione: tutti i risultati
+              {t("search.enterHint")}
             </p>
           )}
         </div>

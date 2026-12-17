@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { markAllNotificationsSeenAction } from "@/app/_actions";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatDateTime } from "@/lib/labels";
 import { watchHref } from "@/lib/links";
 
 export type BellItem = { id: string; anilistId: number; title: string; episodeNumber: number; airingAt: string; seen: boolean };
@@ -15,6 +15,7 @@ export type BellItem = { id: string; anilistId: number; title: string; episodeNu
 /** Campanella dell'header (task 006, aspetto task 007): contatore non lette e pannello con le ultime notifiche. */
 export function NotificationBell({ unseen, items }: { unseen: number; items: BellItem[] }) {
   const [open, setOpen] = useState(false);
+  const { t, f } = useI18n();
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -22,7 +23,7 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
           variant="ghost"
           size="icon"
           className="relative text-ink hover:text-ink"
-          aria-label={unseen > 0 ? `Notifiche, ${unseen} non lette` : "Notifiche"}
+          aria-label={unseen > 0 ? t("bell.labelUnseen", { count: unseen }) : t("bell.label")}
           data-testid="bell"
         >
           <Bell aria-hidden />
@@ -36,22 +37,22 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(392px,calc(100vw-2rem))] p-0" aria-label="Pannello notifiche">
+      <PopoverContent align="end" className="w-[min(392px,calc(100vw-2rem))] p-0" aria-label={t("bell.panel")}>
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
           <p className="text-title-sm">
-            Notifiche
-            {unseen > 0 && <span className="ml-2 text-caption font-semibold text-brand tabular-nums">{unseen} non lette</span>}
+            {t("bell.label")}
+            {unseen > 0 && <span className="ml-2 text-caption font-semibold text-brand tabular-nums">{t("bell.unseen", { count: unseen })}</span>}
           </p>
           {unseen > 0 && (
             <form action={markAllNotificationsSeenAction}>
               <Button type="submit" variant="ghost" size="sm" className="h-7 px-2.5 text-caption">
-                Segna tutte come lette
+                {t("bell.markAll")}
               </Button>
             </form>
           )}
         </div>
         {items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-ink-muted">Nessuna notifica.</p>
+          <p className="px-4 py-8 text-center text-ink-muted">{t("bell.empty")}</p>
         ) : (
           <ul className="max-h-96 overflow-y-auto p-1.5">
             {items.map((n) => (
@@ -66,14 +67,14 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn("block text-body-sm", n.seen ? "text-ink-muted" : "text-ink")}>
-                      <strong className="font-bold text-ink">{n.title}</strong> — episodio {n.episodeNumber}
+                      <strong className="font-bold text-ink">{n.title}</strong> — {t("bell.episode", { n: n.episodeNumber })}
                     </span>
-                    <span className="mt-0.5 block text-caption text-ink-subtle">{formatDateTime(n.airingAt)}</span>
+                    <span className="mt-0.5 block text-caption text-ink-subtle">{f.dateTime(n.airingAt)}</span>
                   </span>
                   {!n.seen && (
                     <>
                       <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-brand" />
-                      <span className="sr-only">(non letta)</span>
+                      <span className="sr-only">{t("bell.unread")}</span>
                     </>
                   )}
                 </Link>
@@ -83,7 +84,7 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
         )}
         <div className="border-t border-line px-4 py-2.5 text-center">
           <Link href="/notifications" onClick={() => setOpen(false)} className="text-body-sm font-semibold text-brand hover:underline">
-            Vedi tutte
+            {t("bell.seeAll")}
           </Link>
         </div>
       </PopoverContent>

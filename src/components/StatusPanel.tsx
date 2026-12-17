@@ -1,5 +1,6 @@
 import { SearchX } from "lucide-react";
 import Link from "next/link";
+import { T } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 
 type Props = { title: string; message: string; showHome?: boolean };
@@ -15,7 +16,9 @@ export function StatusPanel({ title, message, showHome = true }: Props) {
       <p className="text-ink-muted">{message}</p>
       {showHome && (
         <Button asChild variant="soft" className="mt-2">
-          <Link href="/">Torna alla home</Link>
+          <Link href="/">
+            <T k="common.backHome" />
+          </Link>
         </Button>
       )}
     </div>

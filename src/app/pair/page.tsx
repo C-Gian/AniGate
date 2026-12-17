@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/account/AuthShell";
 import { PairForm } from "@/components/settings/PairForm";
 import { ErrorState } from "@/components/states/StateBlocks";
+import { getI18n } from "@/i18n/server";
 import { attempt } from "@/server/attempt";
 import { getSyncOverview } from "@/server/sync/overview";
 
@@ -12,19 +13,20 @@ import { getSyncOverview } from "@/server/sync/overview";
  */
 export default async function PairPage() {
   const sync = await attempt(() => getSyncOverview());
+  const { t } = await getI18n();
   const steps: React.ReactNode[] = [
-    <>Sull&apos;altro PC apri Impostazioni → Sincronizzazione → &quot;Mostra codice di associazione&quot;.</>,
-    <>Qui scegli quel PC tra quelli trovati in rete (o scrivi il suo IP) e inserisci il codice.</>,
+    <>{t("pairPage.step1")}</>,
+    <>{t("pairPage.step2")}</>,
     <>
-      Poi{" "}
+      {t("pairPage.step3Before")}{" "}
       <Link href="/login" className="font-semibold text-brand hover:text-brand-hover">
-        entra
+        {t("pairPage.step3Link")}
       </Link>{" "}
-      con il tuo account: watchlist, progresso e notifiche arrivano da soli.
+      {t("pairPage.step3After")}
     </>,
   ];
   return (
-    <AuthShell wide title="Associa questo dispositivo" description="Collega questo PC a un dispositivo della rete di casa che ha già il tuo account.">
+    <AuthShell wide title={t("pairPage.title")} description={t("pairPage.description")}>
       <ol className="space-y-2.5">
         {steps.map((s, i) => (
           <li key={i} className="flex gap-3 text-body-sm text-ink-muted">
@@ -40,7 +42,7 @@ export default async function PairPage() {
           <div className="space-y-4">
             <PairForm discovered={sync.value.discovered} />
             {sync.value.peers.length > 0 && (
-              <p className="text-body-sm text-ink-muted">Già associato a: {sync.value.peers.map((p) => p.name).join(", ")}.</p>
+              <p className="text-body-sm text-ink-muted">{t("pairPage.already", { names: sync.value.peers.map((p) => p.name).join(", ") })}</p>
             )}
           </div>
         ) : (

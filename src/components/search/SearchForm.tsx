@@ -6,20 +6,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FORMATS, SEASONS, SORTS, STATUSES, type SearchFilters } from "@/server/anilist/types";
-import { FORMAT_LABELS, SEASON_LABELS, SORT_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { getI18n } from "@/i18n/server";
 
 function Select({
   name,
   labelText,
   value,
   options,
-  anyLabel = "Tutti",
+  anyLabel,
 }: {
   name: string;
   labelText: string;
   value: string | undefined;
   options: { value: string; label: string }[];
-  anyLabel?: string;
+  anyLabel: string;
 }) {
   return (
     <div className="space-y-1.5">
@@ -42,7 +42,7 @@ function Select({
  * 008): navigazione client, header e layout restano, niente ricarica completa. Riga di campi,
  * generi come chip multipli (selezionati in accento con la spunta).
  */
-export function SearchForm({
+export async function SearchForm({
   filters,
   genres,
   tags,
@@ -54,36 +54,38 @@ export function SearchForm({
   years: number[];
 }) {
   const selected = new Set(filters.genres ?? []);
+  const { t, code } = await getI18n();
+  const any = t("search.any");
   return (
-    <Form action="/search" aria-label="Filtri" className="space-y-5">
+    <Form action="/search" aria-label={t("search.filters")} className="space-y-5">
       {filters.letter && <input type="hidden" name="letter" value={filters.letter} />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-9">
         <div className="col-span-2 space-y-1.5">
-          <Label htmlFor="f-q">Testo</Label>
+          <Label htmlFor="f-q">{t("search.text")}</Label>
           <span className="relative block">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
-            <Input id="f-q" name="q" type="search" defaultValue={filters.q ?? ""} placeholder="Titolo…" className="pl-9" />
+            <Input id="f-q" name="q" type="search" defaultValue={filters.q ?? ""} placeholder={t("search.titlePlaceholder")} className="pl-9" />
           </span>
         </div>
-        <Select name="format" labelText="Formato" value={filters.format} options={FORMATS.map((f) => ({ value: f, label: FORMAT_LABELS[f] }))} />
-        <Select name="year" labelText="Anno" value={filters.year?.toString()} options={years.map((y) => ({ value: String(y), label: String(y) }))} />
-        <Select name="season" labelText="Stagione" value={filters.season} options={SEASONS.map((s) => ({ value: s, label: SEASON_LABELS[s] }))} />
-        <Select name="status" labelText="Stato" value={filters.status} options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))} />
-        <Select name="tag" labelText="Tag" value={filters.tag} options={tags.map((t) => ({ value: t, label: t }))} />
+        <Select name="format" labelText={t("search.format")} anyLabel={any} value={filters.format} options={FORMATS.map((f) => ({ value: f, label: code("format", f) }))} />
+        <Select name="year" labelText={t("search.year")} anyLabel={any} value={filters.year?.toString()} options={years.map((y) => ({ value: String(y), label: String(y) }))} />
+        <Select name="season" labelText={t("search.season")} anyLabel={any} value={filters.season} options={SEASONS.map((s) => ({ value: s, label: code("season", s) }))} />
+        <Select name="status" labelText={t("search.status")} anyLabel={any} value={filters.status} options={STATUSES.map((s) => ({ value: s, label: code("status", s) }))} />
+        <Select name="tag" labelText={t("search.tag")} anyLabel={any} value={filters.tag} options={tags.map((tag) => ({ value: tag, label: tag }))} />
         <div className="space-y-1.5">
-          <Label htmlFor="f-studio">Studio</Label>
-          <Input id="f-studio" name="studio" defaultValue={filters.studio ?? ""} placeholder="Es. Madhouse" />
+          <Label htmlFor="f-studio">{t("search.studio")}</Label>
+          <Input id="f-studio" name="studio" defaultValue={filters.studio ?? ""} placeholder={t("search.studioPlaceholder")} />
         </div>
         <Select
           name="sort"
-          labelText="Ordinamento"
+          labelText={t("search.sort")}
           value={filters.sort}
-          anyLabel="Predefinito"
-          options={SORTS.map((s) => ({ value: s, label: SORT_LABELS[s] }))}
+          anyLabel={t("search.sortDefault")}
+          options={SORTS.map((s) => ({ value: s, label: code("sort", s) }))}
         />
       </div>
       <fieldset className="space-y-2">
-        <legend className="mb-2 text-caption font-semibold text-ink-muted">Generi</legend>
+        <legend className="mb-2 text-caption font-semibold text-ink-muted">{t("search.genres")}</legend>
         <div className="flex gap-2 overflow-x-auto scrollbar-none sm:flex-wrap">
           {genres.map((g) => (
             <label
@@ -99,10 +101,10 @@ export function SearchForm({
       </fieldset>
       <div className="flex items-center gap-2">
         <Button type="submit" variant="primary">
-          Cerca
+          {t("search.submit")}
         </Button>
         <Button asChild variant="ghost">
-          <Link href="/search">Pulisci</Link>
+          <Link href="/search">{t("search.clear")}</Link>
         </Button>
       </div>
     </Form>

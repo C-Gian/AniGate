@@ -16,6 +16,7 @@ import { getMediaByAnilistId } from "@/server/media";
 import { listContinueWatching, localDay, nextEpisodeFor } from "@/server/progress";
 import { getWatchlistState } from "@/server/watchlist";
 import { searchHref } from "@/lib/links";
+import { getI18n } from "@/i18n/server";
 
 /**
  * Sezioni della home (task 006), dall'alto in basso. Ognuna carica i suoi dati
@@ -36,10 +37,11 @@ const shortText = (text: string) => (text.length > SYNOPSIS_CHARS ? `${text.slic
 export async function HeroSection() {
   const user = await requireUser();
   const r = await attempt(pick("hero"));
+  const { t } = await getI18n();
   if (!r.ok)
     return (
       <HeroFrame centered>
-        <ErrorState text="Titoli in evidenza non disponibili." detail={r.error} className="w-full max-w-lg" />
+        <ErrorState text={t("home.heroError")} detail={r.error} className="w-full max-w-lg" />
       </HeroFrame>
     );
   const slides: HeroSlide[] = r.value.flatMap((h) => {
@@ -90,13 +92,14 @@ async function grid(load: () => Promise<MediaCardData[]>) {
 /** 4a. Discover: Season / Popular / Top rated, ognuna col suo "Vedi tutti". */
 export async function DiscoverSection() {
   const { season, year } = currentSeason();
+  const { t } = await getI18n();
   const [seasonal, popular, topRated] = await Promise.all([grid(pick("seasonal")), grid(pick("popular")), grid(pick("topRated"))]);
   return (
     <DiscoverTabs
       tabs={[
-        { value: "season", label: "Season", href: searchHref({ season, year, sort: "POPULARITY_DESC" }), content: seasonal },
-        { value: "popular", label: "Popular", href: searchHref({ sort: "POPULARITY_DESC" }), content: popular },
-        { value: "top", label: "Top rated", href: searchHref({ sort: "SCORE_DESC" }), content: topRated },
+        { value: "season", label: t("discover.season"), href: searchHref({ season, year, sort: "POPULARITY_DESC" }), content: seasonal },
+        { value: "popular", label: t("discover.popular"), href: searchHref({ sort: "POPULARITY_DESC" }), content: popular },
+        { value: "top", label: t("discover.topRated"), href: searchHref({ sort: "SCORE_DESC" }), content: topRated },
       ]}
     />
   );
@@ -112,17 +115,13 @@ export async function TopAnimeSection() {
   return (
     <TopAnimeTabs
       tabs={[
-        { value: "day", label: "Oggi", result: day },
-        { value: "week", label: "Settimana", result: week },
-        { value: "all", label: "Sempre", result: all },
+        { value: "day", label: "top.today", result: day },
+        { value: "week", label: "top.week", result: week },
+        { value: "all", label: "top.allTime", result: all },
       ]}
     />
   );
 }
-
-const WEEKDAY = new Intl.DateTimeFormat("it-IT", { weekday: "short" });
-const DAY_MONTH = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" });
-const TIME = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
 
 /**
  * 5. Schedule: 7 giorni a partire da oggi (ora locale del PC: server e browser
@@ -133,13 +132,14 @@ export async function ScheduleSection() {
   const start = scheduleStart(now);
   const r = await attempt(() => getSchedule(start.getTime(), 7));
   if (!r.ok) return <ErrorState detail={r.error} />;
+  const { t, f } = await getI18n();
   const days: ScheduleDay[] = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(start);
     date.setDate(start.getDate() + i);
     return {
       key: localDay(date),
-      label: i === 0 ? "Oggi" : WEEKDAY.format(date),
-      sublabel: DAY_MONTH.format(date),
+      label: i === 0 ? t("schedule.today") : f.weekdayShort(date),
+      sublabel: f.dayMonth(date),
       items: [],
     };
   });
@@ -152,11 +152,14 @@ export async function ScheduleSection() {
       coverUrl: item.media.coverUrl,
       episode: item.episode,
       airingAt: item.airingAt,
-      time: TIME.format(at),
+      time: f.time(at),
     });
   }
   return <ScheduleTabs days={days} nowIso={now.toISOString()} />;
 }
 
 /** 6. Coming soon, con badge "Presto". */
-export const ComingSoonSection = () => row(pick("comingSoon"), "Presto");
+export async function ComingSoonSection() {
+  const { t } = await getI18n();
+  return row(pick("comingSoon"), t("home.soon"));
+}

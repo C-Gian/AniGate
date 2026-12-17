@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
 import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/components/player/Player";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Switch } from "@/components/ui/switch";
 import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
 import { cn } from "@/lib/utils";
+import type { MessageKey } from "@/i18n";
 import type { WatchlistState } from "@/lib/watchlist-states";
 
 export type { SourceLink };
 
 type ToggleKey = "autoplay" | "autoplayNext" | "autoSkip";
-const TOGGLES: { key: ToggleKey; label: string; hint: string }[] = [
-  { key: "autoplay", label: "Auto play", hint: "Avvia l'episodio appena è pronto" },
-  { key: "autoplayNext", label: "Auto next", hint: "Alla fine passa all'episodio successivo" },
-  { key: "autoSkip", label: "Auto skip", hint: "Salta l'opening di questo anime, se il suo punto è già noto" },
+const TOGGLES: { key: ToggleKey; label: MessageKey; hint: MessageKey }[] = [
+  { key: "autoplay", label: "player.autoplay", hint: "player.autoplayHint" },
+  { key: "autoplayNext", label: "player.autoNext", hint: "player.autoNextHint" },
+  { key: "autoSkip", label: "player.autoSkip", hint: "player.autoSkipHint" },
 ];
 
 type Props = {
@@ -40,10 +42,11 @@ type Props = {
 
 /** Sorgenti fuori dal player: solo quando il player non c'è (episodio non riproducibile). */
 function SourceList({ sources }: { sources: SourceLink[] }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1" data-testid="source-selector">
-      <p className="text-caption text-ink-subtle">Episodio non funziona? Prova un&apos;altra sorgente.</p>
-      <ul className="flex flex-wrap gap-1 rounded-full border border-line bg-surface-0 p-1" aria-label="Sorgenti">
+      <p className="text-caption text-ink-subtle">{t("player.trySource")}</p>
+      <ul className="flex flex-wrap gap-1 rounded-full border border-line bg-surface-0 p-1" aria-label={t("player.sources")}>
         {sources.map((s) => (
           <li key={s.href}>
             <Link
@@ -76,6 +79,7 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
     autoSkip: options.autoSkip,
   });
   const [, start] = useTransition();
+  const { t } = useI18n();
   const toggle = (key: ToggleKey, value: boolean) => {
     setValues((v) => ({ ...v, [key]: value }));
     start(() => setPlayerOptionAction(key, value));
@@ -95,11 +99,11 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
         className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-line bg-surface-100 py-1 pr-1.5 pl-4"
         data-testid="player-options"
       >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1" role="group" aria-label="Opzioni di riproduzione">
-          {TOGGLES.map((t) => (
-            <label key={t.key} className="flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-ink-muted" title={t.hint}>
-              <Switch size="sm" checked={values[t.key]} aria-label={t.label} onCheckedChange={(v) => toggle(t.key, v)} />
-              {t.label}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1" role="group" aria-label={t("player.options")}>
+          {TOGGLES.map((o) => (
+            <label key={o.key} className="flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-ink-muted" title={t(o.hint)}>
+              <Switch size="sm" checked={values[o.key]} aria-label={t(o.label)} onCheckedChange={(v) => toggle(o.key, v)} />
+              {t(o.label)}
             </label>
           ))}
         </div>

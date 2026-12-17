@@ -5,6 +5,7 @@ import { Section } from "@/components/media/Section";
 import { HeroSkeleton, PosterGridSkeleton, PosterRowSkeleton, RowsSkeleton, ScheduleSkeleton, StillGridSkeleton } from "@/components/states/Skeletons";
 import { Badge } from "@/components/ui/badge";
 import { searchHref } from "@/lib/links";
+import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/account/current";
 import {
   ComingSoonSection,
@@ -24,6 +25,7 @@ import {
  */
 export default async function HomePage() {
   await requireUser();
+  const { t } = await getI18n();
   return (
     <>
       <Suspense
@@ -37,15 +39,15 @@ export default async function HomePage() {
       </Suspense>
 
       <div className="relative -mt-12 flex flex-col gap-12">
-        <Section id="h-continue" title="Continua a guardare">
-          <Suspense fallback={<StillGridSkeleton label="Carico i tuoi episodi…" />}>
+        <Section id="h-continue" title={t("home.continue")}>
+          <Suspense fallback={<StillGridSkeleton label="loading.continue" />}>
             <ContinueWatchingSection />
           </Suspense>
         </Section>
 
         <Section
           id="h-trending"
-          title="Trending now"
+          title={t("home.trending")}
           tag={<Badge variant="outline" className="h-5 border-hot text-[10px] tracking-[.08em] text-hot">HOT</Badge>}
           moreHref={searchHref({ sort: "TRENDING_DESC" })}
         >
@@ -55,12 +57,12 @@ export default async function HomePage() {
         </Section>
 
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] lg:gap-8">
-          <Section id="h-discover" title="Discover">
+          <Section id="h-discover" title={t("home.discover")}>
             <Suspense fallback={<PosterGridSkeleton count={18} />}>
               <DiscoverSection />
             </Suspense>
           </Section>
-          <Section id="h-top" title="Top anime" icon={Trophy}>
+          <Section id="h-top" title={t("home.top")} icon={Trophy}>
             <Suspense fallback={<RowsSkeleton rows={10} tall />}>
               <TopAnimeSection />
             </Suspense>
@@ -68,7 +70,7 @@ export default async function HomePage() {
         </div>
 
         <div id="schedule" className="scroll-mt-24">
-          <Section id="h-schedule" title="Schedule" icon={CalendarClock} note="Orari nell'ora locale di questo computer">
+          <Section id="h-schedule" title={t("home.schedule")} icon={CalendarClock} note={t("schedule.note")}>
             <Suspense fallback={<ScheduleSkeleton />}>
               <ScheduleSection />
             </Suspense>
@@ -77,8 +79,8 @@ export default async function HomePage() {
 
         <Section
           id="h-coming"
-          title="Coming soon"
-          tag={<Badge variant="outline" className="h-5 border-brand text-[10px] tracking-[.08em] text-brand">IN ARRIVO</Badge>}
+          title={t("home.coming")}
+          tag={<Badge variant="outline" className="h-5 border-brand text-[10px] tracking-[.08em] text-brand">{t("home.comingTag")}</Badge>}
           moreHref={searchHref({ status: "NOT_YET_RELEASED", sort: "POPULARITY_DESC" })}
         >
           <Suspense fallback={<PosterRowSkeleton />}>

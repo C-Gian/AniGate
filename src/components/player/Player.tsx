@@ -30,6 +30,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { formatSeconds } from "@/lib/labels";
 import { markProgressSaved } from "@/lib/progress-saved";
 import { cn } from "@/lib/utils";
@@ -111,6 +112,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     autoplayRef.current = autoplay;
   }, [autoplay]);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useI18n();
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
   const [lastSaved, setLastSaved] = useState<number | null>(null);
@@ -156,7 +158,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     };
 
     if (!Hls.isSupported()) {
-      const onError = () => setError("Questo browser non riesce a riprodurre lo stream HLS.");
+      const onError = () => setError(t("player.hlsUnsupported"));
       const onMeta = () => {
         if (startAt > 0) video.currentTime = startAt;
         start();
@@ -206,7 +208,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, startAt, mediaId, episode, preferredQuality]);
+  }, [src, startAt, mediaId, episode, preferredQuality, t]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -285,16 +287,16 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     let done = false;
     const onTime = () => {
       if (done) return;
-      const t = video.currentTime;
-      if (t >= openingAt && t < openingAt + SKIP_OPENING - 1) {
+      const pos = video.currentTime;
+      if (pos >= openingAt && pos < openingAt + SKIP_OPENING - 1) {
         done = true;
         video.currentTime = openingAt + SKIP_OPENING;
-        setNotice("Opening saltato (Auto skip).");
+        setNotice(t("player.openingSkipped"));
       }
     };
     video.addEventListener("timeupdate", onTime);
     return () => video.removeEventListener("timeupdate", onTime);
-  }, [autoSkip, openingAt]);
+  }, [autoSkip, openingAt, t]);
 
   useEffect(() => {
     if (!notice) return;
@@ -331,16 +333,16 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   const toggleFullscreen = useCallback(() => {
     if (!box) return;
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void box.requestFullscreen().catch(() => setError("Schermo intero non disponibile."));
-  }, [box]);
+    else void box.requestFullscreen().catch(() => setError(t("player.fullscreenUnavailable")));
+  }, [box, t]);
 
   const togglePip = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
     if (document.pictureInPictureElement) void document.exitPictureInPicture();
-    else if (document.pictureInPictureEnabled) void v.requestPictureInPicture().catch(() => setError("Picture-in-picture non disponibile."));
-    else setError("Picture-in-picture non disponibile in questo browser.");
-  }, []);
+    else if (document.pictureInPictureEnabled) void v.requestPictureInPicture().catch(() => setError(t("player.pipUnavailable")));
+    else setError(t("player.pipUnsupported"));
+  }, [t]);
 
   // Scorciatoie da tastiera (fuori dai campi di testo).
   useEffect(() => {
@@ -423,8 +425,8 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
               hiddenWhenIdle,
             )}
           >
-            <p className="text-caption font-semibold text-white/85">Episodio non funziona? Prova un&apos;altra sorgente.</p>
-            <ul className="glass flex flex-wrap gap-1 rounded-full p-1" aria-label="Sorgenti">
+            <p className="text-caption font-semibold text-white/85">{t("player.trySource")}</p>
+            <ul className="glass flex flex-wrap gap-1 rounded-full p-1" aria-label={t("player.sources")}>
               {sources.map((s) => (
                 <li key={s.href}>
                   <Link
@@ -454,11 +456,11 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
             hiddenWhenIdle,
           )}
           role="toolbar"
-          aria-label="Controlli del player"
+          aria-label={t("player.controls")}
         >
           <input
             type="range"
-            aria-label="Posizione"
+            aria-label={t("player.position")}
             min={0}
             max={duration || 0}
             step={1}
@@ -470,21 +472,21 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
             className="h-1.5 w-full cursor-pointer accent-brand"
           />
           <div className="flex flex-wrap items-center gap-0.5">
-            <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? "Pausa (k)" : "Play (k)"} data-testid="play-toggle">
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? t("player.pause") : t("player.play")} data-testid="play-toggle">
               {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
             </Button>
-            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(-SEEK_STEP)} aria-label="Indietro 10 secondi (←)">
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(-SEEK_STEP)} aria-label={t("player.back10")}>
               <Undo2 aria-hidden />
             </Button>
-            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(SEEK_STEP)} aria-label="Avanti 10 secondi (→)">
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(SEEK_STEP)} aria-label={t("player.forward10")}>
               <Redo2 aria-hidden />
             </Button>
-            <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? "Riattiva audio (m)" : "Disattiva audio (m)"}>
+            <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? t("player.unmute") : t("player.mute")}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
             <input
               type="range"
-              aria-label="Volume"
+              aria-label={t("player.volume")}
               min={0}
               max={1}
               step={0.05}
@@ -498,14 +500,14 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
             <div className="ml-auto flex items-center gap-0.5">
               <DropdownMenu onOpenChange={setMenuOpen}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" className={CTL} aria-label="Impostazioni">
+                  <Button variant="ghost" size="icon-sm" className={CTL} aria-label={t("player.settings")}>
                     <Settings aria-hidden />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" container={box}>
-                  <DropdownMenuLabel>Qualità</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("player.quality")}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={String(level)} onValueChange={(v) => changeLevel(Number(v))}>
-                    <DropdownMenuRadioItem value="-1">Auto</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="-1">{t("player.auto")}</DropdownMenuRadioItem>
                     {levels.map((l) => (
                       <DropdownMenuRadioItem key={l.index} value={String(l.index)}>
                         {l.label}
@@ -513,18 +515,18 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
                     ))}
                   </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Velocità</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("player.speed")}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={String(speed)} onValueChange={(v) => changeSpeed(Number(v))}>
                     {SPEEDS.map((s) => (
                       <DropdownMenuRadioItem key={s} value={String(s)}>
-                        {s === 1 ? "Normale" : `${s}×`}
+                        {s === 1 ? t("player.normal") : `${s}×`}
                       </DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Sottotitoli</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("player.subtitles")}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={String(subtitle)} onValueChange={(v) => setSubtitle(Number(v))}>
-                    <DropdownMenuRadioItem value="-1">Disattivati</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="-1">{t("player.off")}</DropdownMenuRadioItem>
                     {subs.map((s, i) => (
                       <DropdownMenuRadioItem key={s.src} value={String(i)}>
                         {s.label}
@@ -533,10 +535,10 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePip} aria-label="Picture-in-picture (p)">
+              <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePip} aria-label={t("player.pip")}>
                 <PictureInPicture2 aria-hidden />
               </Button>
-              <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleFullscreen} aria-label={fullscreen ? "Esci da schermo intero (f)" : "Schermo intero (f)"}>
+              <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleFullscreen} aria-label={fullscreen ? t("player.exitFullscreen") : t("player.fullscreen")}>
                 {fullscreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
               </Button>
             </div>

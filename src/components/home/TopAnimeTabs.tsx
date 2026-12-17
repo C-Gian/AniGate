@@ -4,15 +4,16 @@ import { List, Play, Radio, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
 import { EmptyState, ErrorState } from "@/components/states/StateBlocks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref } from "@/lib/links";
+import type { MessageKey } from "@/i18n";
 import type { MediaCardData } from "@/server/anilist/types";
 
 type Result = { ok: true; items: MediaCardData[] } | { ok: false; error: string };
-type Tab = { value: string; label: string; result: Result };
+type Tab = { value: string; label: MessageKey; result: Result };
 
 /** Numeri 1-3 con i gradienti oro, argento, bronzo; 4-10 a contorno `ink-subtle` su `bg-300`. */
 const RANK_FILL = [
@@ -37,9 +38,10 @@ function RankNumber({ n }: { n: number }) {
 
 /** Classifica 1-10 di una scheda: righe tinte dall'immagine sfocata del titolo. */
 function Ranking({ items }: { items: MediaCardData[] }) {
-  if (items.length === 0) return <EmptyState icon={Trophy} text="Nessun dato per questo periodo." />;
+  const { t, code } = useI18n();
+  if (items.length === 0) return <EmptyState icon={Trophy} text={t("top.empty")} />;
   return (
-    <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1" aria-label="Classifica">
+    <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1" aria-label={t("top.ranking")}>
       {items.map((m, i) => (
         <li key={m.anilistId} data-testid="top-item">
           <Link
@@ -64,19 +66,19 @@ function Ranking({ items }: { items: MediaCardData[] }) {
               <span className="line-clamp-2 text-[15px] leading-[19px] font-bold text-ink">{m.title}</span>
               <span className="flex flex-wrap items-center gap-x-2 text-body-sm text-ink-muted">
                 <ScoreBadge score={m.score} className="font-semibold text-ink-muted" />
-                <span>{label(FORMAT_LABELS, m.format)}</span>
+                <span>{code("format", m.format)}</span>
               </span>
               <span className="flex flex-wrap items-center gap-1">
                 {m.status === "RELEASING" && (
                   <span className="inline-flex h-[22px] items-center gap-1 rounded-sm border border-success-line bg-success-soft px-1.5 text-[11px] leading-none font-bold text-success">
                     <Radio aria-hidden className="size-3.5" />
-                    <span className="sr-only">In corso</span>
+                    <span className="sr-only">{t("media.airing")}</span>
                   </span>
                 )}
                 {m.episodes ? (
                   <span className="inline-flex h-[22px] items-center gap-1 rounded-sm border border-line-strong bg-line px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
                     <List aria-hidden className="size-3" />
-                    {m.episodes} ep.
+                    {t("media.episodesShort", { n: m.episodes })}
                   </span>
                 ) : null}
               </span>
@@ -96,18 +98,19 @@ function Ranking({ items }: { items: MediaCardData[] }) {
 
 /** Top anime (task 006, aspetto task 007): schede segmentate Oggi / Settimana / Sempre. */
 export function TopAnimeTabs({ tabs }: { tabs: Tab[] }) {
+  const { t } = useI18n();
   return (
     <Tabs defaultValue={tabs[0]?.value}>
-      <TabsList aria-label="Periodo">
-        {tabs.map((t) => (
-          <TabsTrigger key={t.value} value={t.value}>
-            {t.label}
+      <TabsList aria-label={t("top.period")}>
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.value} value={tab.value}>
+            {t(tab.label)}
           </TabsTrigger>
         ))}
       </TabsList>
-      {tabs.map((t) => (
-        <TabsContent key={t.value} value={t.value}>
-          {t.result.ok ? <Ranking items={t.result.items} /> : <ErrorState text="Classifica non disponibile." detail={t.result.error} />}
+      {tabs.map((tab) => (
+        <TabsContent key={tab.value} value={tab.value}>
+          {tab.result.ok ? <Ranking items={tab.result.items} /> : <ErrorState text={t("top.error")} detail={tab.result.error} />}
         </TabsContent>
       ))}
     </Tabs>

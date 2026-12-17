@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { T } from "@/components/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 /** Link "Vedi tutti →" del design: pillola con bordo `line`, 28px. */
@@ -22,7 +23,7 @@ export function Section({
   note,
   className,
 }: {
-  title: string;
+  title: React.ReactNode;
   id?: string;
   children: React.ReactNode;
   moreHref?: string;
@@ -52,7 +53,7 @@ export function Section({
             {actions}
             {moreHref && (
               <Link href={moreHref} className={moreLinkClass}>
-                Vedi tutti →
+                <T k="common.seeAll" />
               </Link>
             )}
           </div>

@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { DEFAULT_LOCALE, LOCALES } from "@/i18n";
 import { getDb, type Db } from "./db/client";
 import { userSettings } from "./db/schema";
 import { settingIdFor } from "./ids";
@@ -15,6 +16,8 @@ import { nowIso } from "./time";
 export const QUALITY_OPTIONS = ["auto", "1080", "720", "480", "360", "240"] as const;
 
 export const PreferencesSchema = z.object({
+  /** Lingua dell'interfaccia (task 009): inglese di default. */
+  language: z.enum(LOCALES),
   /** Qualità preferita del player: "auto" o altezza massima in pixel. */
   preferredQuality: z.enum(QUALITY_OPTIONS),
   /** "Auto next": a fine episodio passa da solo al successivo. */
@@ -36,6 +39,7 @@ export type Preferences = z.infer<typeof PreferencesSchema>;
 export type PreferenceKey = keyof Preferences;
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  language: DEFAULT_LOCALE,
   preferredQuality: "auto",
   autoplayNext: true,
   subtitlesEnabled: true,

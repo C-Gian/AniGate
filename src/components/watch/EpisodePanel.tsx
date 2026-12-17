@@ -4,6 +4,7 @@ import { Check, LayoutGrid, List, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -28,6 +29,7 @@ const blockLabel = (b: number) => `${b * BLOCK + 1}-${(b + 1) * BLOCK}`;
  */
 export function EpisodePanel({ anilistId, episodes, current }: { anilistId: number; episodes: PanelEpisode[]; current: number }) {
   const router = useRouter();
+  const { t } = useI18n();
   const many = episodes.length > EPISODE_GRID_THRESHOLD;
   const [view, setView] = useState<"list" | "grid">(many ? "grid" : "list");
   const blocks = useMemo(() => [...new Set(episodes.map((e) => blockOf(e.number)))].sort((a, b) => a - b), [episodes]);
@@ -71,11 +73,11 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
       <div className="space-y-3 border-b border-line p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-title-sm">
-            Episodi <span className="font-mono text-ink-subtle">({episodes.length})</span>
+            {t("episodes.title")} <span className="font-mono text-ink-subtle">({episodes.length})</span>
           </h2>
-          <div className="flex gap-0.5 rounded-full border border-line bg-surface-0 p-0.5" role="group" aria-label="Vista episodi">
-            {viewButton("list", "Vista lista", List)}
-            {viewButton("grid", "Vista griglia", LayoutGrid)}
+          <div className="flex gap-0.5 rounded-full border border-line bg-surface-0 p-0.5" role="group" aria-label={t("episodes.view")}>
+            {viewButton("list", t("episodes.viewList"), List)}
+            {viewButton("grid", t("episodes.viewGrid"), LayoutGrid)}
           </div>
         </div>
         <form onSubmit={jump} className="flex gap-2">
@@ -84,8 +86,8 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
             <input
               type="search"
               inputMode="numeric"
-              aria-label="Cerca episodio per numero"
-              placeholder="N. episodio"
+              aria-label={t("episodes.searchLabel")}
+              placeholder={t("episodes.searchPlaceholder")}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value.replace(/\D/g, ""));
@@ -95,19 +97,19 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
             />
           </span>
           <Button type="submit" size="sm" variant="soft" className="h-9">
-            Vai
+            {t("episodes.go")}
           </Button>
         </form>
         {missing && (
           <p role="alert" className="text-caption text-danger">
-            Episodio non trovato.
+            {t("episodes.notFound")}
           </p>
         )}
         {many && !query && (
           <label className="flex items-center gap-2 text-caption font-semibold text-ink-muted">
-            Blocco
+            {t("episodes.block")}
             <NativeSelect
-              aria-label="Blocco episodi"
+              aria-label={t("episodes.blockLabel")}
               value={block}
               onChange={(e) => setBlock(Number(e.target.value))}
               wrapperClassName="flex-1"
@@ -124,9 +126,9 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {shown.length === 0 ? (
-          <p className="px-2 py-6 text-center text-body-sm text-ink-muted">Nessun episodio.</p>
+          <p className="px-2 py-6 text-center text-body-sm text-ink-muted">{t("episodes.empty")}</p>
         ) : view === "grid" ? (
-          <ul className="grid grid-cols-6 gap-1.5 p-1 sm:grid-cols-8 lg:grid-cols-6" aria-label="Episodi">
+          <ul className="grid grid-cols-6 gap-1.5 p-1 sm:grid-cols-8 lg:grid-cols-6" aria-label={t("episodes.title")}>
             {shown.map((e) => (
               <li key={e.number}>
                 <Link
@@ -134,7 +136,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                   data-testid="episode-link"
                   data-watched={e.watched ? "true" : undefined}
                   aria-current={e.number === current ? "page" : undefined}
-                  title={e.title ?? `Episodio ${e.number}`}
+                  title={e.title ?? t("common.episodeN", { n: e.number })}
                   className={cn(
                     "flex h-[38px] items-center justify-center rounded-sm border font-mono text-caption font-semibold tabular-nums transition-colors duration-150",
                     e.number === current
@@ -145,13 +147,13 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                   )}
                 >
                   {e.number}
-                  {e.watched && <span className="sr-only"> (visto)</span>}
+                  {e.watched && <span className="sr-only"> ({t("episodes.watchedLower")})</span>}
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <ul className="flex flex-col gap-0.5" aria-label="Episodi">
+          <ul className="flex flex-col gap-0.5" aria-label={t("episodes.title")}>
             {shown.map((e) => {
               const isCurrent = e.number === current;
               return (
@@ -170,14 +172,14 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                       {e.number}
                     </span>
                     <span className={cn("line-clamp-1 flex-1 font-semibold", e.watched && !isCurrent ? "text-ink-subtle" : "text-ink")}>
-                      {e.title ?? `Episodio ${e.number}`}
+                      {e.title ?? t("common.episodeN", { n: e.number })}
                     </span>
                     {isCurrent && (
                       <span aria-hidden className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-[.06em] text-on-brand uppercase">
-                        Ora
+                        {t("episodes.now")}
                       </span>
                     )}
-                    {e.watched && <Check aria-label="Visto" className="size-4 shrink-0 text-success" />}
+                    {e.watched && <Check aria-label={t("episodes.watched")} className="size-4 shrink-0 text-success" />}
                   </Link>
                 </li>
               );
@@ -187,10 +189,10 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
       </div>
       <p className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-caption text-ink-subtle" aria-hidden>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-brand" /> In riproduzione
+          <span className="size-2 rounded-full bg-brand" /> {t("episodes.playing")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Check className="size-3 text-success" /> Visto
+          <Check className="size-3 text-success" /> {t("episodes.watched")}
         </span>
       </p>
     </div>

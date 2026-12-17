@@ -5,11 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { CONTAINER } from "@/components/layout/container";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
 import { Button } from "@/components/ui/button";
 import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
-import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref, watchHref } from "@/lib/links";
 import type { WatchlistState } from "@/lib/watchlist-states";
 import { HERO_BLEED } from "./HeroFrame";
@@ -59,6 +59,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
   if (!shown.has(index)) setShown(new Set(shown).add(index));
   const reduceMotion = usePrefersReducedMotion();
+  const { t, tn, code } = useI18n();
   const count = slides.length;
   const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
 
@@ -71,18 +72,18 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   if (count === 0) {
     return (
       <div className={cn(HERO_BLEED, "flex items-center justify-center bg-surface-100 pt-header")} data-testid="hero">
-        <p className="text-ink-muted">Nessun titolo in evidenza.</p>
+        <p className="text-ink-muted">{t("hero.empty")}</p>
       </div>
     );
   }
   const s = slides[index];
-  const meta = [label(FORMAT_LABELS, s.format), s.year ? String(s.year) : null].filter((v) => v && v !== "—");
+  const meta = [code("format", s.format), s.year ? String(s.year) : null].filter((v) => v && v !== "—");
 
   return (
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label="In evidenza"
+      aria-label={t("hero.label")}
       data-testid="hero"
       className={HERO_BLEED}
       onMouseEnter={() => setPaused(true)}
@@ -124,7 +125,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           key={s.anilistId}
           role="group"
           aria-roledescription="slide"
-          aria-label={`${index + 1} di ${count}: ${s.title}`}
+          aria-label={t("hero.slide", { n: index + 1, count, title: s.title })}
           data-testid="hero-slide"
           className="flex max-w-[640px] animate-in flex-col gap-3 duration-400 fade-in-0 slide-in-from-bottom-2"
         >
@@ -142,10 +143,10 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </span>
             ))}
             <ScoreBadge score={s.score} />
-            {s.episodes ? <span className="before:mr-2 before:text-ink-subtle before:content-['·']">{s.episodes} episodi</span> : null}
+            {s.episodes ? <span className="before:mr-2 before:text-ink-subtle before:content-['·']">{tn("hero.episodes", s.episodes)}</span> : null}
             <span className="inline-flex items-center gap-1.5 text-success before:mr-0.5 before:text-ink-subtle before:content-['·']">
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
-              In corso
+              {t("media.airing")}
             </span>
           </p>
           {s.synopsis && <p className="line-clamp-3 max-w-[620px] text-[17px] leading-[26px] text-ink-muted sm:line-clamp-2">{s.synopsis}</p>}
@@ -167,7 +168,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               className="ml-1 inline-flex items-center gap-2 rounded-sm px-1 text-body-sm font-semibold text-ink-muted transition-colors duration-150 hover:text-ink"
             >
               <span aria-hidden className={cn("size-1.5 rounded-full", s.resume ? "bg-brand" : "bg-ink-subtle")} />
-              {s.resume ? "Riprendi" : "Inizia"} episodio {s.episode}
+              {t(s.resume ? "hero.resume" : "hero.start", { n: s.episode })}
             </Link>
           </div>
         </div>
@@ -177,19 +178,19 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         <div className="pointer-events-none absolute inset-x-0 bottom-8 lg:bottom-28">
           <div className={cn(CONTAINER, "flex flex-col items-center gap-6 sm:items-end")}>
             <div className="pointer-events-auto hidden gap-3 sm:flex">
-              <Button variant="secondary" size="icon-lg" aria-label="Precedente" onClick={() => go(index - 1)}>
+              <Button variant="secondary" size="icon-lg" aria-label={t("hero.prev")} onClick={() => go(index - 1)}>
                 <ChevronLeft aria-hidden />
               </Button>
-              <Button variant="secondary" size="icon-lg" aria-label="Successivo" onClick={() => go(index + 1)}>
+              <Button variant="secondary" size="icon-lg" aria-label={t("hero.next")} onClick={() => go(index + 1)}>
                 <ChevronRight aria-hidden />
               </Button>
             </div>
-            <div className="pointer-events-auto flex items-center gap-[7px]" role="group" aria-label="Indicatori">
+            <div className="pointer-events-auto flex items-center gap-[7px]" role="group" aria-label={t("hero.indicators")}>
               {slides.map((slide, i) => (
                 <button
                   key={slide.anilistId}
                   type="button"
-                  aria-label={`Vai a ${i + 1}: ${slide.title}`}
+                  aria-label={t("hero.goTo", { n: i + 1, title: slide.title })}
                   aria-current={i === index ? "true" : undefined}
                   onClick={() => go(i)}
                   className={cn(

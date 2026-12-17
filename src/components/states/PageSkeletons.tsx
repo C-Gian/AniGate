@@ -1,4 +1,6 @@
 import { HeroFrame } from "@/components/home/HeroFrame";
+import { T } from "@/components/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
@@ -61,10 +63,12 @@ function TableSkeleton({ rows = 8, columns = 4 }: { rows?: number; columns?: num
 }
 
 /** Home: hero, continua a guardare, trending, discover + top anime, schedule, coming soon. */
-export function HomePageSkeleton({ label }: { label: string }) {
+export function HomePageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <HeroFrame>
         <HeroSkeleton />
       </HeroFrame>
@@ -99,10 +103,12 @@ export function HomePageSkeleton({ label }: { label: string }) {
 }
 
 /** Pagina watch: player ed episodi affiancati, scheda sotto (copertina, dati, titolo, sinossi, stagioni). */
-export function WatchPageSkeleton({ label }: { label: string }) {
+export function WatchPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="flex flex-col gap-6">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)]">
         <PlayerSkeleton />
         <div className="relative min-h-80">
@@ -152,10 +158,12 @@ export function InfoCardSkeleton() {
 }
 
 /** Profilo: intestazione con avatar e contatori, distribuzione, liste a schede, calendario. */
-export function ProfilePageSkeleton({ label }: { label: string }) {
+export function ProfilePageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="space-y-10">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <div className="rounded-xl border border-line bg-surface-100 p-6 sm:p-8">
         <div className="flex items-center gap-5">
           <Skeleton className="size-24 shrink-0 rounded-full" />
@@ -187,10 +195,12 @@ export function ProfilePageSkeleton({ label }: { label: string }) {
 }
 
 /** Watchlist e cronologia: intestazione, filtri a pillola e tabella. */
-export function TablePageSkeleton({ label, tabs = false }: { label: string; tabs?: boolean }) {
+export function TablePageSkeleton({ label, tabs = false }: { label: MessageKey; tabs?: boolean }) {
   return (
     <div role="status" aria-busy="true" className="space-y-6">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <HeaderSkeleton />
       {tabs && <Skeleton className="h-11 w-full max-w-xl rounded-full" />}
       <TableSkeleton />
@@ -199,10 +209,12 @@ export function TablePageSkeleton({ label, tabs = false }: { label: string; tabs
 }
 
 /** Notifiche: intestazione e righe in scheda. */
-export function NotificationsPageSkeleton({ label }: { label: string }) {
+export function NotificationsPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="mx-auto max-w-3xl space-y-6">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <HeaderSkeleton />
       <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface-100">
         {repeat(6).map((i) => (
@@ -220,10 +232,12 @@ export function NotificationsPageSkeleton({ label }: { label: string }) {
 }
 
 /** Impostazioni: indice delle sezioni a sinistra e una scheda per sezione. */
-export function SettingsPageSkeleton({ label }: { label: string }) {
+export function SettingsPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="space-y-6">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <HeaderSkeleton description={false} />
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
         <div className="flex gap-1 lg:flex-col">
@@ -250,10 +264,12 @@ export function SettingsPageSkeleton({ label }: { label: string }) {
 }
 
 /** Ricerca: titolo, scheda dei filtri, lettere e griglia. */
-export function SearchPageSkeleton({ label }: { label: string }) {
+export function SearchPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="space-y-6">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <Skeleton className="h-10 w-64 rounded-md" />
       <div className="space-y-4 rounded-lg border border-line bg-surface-100 p-5">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
@@ -277,10 +293,12 @@ export function SearchPageSkeleton({ label }: { label: string }) {
 }
 
 /** Accesso, registrazione, associazione: scheda centrata con i campi. */
-export function AuthPageSkeleton({ label }: { label: string }) {
+export function AuthPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="flex min-h-[calc(100dvh-14rem)] items-center justify-center py-8">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       <div className="w-full max-w-[420px] space-y-6 rounded-xl border border-line-strong bg-surface-100/85 p-6 sm:p-8">
         <div className="space-y-3">
           <Skeleton className="h-7 w-32 rounded-md" />

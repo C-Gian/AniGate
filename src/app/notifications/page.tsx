@@ -1,4 +1,5 @@
 import { CheckCheck } from "lucide-react";
+import { getI18n } from "@/i18n/server";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { NotificationList } from "@/components/notifications/NotificationList";
@@ -12,16 +13,17 @@ export default async function NotificationsPage() {
   const user = await requireUser();
   const r = await attempt(() => listNotifications(user.id));
   const hasUnseen = r.ok && r.value.some((n) => !n.seen);
+  const { t } = await getI18n();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title="Notifiche"
-        description="Controllo nuove uscite ogni ora per gli anime delle liste con le notifiche attive (opzione di ogni lista nel profilo)."
+        title={t("bell.label")}
+        description={t("notifications.description")}
         actions={
           hasUnseen && (
             <form action={markAllNotificationsSeenAction}>
               <Button type="submit" variant="soft">
-                <CheckCheck aria-hidden /> Segna tutte come lette
+                <CheckCheck aria-hidden /> {t("bell.markAll")}
               </Button>
             </form>
           )

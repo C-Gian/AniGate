@@ -4,6 +4,7 @@ import { Check, ChevronDown, Plus } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { setWatchlistStateAction } from "@/app/_actions";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -36,13 +37,14 @@ export function AddToListMenu({
   testId?: string;
 }) {
   const [pending, start] = useTransition();
+  const { t } = useI18n();
   const [current, setCurrent] = useOptimistic(state);
   const choose = (next: WatchlistState | "none") =>
     start(async () => {
       setCurrent(next === "none" ? null : next);
       await setWatchlistStateAction(mediaId, next);
     });
-  const text = current ? WATCHLIST_LABELS[current] : "Aggiungi alla lista";
+  const text = current ? WATCHLIST_LABELS[current] : t("list.add");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,7 +66,7 @@ export function AddToListMenu({
             size="sm"
             disabled={pending}
             data-testid={testId}
-            title="Stato del titolo nella tua lista"
+            title={t("list.stateTitle")}
             className={cn(
               "h-7 gap-1.5 rounded-full border border-line px-2.5 text-caption font-semibold text-ink-muted hover:text-ink",
               current && "border-brand bg-brand-soft text-ink hover:bg-brand-soft",
@@ -88,7 +90,7 @@ export function AddToListMenu({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={variant === "compact" ? "end" : "start"}>
-        <DropdownMenuLabel>Lista</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("list.label")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={current ?? ""} onValueChange={(v) => choose(v as WatchlistState)}>
           {WATCHLIST_STATES.map((s) => (
             <DropdownMenuRadioItem key={s} value={s}>
@@ -100,7 +102,7 @@ export function AddToListMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="danger" onSelect={() => choose("none")}>
-              Rimuovi dalla lista
+              {t("list.remove")}
             </DropdownMenuItem>
           </>
         )}

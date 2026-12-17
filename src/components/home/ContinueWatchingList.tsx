@@ -1,4 +1,7 @@
+"use client";
+
 import { Compass, Play } from "lucide-react";
+import { T, useI18n } from "@/components/i18n/I18nProvider";
 import Link from "next/link";
 import type { ProgressEntry } from "@/server/progress";
 import { Button } from "@/components/ui/button";
@@ -8,12 +11,12 @@ import { ArtImage } from "../media/CoverImage";
 import { EmptyState } from "../states/StateBlocks";
 
 /** Barra di avanzamento da 4px a filo del bordo inferiore; senza durata nota resta vuota. */
-function ProgressBar({ position, duration }: { position: number; duration: number | null }) {
+function ProgressBar({ position, duration, label }: { position: number; duration: number | null; label: string }) {
   const pct = duration ? Math.min(100, Math.round((position / duration) * 100)) : 0;
   return (
     <div
       role="progressbar"
-      aria-label="Avanzamento"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
@@ -30,15 +33,18 @@ function ProgressBar({ position, duration }: { position: number; duration: numbe
  * avanzamento; al passaggio il play bianco al centro.
  */
 export function ContinueWatchingList({ items }: { items: ProgressEntry[] }) {
+  const { t } = useI18n();
   if (items.length === 0) {
     return (
       <EmptyState
         icon={Compass}
-        title="Non hai ancora iniziato nessun episodio."
-        text="Gli episodi che inizi compaiono qui, pronti da riprendere dal punto in cui li hai lasciati."
+        title={<T k="continue.emptyTitle" />}
+        text={<T k="continue.emptyText" />}
         action={
           <Button asChild variant="soft" size="sm">
-            <Link href="/search">Esplora il catalogo</Link>
+            <Link href="/search">
+              <T k="continue.explore" />
+            </Link>
           </Button>
         }
       />
@@ -54,10 +60,10 @@ export function ContinueWatchingList({ items }: { items: ProgressEntry[] }) {
               <ArtImage src={e.coverUrl} alt={e.title} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-[center_25%]" />
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-b from-transparent to-scrim" />
               <span className="glass absolute top-2.5 left-2.5 inline-flex h-[22px] items-center rounded-full px-2 text-[11px] leading-none font-bold tabular-nums">
-                EP {e.episodeNumber}
+                {t("continue.badge", { n: e.episodeNumber })}
               </span>
               {left !== null && (
-                <span className="absolute right-2.5 bottom-3.5 font-mono text-[11px] leading-none font-semibold text-ink">{formatSeconds(left)} rimasti</span>
+                <span className="absolute right-2.5 bottom-3.5 font-mono text-[11px] leading-none font-semibold text-ink">{t("continue.left", { time: formatSeconds(left) })}</span>
               )}
               <span
                 aria-hidden
@@ -65,12 +71,12 @@ export function ContinueWatchingList({ items }: { items: ProgressEntry[] }) {
               >
                 <Play className="size-5 fill-current" />
               </span>
-              <ProgressBar position={e.positionSeconds} duration={e.durationSeconds} />
+              <ProgressBar position={e.positionSeconds} duration={e.durationSeconds} label={t("continue.progress")} />
             </div>
             <div className="min-w-0">
               <p className="truncate font-semibold text-ink">{e.title}</p>
               <p className="mt-0.5 truncate text-caption text-ink-muted">
-                Ep. {e.episodeNumber} · {formatSeconds(e.positionSeconds)}
+                {t("continue.episode", { n: e.episodeNumber })} · {formatSeconds(e.positionSeconds)}
                 {e.durationSeconds ? ` / ${formatSeconds(e.durationSeconds)}` : ""}
               </p>
             </div>

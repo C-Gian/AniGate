@@ -65,27 +65,28 @@ export async function deleteAvatar(userId: string): Promise<void> {
   window.dispatchEvent(new CustomEvent(AVATAR_EVENT, { detail: userId }));
 }
 
+/** Errore dell'immagine profilo: il messaggio è una chiave del dizionario (task 009). */
 export class AvatarError extends Error {}
 
 /** Controlla formato e dimensione, poi ridimensiona a 256×256 (ritaglio centrale) nel browser. */
 export async function resizeAvatar(file: File): Promise<Blob> {
-  if (!(AVATAR_TYPES as readonly string[]).includes(file.type)) throw new AvatarError("Formato non supportato: usa PNG, JPG o WebP.");
-  if (file.size > AVATAR_MAX_BYTES) throw new AvatarError("Immagine troppo grande: massimo 5 MB.");
+  if (!(AVATAR_TYPES as readonly string[]).includes(file.type)) throw new AvatarError("avatar.badType");
+  if (file.size > AVATAR_MAX_BYTES) throw new AvatarError("avatar.tooLarge");
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new AvatarError("Il file non è un'immagine leggibile.");
+    throw new AvatarError("avatar.unreadable");
   }
   const side = Math.min(bitmap.width, bitmap.height);
   const canvas = document.createElement("canvas");
   canvas.width = AVATAR_SIZE;
   canvas.height = AVATAR_SIZE;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new AvatarError("Ridimensionamento non disponibile in questo browser.");
+  if (!ctx) throw new AvatarError("avatar.noCanvas");
   ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
   bitmap.close();
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new AvatarError("Ridimensionamento non riuscito."))), "image/webp", 0.9),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new AvatarError("avatar.resizeFailed"))), "image/webp", 0.9),
   );
 }

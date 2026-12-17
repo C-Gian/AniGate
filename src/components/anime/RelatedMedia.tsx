@@ -1,7 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { FranchiseItem } from "@/server/anilist/api";
-import { FORMAT_LABELS, label } from "@/lib/labels";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { animeHref } from "@/lib/links";
 import { seasonLabels } from "@/lib/seasons";
 
@@ -11,13 +13,14 @@ import { seasonLabels } from "@/lib/seasons";
  * stagione corrente evidenziata. Senza altri titoli non compare nulla.
  */
 export function SeasonTiles({ items }: { items: FranchiseItem[] }) {
+  const { t, code } = useI18n();
   if (items.length <= 1) return null;
   const labels = seasonLabels(items);
   return (
-    <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto scrollbar-none px-1 pb-1" data-testid="seasons" aria-label="Stagioni e correlati">
+    <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto scrollbar-none px-1 pb-1" data-testid="seasons" aria-label={t("seasons.title")}>
       {items.map((m) => {
         const l = labels.get(m.anilistId);
-        const text = l?.kind === "season" ? `Stagione ${l.number}` : label(FORMAT_LABELS, l?.format);
+        const text = l?.kind === "season" ? t("seasons.season", { n: l.number }) : code("format", l?.format);
         const year = m.startDate?.slice(0, 4) ?? (m.seasonYear ? String(m.seasonYear) : null);
         return (
           <li key={m.anilistId} className="shrink-0 snap-start">

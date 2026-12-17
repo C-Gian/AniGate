@@ -10,6 +10,7 @@ import {
 import { createSession, deleteSession } from "@/server/account/sessions";
 import { AccountError, authenticate, registerUser } from "@/server/account/users";
 import { syncNow } from "@/server/sync/signal";
+import { serverText, serverTexts, text } from "./messages";
 
 /** Registrazione, login e logout (SPEC §18). */
 
@@ -26,14 +27,14 @@ function readCredentials(formData: FormData) {
 
 export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const input = readCredentials(formData);
-  if (!input.success) return { error: "Dati non validi." };
-  if (input.data.password !== formData.get("confirm")) return { error: "Le due password non coincidono." };
+  if (!input.success) return { error: await text("form.invalid") };
+  if (input.data.password !== formData.get("confirm")) return { error: await text("auth.passwordMismatch") };
   try {
     const user = await registerUser(input.data.username, input.data.password);
     await setSessionCookie(createSession(user.id));
   } catch (error) {
-    if (error instanceof z.ZodError) return { error: error.issues.map((i) => i.message).join(" ") };
-    if (error instanceof AccountError) return { error: error.message };
+    if (error instanceof z.ZodError) return { error: await serverTexts(error.issues.map((i) => i.message)) };
+    if (error instanceof AccountError) return { error: await serverText(error.message) };
     throw error;
   }
   await syncNow("registrazione", LOGIN_SYNC_WAIT_MS);
@@ -42,14 +43,14 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const input = readCredentials(formData);
-  if (!input.success) return { error: "Dati non validi." };
+  if (!input.success) return { error: await text("form.invalid") };
   let user = await authenticate(input.data.username, input.data.password);
   if (!user) {
     // L'account potrebbe essere stato creato su un altro dispositivo associato e non ancora arrivato.
     await syncNow("login", LOGIN_SYNC_WAIT_MS);
     user = await authenticate(input.data.username, input.data.password);
   }
-  if (!user) return { error: "Nome utente o password errati." };
+  if (!user) return { error: await text("auth.wrongCredentials") };
   await setSessionCookie(createSession(user.id));
   await syncNow("login", LOGIN_SYNC_WAIT_MS);
   redirect("/");

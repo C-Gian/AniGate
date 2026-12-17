@@ -1,21 +1,23 @@
 import { History, Play } from "lucide-react";
+import { getI18n } from "@/i18n/server";
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ProgressEntry } from "@/server/progress";
-import { formatDateTime, formatSeconds } from "@/lib/labels";
+import { formatSeconds } from "@/lib/labels";
 import { EmptyState } from "../states/StateBlocks";
 
-export function HistoryTable({ items }: { items: ProgressEntry[] }) {
-  if (items.length === 0) return <EmptyState icon={History} text="Nessun episodio visto." />;
+export async function HistoryTable({ items }: { items: ProgressEntry[] }) {
+  const { t, f } = await getI18n();
+  if (items.length === 0) return <EmptyState icon={History} text={t("history.empty")} />;
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface-100">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Titolo</TableHead>
-            <TableHead>Episodio</TableHead>
-            <TableHead>Posizione</TableHead>
-            <TableHead>Ultima visione</TableHead>
+            <TableHead>{t("table.title")}</TableHead>
+            <TableHead>{t("table.episode")}</TableHead>
+            <TableHead>{t("table.position")}</TableHead>
+            <TableHead>{t("table.lastWatched")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -36,7 +38,7 @@ export function HistoryTable({ items }: { items: ProgressEntry[] }) {
                 </Link>
               </TableCell>
               <TableCell className="font-mono text-ink-muted">{formatSeconds(e.positionSeconds)}</TableCell>
-              <TableCell className="font-mono text-ink-muted">{formatDateTime(e.updatedAt)}</TableCell>
+              <TableCell className="font-mono text-ink-muted">{f.dateTime(e.updatedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

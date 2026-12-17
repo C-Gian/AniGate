@@ -10,7 +10,7 @@ import { ensureEpisodes } from "@/server/episodes";
 import { getOpeningAt, setOpeningAt } from "@/server/opening";
 import { playbackSources, resolvePlayback } from "@/server/playback";
 import { getUserSetting, setUserSetting } from "@/server/user-settings";
-import { airingStatus } from "@/lib/labels";
+import { i18nFor } from "@/i18n/dictionaries";
 import { searchHref } from "@/lib/links";
 import { pageNumbers } from "@/lib/pagination";
 import { setTestEnv } from "./setup-env";
@@ -100,6 +100,9 @@ describe("helper UI (task 006)", () => {
 
   it("countdown dello schedule", () => {
     const now = Date.parse("2026-12-15T10:00:00.000Z");
+    const airingStatus = i18nFor("it").f.airing;
+    expect(i18nFor("en").f.airing("2026-12-17T13:00:00.000Z", now)).toBe("in 2d 3h");
+    expect(i18nFor("en").f.airing("2026-12-15T09:00:00.000Z", now)).toBe("Released");
     expect(airingStatus("2026-12-15T09:00:00.000Z", now)).toBe("Uscito");
     expect(airingStatus("2026-12-15T11:12:00.000Z", now)).toBe("tra 1h 12m");
     expect(airingStatus("2026-12-15T10:45:00.000Z", now)).toBe("tra 45m");

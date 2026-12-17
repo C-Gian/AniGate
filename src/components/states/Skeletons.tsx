@@ -1,3 +1,5 @@
+import { T } from "@/components/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -5,10 +7,12 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Skeleton alla misura finale di ciò che arriva (task 007), uno per tipo di
  * blocco. La regione è `aria-busy` e annuncia il caricamento ai lettori di schermo.
  */
-function Busy({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+function Busy({ label, className, children }: { label: MessageKey; className?: string; children: React.ReactNode }) {
   return (
     <div role="status" aria-busy="true" className={className}>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">
+        <T k={label} />
+      </span>
       {children}
     </div>
   );
@@ -27,7 +31,7 @@ function PosterSkeleton() {
 }
 
 /** Riga orizzontale di poster (Trending now, Coming soon). */
-export function PosterRowSkeleton({ label = "Caricamento…" }: { label?: string }) {
+export function PosterRowSkeleton({ label = "loading.generic" }: { label?: MessageKey }) {
   return (
     <Busy label={label} className="flex gap-4 overflow-hidden">
       {repeat(8).map((i) => (
@@ -40,7 +44,7 @@ export function PosterRowSkeleton({ label = "Caricamento…" }: { label?: string
 }
 
 /** Griglia di poster (Discover, ricerca, consigliati). */
-export function PosterGridSkeleton({ count = 12, columns = "6", label = "Caricamento…" }: { count?: number; columns?: "6" | "7"; label?: string }) {
+export function PosterGridSkeleton({ count = 12, columns = "6", label = "loading.generic" }: { count?: number; columns?: "6" | "7"; label?: MessageKey }) {
   return (
     <Busy
       label={label}
@@ -57,7 +61,7 @@ export function PosterGridSkeleton({ count = 12, columns = "6", label = "Caricam
 }
 
 /** Griglia di card 16:9 (Continua a guardare). */
-export function StillGridSkeleton({ label = "Caricamento…" }: { label?: string }) {
+export function StillGridSkeleton({ label = "loading.generic" }: { label?: MessageKey }) {
   return (
     <Busy label={label} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {repeat(8).map((i) => (
@@ -72,7 +76,7 @@ export function StillGridSkeleton({ label = "Caricamento…" }: { label?: string
 }
 
 /** Righe (classifica, schedule, liste). */
-export function RowsSkeleton({ rows = 6, label = "Caricamento…", tall = false }: { rows?: number; label?: string; tall?: boolean }) {
+export function RowsSkeleton({ rows = 6, label = "loading.generic", tall = false }: { rows?: number; label?: MessageKey; tall?: boolean }) {
   return (
     <Busy label={label} className="space-y-2">
       {repeat(rows).map((i) => (
@@ -91,7 +95,7 @@ export function RowsSkeleton({ rows = 6, label = "Caricamento…", tall = false 
 /** Banner del carousel. */
 export function HeroSkeleton() {
   return (
-    <Busy label="Carico i titoli in evidenza…" className="flex h-full flex-col justify-end gap-4 pb-24">
+    <Busy label="loading.hero" className="flex h-full flex-col justify-end gap-4 pb-24">
       <Skeleton className="h-12 w-2/3 max-w-xl rounded-md" />
       <Skeleton className="h-3.5 w-1/3 max-w-xs rounded-full" />
       <Skeleton className="h-3.5 w-full max-w-lg rounded-full" />
@@ -108,7 +112,7 @@ export function HeroSkeleton() {
 /** Player 16:9 con la riga opzioni sotto (pagina watch, task 009). */
 export function PlayerSkeleton() {
   return (
-    <Busy label="Preparo il player…" className="flex flex-col gap-2">
+    <Busy label="loading.player" className="flex flex-col gap-2">
       <Skeleton className="aspect-video w-full rounded-lg" />
       <Skeleton className="h-10 w-full rounded-full" />
     </Busy>
@@ -118,7 +122,7 @@ export function PlayerSkeleton() {
 /** Pannello episodi: intestazione, ricerca e righe (pagina watch, task 009). */
 export function EpisodePanelSkeleton() {
   return (
-    <Busy label="Carico gli episodi…" className="flex h-full min-h-80 flex-col overflow-hidden rounded-lg border border-line bg-surface-100">
+    <Busy label="loading.episodes" className="flex h-full min-h-80 flex-col overflow-hidden rounded-lg border border-line bg-surface-100">
       <div className="space-y-3 border-b border-line p-4">
         <Skeleton className="h-5 w-32 rounded-full" />
         <Skeleton className="h-9 w-full rounded-md" />
@@ -135,7 +139,7 @@ export function EpisodePanelSkeleton() {
 /** Riquadri di "Stagioni e correlati" (task 009). */
 export function SeasonTilesSkeleton() {
   return (
-    <Busy label="Cerco stagioni e titoli collegati…" className="flex flex-wrap gap-2">
+    <Busy label="loading.seasons" className="flex flex-wrap gap-2">
       {repeat(4).map((i) => (
         <Skeleton key={i} className="h-14 w-24 rounded-md" />
       ))}
@@ -146,7 +150,7 @@ export function SeasonTilesSkeleton() {
 /** Schedule della home (task 009): striscia dei 7 giorni e righe. */
 export function ScheduleSkeleton() {
   return (
-    <Busy label="Carico lo schedule…" className="space-y-3">
+    <Busy label="loading.schedule" className="space-y-3">
       <div className="grid grid-cols-7 gap-1 rounded-lg border border-line bg-surface-100 p-1">
         {repeat(7).map((i) => (
           <Skeleton key={i} className="h-[52px] rounded-md" />

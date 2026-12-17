@@ -1,4 +1,5 @@
 import { Inbox, TriangleAlert, type LucideIcon } from "lucide-react";
+import { T } from "@/components/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,8 +21,8 @@ function Frame({
 }: {
   icon: LucideIcon;
   tone: "muted" | "danger";
-  title?: string;
-  text: string;
+  title?: React.ReactNode;
+  text: React.ReactNode;
   detail?: string;
   action?: React.ReactNode;
   plain?: boolean;
@@ -59,8 +60,8 @@ export function EmptyState({
   plain,
   className,
 }: {
-  text: string;
-  title?: string;
+  text: React.ReactNode;
+  title?: React.ReactNode;
   icon?: LucideIcon;
   action?: React.ReactNode;
   plain?: boolean;
@@ -70,13 +71,13 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  text = "Dati non disponibili in questo momento.",
+  text = <T k="state.error" />,
   detail,
   action,
   plain,
   className,
 }: {
-  text?: string;
+  text?: React.ReactNode;
   detail?: string;
   action?: React.ReactNode;
   plain?: boolean;

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,14 +17,15 @@ type Props = {
 export function AuthForm({ mode, action }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
   const register = mode === "register";
+  const { t } = useI18n();
   return (
-    <form action={formAction} className="space-y-4" aria-label={register ? "Registrazione" : "Accesso"}>
+    <form action={formAction} className="space-y-4" aria-label={register ? t("register.label") : t("login.label")}>
       <div className="space-y-1.5">
-        <Label htmlFor="username">Nome utente</Label>
+        <Label htmlFor="username">{t("auth.username")}</Label>
         <Input id="username" name="username" autoComplete="username" required minLength={3} maxLength={32} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">{t("auth.password")}</Label>
         <Input
           id="password"
           name="password"
@@ -35,7 +37,7 @@ export function AuthForm({ mode, action }: Props) {
       </div>
       {register && (
         <div className="space-y-1.5">
-          <Label htmlFor="confirm">Ripeti la password</Label>
+          <Label htmlFor="confirm">{t("auth.repeatPassword")}</Label>
           <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required minLength={8} />
         </div>
       )}
@@ -45,16 +47,22 @@ export function AuthForm({ mode, action }: Props) {
         </p>
       )}
       <Button type="submit" variant="accent" size="lg" className="w-full" disabled={pending}>
-        {register ? "Crea account" : "Entra"}
+        {register ? t("auth.createAccount") : t("auth.signIn")}
       </Button>
       <p className="text-center text-body-sm text-ink-muted">
         {register ? (
           <>
-            Hai già un account? <Link href="/login" className="font-semibold text-ink hover:text-brand">Entra</Link>
+            {t("auth.haveAccount")}{" "}
+            <Link href="/login" className="font-semibold text-ink hover:text-brand">
+              {t("auth.signIn")}
+            </Link>
           </>
         ) : (
           <>
-            Non hai un account? <Link href="/register" className="font-semibold text-ink hover:text-brand">Registrati</Link>
+            {t("auth.noAccount")}{" "}
+            <Link href="/register" className="font-semibold text-ink hover:text-brand">
+              {t("auth.signUp")}
+            </Link>
           </>
         )}
       </p>

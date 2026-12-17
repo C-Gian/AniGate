@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ChevronDown, History, LogOut, Pencil, Settings, User } from "lucide-react";
+import { Bookmark, ChevronDown, History, LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { logoutAction } from "@/app/_actions/account";
@@ -13,14 +13,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import type { MessageKey } from "@/i18n";
 import type { NavUser } from "./MainNav";
 
-const LINKS = [
-  { href: "/profile", label: "Profilo", icon: User },
-  { href: "/profile/edit", label: "Modifica profilo", icon: Pencil },
-  { href: "/watchlist", label: "Watchlist", icon: Bookmark },
-  { href: "/history", label: "Cronologia", icon: History },
-  { href: "/settings", label: "Impostazioni", icon: Settings },
+const LINKS: { href: string; label: MessageKey; icon: typeof User }[] = [
+  { href: "/profile", label: "nav.profile", icon: User },
+  { href: "/watchlist", label: "nav.watchlist", icon: Bookmark },
+  { href: "/history", label: "nav.history", icon: History },
+  { href: "/settings", label: "nav.settings", icon: Settings },
 ];
 
 /**
@@ -30,13 +31,14 @@ const LINKS = [
  */
 export function UserMenu({ user }: { user: NavUser }) {
   const logout = useRef<HTMLFormElement>(null);
+  const { t } = useI18n();
   return (
     <>
       <form ref={logout} action={logoutAction} hidden />
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           data-testid="user-menu"
-          aria-label={`Menu dell'account di ${user.displayName}`}
+          aria-label={t("nav.accountMenu", { name: user.displayName })}
           className="flex cursor-pointer items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors duration-150 hover:bg-surface-200 aria-expanded:bg-surface-200"
         >
           <UserAvatar userId={user.id} name={user.displayName} size={36} />
@@ -59,14 +61,14 @@ export function UserMenu({ user }: { user: NavUser }) {
             <DropdownMenuItem key={href} asChild>
               <Link href={href}>
                 <Icon aria-hidden />
-                {label}
+                {t(label)}
               </Link>
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="danger" onSelect={() => logout.current?.requestSubmit()}>
             <LogOut aria-hidden />
-            Esci
+            {t("nav.signOut")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

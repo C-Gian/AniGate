@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import { pageNumbers } from "@/lib/pagination";
 
@@ -12,7 +13,7 @@ const disabled = "pointer-events-none opacity-45";
  * pagina corrente bianca. Con il totale aperto (AniList) l'ultima pagina nota
  * è la successiva a quella attuale.
  */
-export function Pagination({
+export async function Pagination({
   page,
   hasNextPage,
   lastPage,
@@ -26,15 +27,16 @@ export function Pagination({
   const lastKnown = lastPage ?? (hasNextPage ? page + 1 : page);
   if (lastKnown <= 1) return null;
   const numbers = pageNumbers(page, lastKnown);
+  const { t } = await getI18n();
   return (
-    <nav aria-label="Pagine" className="flex flex-wrap items-center justify-center gap-1.5 pt-4">
+    <nav aria-label={t("pagination.label")} className="flex flex-wrap items-center justify-center gap-1.5 pt-4">
       {page > 1 ? (
         <Link href={hrefFor(page - 1)} className={cn(cell, link)} rel="prev">
-          ← Precedente
+          {t("pagination.prev")}
         </Link>
       ) : (
         <span className={cn(cell, disabled)} aria-disabled="true">
-          ← Precedente
+          {t("pagination.prev")}
         </span>
       )}
       {numbers.map((n, i) =>
@@ -46,7 +48,7 @@ export function Pagination({
           <Link
             key={n}
             href={hrefFor(n)}
-            aria-label={`Pagina ${n}`}
+            aria-label={t("pagination.page", { n })}
             aria-current={n === page ? "page" : undefined}
             className={cn(cell, n === page ? "border-transparent bg-primary text-on-primary" : link)}
           >
@@ -57,11 +59,11 @@ export function Pagination({
       {!lastPage && hasNextPage && <span className="px-1 text-ink-subtle">…</span>}
       {page < lastKnown ? (
         <Link href={hrefFor(page + 1)} className={cn(cell, link)} rel="next">
-          Successiva →
+          {t("pagination.next")}
         </Link>
       ) : (
         <span className={cn(cell, disabled)} aria-disabled="true">
-          Successiva →
+          {t("pagination.next")}
         </span>
       )}
     </nav>

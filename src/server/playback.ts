@@ -20,7 +20,7 @@ const ResolveSchema = z.object({
 
 export type Playback =
   | { ok: true; provider: string; src: string; subs: { lang: string; label: string; src: string }[] }
-  | { ok: false; reason: string };
+  | { ok: false; /** Chiave del dizionario (task 009). */ reason: "playback.noSources" | "playback.allFailed" };
 
 const resolveKey = (provider: string, epId: string) => `resolve:${provider}:${epId}`;
 
@@ -54,7 +54,7 @@ export async function resolvePlayback(
   options: { refresh?: boolean; adapters?: RegisteredAdapter[]; provider?: string } = {},
 ): Promise<Playback> {
   const list = candidates(mediaId, episode, options.adapters ?? getAllAdapters(), options.provider);
-  if (list.length === 0) return { ok: false, reason: "Nessuna sorgente per questo episodio." };
+  if (list.length === 0) return { ok: false, reason: "playback.noSources" };
 
   for (const { row, reg } of list) {
     const key = resolveKey(row.provider, row.epId);
@@ -76,7 +76,7 @@ export async function resolvePlayback(
       continue;
     }
   }
-  return { ok: false, reason: "Tutte le sorgenti hanno fallito." };
+  return { ok: false, reason: "playback.allFailed" };
 }
 
 type PrefetchHolder = { __anistreamPrefetch?: string | null };

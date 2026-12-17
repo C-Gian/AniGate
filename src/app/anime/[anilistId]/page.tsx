@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { StatusPanel } from "@/components/StatusPanel";
+import { getI18n } from "@/i18n/server";
 import { watchHref } from "@/lib/links";
 import { getAnimeDetail } from "@/server/anilist/api";
 import { AniListError } from "@/server/anilist/transport";
@@ -27,7 +28,8 @@ export default async function AnimePage({ params }: Props) {
     const r = await attempt(() => getAnimeDetail(anilistId));
     if (!r.ok) {
       if (r.cause instanceof AniListError && r.cause.notFound) notFound();
-      return <StatusPanel title="Scheda non disponibile" message={`AniList non risponde: ${r.error}`} />;
+      const { t } = await getI18n();
+      return <StatusPanel title={t("title.unavailable")} message={t("title.anilistDown", { error: r.error })} />;
     }
     if (!r.value) notFound();
     mediaId = r.value.mediaId;

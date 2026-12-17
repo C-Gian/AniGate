@@ -1,16 +1,17 @@
 import { BellRing } from "lucide-react";
+import { getI18n } from "@/i18n/server";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { markNotificationSeenAction } from "@/app/_actions";
 import type { NotificationEntry } from "@/server/notifications";
-import { formatDateTime } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "../states/StateBlocks";
 
 /** Elenco notifiche (aspetto task 007): righe in scheda, non lette con puntino accento e sfondo più chiaro. */
-export function NotificationList({ items }: { items: NotificationEntry[] }) {
+export async function NotificationList({ items }: { items: NotificationEntry[] }) {
+  const { t, f } = await getI18n();
   if (items.length === 0) {
-    return <EmptyState icon={BellRing} text="Nessuna notifica. Arrivano quando esce un episodio di un anime in watchlist." />;
+    return <EmptyState icon={BellRing} text={t("notifications.empty")} />;
   }
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface-100">
@@ -24,10 +25,10 @@ export function NotificationList({ items }: { items: NotificationEntry[] }) {
               href={`/watch/${n.anilistId}/${n.episodeNumber}`}
               className={cn("line-clamp-1 text-body transition-colors hover:text-brand", n.seen ? "text-ink-muted" : "font-semibold text-ink")}
             >
-              {n.title} — episodio {n.episodeNumber}
+              {n.title} — {t("bell.episode", { n: n.episodeNumber })}
             </Link>
             <p className="text-caption text-ink-subtle">
-              Uscito il <span className="font-mono">{formatDateTime(n.airingAt)}</span>
+              {t("notifications.releasedOn", { date: f.dateTime(n.airingAt) })}
             </p>
           </div>
           {!n.seen && (
@@ -36,7 +37,7 @@ export function NotificationList({ items }: { items: NotificationEntry[] }) {
               <form action={markNotificationSeenAction}>
                 <input type="hidden" name="id" value={n.id} />
                 <Button type="submit" variant="ghost" size="sm">
-                  Segna come letta
+                  {t("notifications.markRead")}
                 </Button>
               </form>
             </>

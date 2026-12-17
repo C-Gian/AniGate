@@ -5,9 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { EmptyState } from "@/components/states/StateBlocks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { airingStatus } from "@/lib/labels";
 import { animeHref } from "@/lib/links";
 
 export type ScheduleItem = { anilistId: number; title: string; coverUrl: string | null; episode: number; airingAt: string; time: string };
@@ -21,6 +21,7 @@ export type ScheduleDay = { key: string; label: string; sublabel: string; items:
  */
 export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: string }) {
   const [now, setNow] = useState(() => Date.parse(nowIso));
+  const { t, f } = useI18n();
   useEffect(() => {
     const tick = () => setNow(Date.now());
     tick();
@@ -35,7 +36,7 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
   return (
     <Tabs defaultValue={days[0]?.key}>
       <TabsList
-        aria-label="Giorni"
+        aria-label={t("schedule.days")}
         className="grid w-full max-w-none grid-cols-7 gap-1 rounded-lg border-line bg-surface-100 p-1"
       >
         {days.map((d) => (
@@ -52,12 +53,12 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
       {days.map((d) => (
         <TabsContent key={d.key} value={d.key}>
           {d.items.length === 0 ? (
-            <EmptyState icon={CalendarDays} text="Nessuna uscita in questo giorno." />
+            <EmptyState icon={CalendarDays} text={t("schedule.empty")} />
           ) : (
             <ul>
               {d.items.map((it) => {
-                const status = airingStatus(it.airingAt, now);
-                const upcoming = status !== "Uscito";
+                const status = f.airing(it.airingAt, now);
+                const upcoming = Date.parse(it.airingAt) > now;
                 return (
                   <li
                     key={`${it.anilistId}-${it.episode}`}
@@ -77,7 +78,7 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
                       <Link href={animeHref(it.anilistId)} className="block truncate text-title-sm text-ink hover:underline">
                         {it.title}
                       </Link>
-                      <span className="mt-0.5 block text-caption text-ink-subtle">Episodio {it.episode}</span>
+                      <span className="mt-0.5 block text-caption text-ink-subtle">{t("common.episodeN", { n: it.episode })}</span>
                     </span>
                     <span
                       className={cn(

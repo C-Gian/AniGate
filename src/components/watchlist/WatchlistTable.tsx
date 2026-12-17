@@ -1,24 +1,25 @@
 import { Bookmark } from "lucide-react";
+import { getI18n } from "@/i18n/server";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { WATCHLIST_LABELS, type WatchlistEntry, type WatchlistState } from "@/server/watchlist";
-import { formatDateTime } from "@/lib/labels";
 import { EmptyState } from "../states/StateBlocks";
 
 /** Puntino di stato (colori del design), sempre accanto al nome dello stato. */
 const DOT: Record<WatchlistState, string> = { watching: "bg-brand", completed: "bg-success", planning: "bg-info", dropped: "bg-danger" };
 
-export function WatchlistTable({ items }: { items: WatchlistEntry[] }) {
-  if (items.length === 0) return <EmptyState icon={Bookmark} text="La watchlist è vuota per questo stato." />;
+export async function WatchlistTable({ items }: { items: WatchlistEntry[] }) {
+  const { t, f } = await getI18n();
+  if (items.length === 0) return <EmptyState icon={Bookmark} text={t("watchlist.empty")} />;
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface-100">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Titolo</TableHead>
-            <TableHead>Stato</TableHead>
-            <TableHead>Aggiunto</TableHead>
+            <TableHead>{t("table.title")}</TableHead>
+            <TableHead>{t("table.state")}</TableHead>
+            <TableHead>{t("table.added")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -35,7 +36,7 @@ export function WatchlistTable({ items }: { items: WatchlistEntry[] }) {
                   {WATCHLIST_LABELS[e.state]}
                 </Badge>
               </TableCell>
-              <TableCell className="font-mono text-ink-muted">{formatDateTime(e.createdAt)}</TableCell>
+              <TableCell className="font-mono text-ink-muted">{f.dateTime(e.createdAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

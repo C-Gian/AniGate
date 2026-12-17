@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import { NotificationBell, type BellItem } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
@@ -14,15 +15,16 @@ export type NavUser = { id: string; username: string; displayName: string };
  * globale ("/"), campanella e menu dell'avatar (che porta tutta la
  * navigazione). Senza account: logo, Entra e Registrati.
  */
-export function MainNav({ user, unseen, notifications }: { user: NavUser | null; unseen: number; notifications: BellItem[] }) {
+export async function MainNav({ user, unseen, notifications }: { user: NavUser | null; unseen: number; notifications: BellItem[] }) {
+  const { t } = await getI18n();
   return (
     <header className="sticky top-3 z-40 mt-3">
       <div className={CONTAINER}>
         <nav
-          aria-label="Principale"
+          aria-label={t("nav.main")}
           className="glass flex h-header items-center gap-2 rounded-full border border-line pr-2 pl-4 sm:gap-4 sm:pl-5"
         >
-          <Link href="/" aria-label="AniStream, home" className="shrink-0 rounded-full">
+          <Link href="/" aria-label={t("nav.home")} className="shrink-0 rounded-full">
             <Logo wordmarkClassName={cn(user && "hidden sm:inline")} />
           </Link>
           {user ? (
@@ -38,10 +40,10 @@ export function MainNav({ user, unseen, notifications }: { user: NavUser | null;
           ) : (
             <div className="ml-auto flex items-center gap-1">
               <Button asChild variant="ghost" size="sm">
-                <Link href="/login">Entra</Link>
+                <Link href="/login">{t("auth.signIn")}</Link>
               </Button>
               <Button asChild variant="soft" size="sm">
-                <Link href="/register">Registrati</Link>
+                <Link href="/register">{t("auth.signUp")}</Link>
               </Button>
             </div>
           )}

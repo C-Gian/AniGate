@@ -1,13 +1,10 @@
-import { Pencil } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { ActivityCalendar } from "@/components/profile/ActivityCalendar";
 import { ProfileWatchlist } from "@/components/profile/ProfileWatchlist";
-import { UserAvatar } from "@/components/profile/UserAvatar";
+import { ProfileIdentity } from "@/components/profile/ProfileIdentity";
 import { Section } from "@/components/media/Section";
 import { ErrorState } from "@/components/states/StateBlocks";
-import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/labels";
+import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/server/account/current";
 import { getDisplayName } from "@/server/account/profile";
 import { getAccountInfo } from "@/server/account/users";
@@ -26,7 +23,12 @@ const BAR_CLASS: Record<WatchlistState, string> = {
 /** Ordine dei contatori e della barra come nel task: Watching, Completed, Planned, Dropped. */
 const ORDER: WatchlistState[] = ["watching", "completed", "planning", "dropped"];
 
-/** Profilo (task 006, aspetto task 007): intestazione in scheda con i contatori, contatori, distribuzione, watchlist a schede, activity calendar. */
+/**
+ * Profilo (task 006, aspetto task 007): intestazione in scheda con i
+ * contatori, distribuzione, watchlist a schede, activity calendar. Task 009:
+ * è anche la pagina di modifica: nick e avatar si cambiano sul posto
+ * (la password è nelle Impostazioni).
+ */
 export default async function ProfilePage() {
   const user = await requireUser();
   const account = getAccountInfo(user.id);
@@ -38,34 +40,24 @@ export default async function ProfilePage() {
   const prefs = getPreferences(user.id);
   const notify = Object.fromEntries(WATCHLIST_STATES.map((s) => [s, prefs[NOTIFY_PREFERENCE[s]]])) as Record<WatchlistState, boolean>;
   const total = entries.length;
+  const { t, f } = await getI18n();
 
   return (
     <div className="space-y-10">
       <header className="relative overflow-hidden rounded-xl border border-line bg-surface-100 p-6 sm:p-8">
         <span aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-5">
-          <UserAvatar userId={user.id} name={displayName} size={96} />
-          <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="text-display-lg" data-testid="profile-name">
-              {displayName}
-            </h1>
-            <p className="flex flex-wrap items-center gap-x-2 text-body text-ink-muted">
-              <span>@{user.username}</span>
-              {account && (
-                <>
-                  <span aria-hidden className="text-ink-subtle">·</span>
-                  <span>Iscritto il {formatDate(account.createdAt.slice(0, 10))}</span>
-                </>
-              )}
-            </p>
-          </div>
-          <Button asChild variant="soft">
-            <Link href="/profile/edit">
-              <Pencil aria-hidden /> Modifica profilo
-            </Link>
-          </Button>
-        </div>
-        <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5" aria-label="Contatori">
+        <ProfileIdentity userId={user.id} name={displayName}>
+          <p className="flex flex-wrap items-center gap-x-2 text-body text-ink-muted">
+            <span>@{user.username}</span>
+            {account && (
+              <>
+                <span aria-hidden className="text-ink-subtle">·</span>
+                <span>{t("profile.joined", { date: f.date(account.createdAt.slice(0, 10)) })}</span>
+              </>
+            )}
+          </p>
+        </ProfileIdentity>
+        <dl className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5" aria-label={t("profile.counters")}>
           {ORDER.map((s) => (
             <div key={s} className="bg-surface-100 px-4 py-3.5">
               <dt className="flex items-center gap-1.5 text-overline text-ink-subtle uppercase">
@@ -78,7 +70,7 @@ export default async function ProfilePage() {
             </div>
           ))}
           <div className="col-span-2 bg-surface-100 px-4 py-3.5 sm:col-span-1">
-            <dt className="text-overline text-ink-subtle uppercase">Episodi visti</dt>
+            <dt className="text-overline text-ink-subtle uppercase">{t("profile.watched")}</dt>
             <dd className="mt-1 text-stat text-brand tabular-nums" data-testid="count-episodes">
               {watched}
             </dd>
@@ -88,12 +80,12 @@ export default async function ProfilePage() {
 
       <section aria-labelledby="p-dist" className="space-y-3">
         <h2 id="p-dist" className="text-title-md">
-          Distribuzione
+          {t("profile.distribution")}
         </h2>
         <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-200" role="img" aria-label={ORDER.map((s) => `${WATCHLIST_LABELS[s]} ${counts[s]}`).join(", ")} data-testid="distribution">
           {total > 0 && ORDER.map((s) => (counts[s] > 0 ? <div key={s} className={BAR_CLASS[s]} style={{ width: `${(counts[s] / total) * 100}%` }} /> : null))}
         </div>
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm" aria-label="Legenda">
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm" aria-label={t("profile.legend")}>
           {ORDER.map((s) => (
             <li key={s} className="flex items-center gap-2 font-semibold">
               <span className={cn("size-2.5 rounded-full", BAR_CLASS[s])} aria-hidden />
@@ -104,11 +96,11 @@ export default async function ProfilePage() {
         </ul>
       </section>
 
-      <Section id="p-list" title="Watchlist">
+      <Section id="p-list" title={t("nav.watchlist")}>
         {r.ok ? <ProfileWatchlist entries={entries} notify={notify} /> : <ErrorState detail={r.error} />}
       </Section>
 
-      <Section id="p-activity" title="Attività">
+      <Section id="p-activity" title={t("profile.activity")}>
         <ActivityCalendar activity={activityCalendar(user.id)} />
       </Section>
     </div>

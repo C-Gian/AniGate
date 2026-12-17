@@ -1,8 +1,10 @@
+"use client";
+
 import { List, Play } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { MediaCardData } from "@/server/anilist/types";
-import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref } from "@/lib/links";
 import { ArtImage } from "./CoverImage";
 import { ScoreBadge } from "./ScoreBadge";
@@ -32,8 +34,9 @@ export function MediaCard({
   align?: "center" | "left";
   sizes?: string;
 }) {
+  const { t, code } = useI18n();
   const airing = media.status === "RELEASING";
-  const sub = [label(FORMAT_LABELS, media.format), media.seasonYear].filter((v) => v && v !== "—").join(" · ");
+  const sub = [code("format", media.format), media.seasonYear].filter((v) => v && v !== "—").join(" · ");
   return (
     <Link
       href={animeHref(media.anilistId)}
@@ -62,7 +65,7 @@ export function MediaCard({
         {media.episodes ? (
           <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
             <List aria-hidden className="size-3" />
-            <span data-testid="episodes-count">{media.episodes} ep.</span>
+            <span data-testid="episodes-count">{t("media.episodesShort", { n: media.episodes })}</span>
           </span>
         ) : null}
         <span
@@ -74,9 +77,9 @@ export function MediaCard({
       </div>
       <div className={cn("min-w-0 space-y-0.5", align === "center" ? "px-1 text-center" : "text-left")}>
         <p className={cn("font-semibold text-ink", align === "center" ? "line-clamp-2 text-body-sm" : "truncate text-body")}>
-          {airing && <span aria-hidden title="In corso" className="mr-1.5 mb-0.5 inline-block size-1.5 rounded-full bg-success align-middle" />}
+          {airing && <span aria-hidden title={t("media.airing")} className="mr-1.5 mb-0.5 inline-block size-1.5 rounded-full bg-success align-middle" />}
           {media.title}
-          {airing && <span className="sr-only"> (in corso)</span>}
+          {airing && <span className="sr-only"> ({t("media.airing")})</span>}
         </p>
         {sub && <p className="text-caption text-ink-subtle">{sub}</p>}
         {note && <p className="text-caption text-ink-muted">{note}</p>}

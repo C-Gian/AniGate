@@ -1,4 +1,5 @@
 import { Film } from "lucide-react";
+import { T } from "@/components/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import type { MediaCardData } from "@/server/anilist/types";
 import { EmptyState } from "../states/StateBlocks";
@@ -7,12 +8,12 @@ import { MediaCard } from "./MediaCard";
 /** Griglia di poster (task 007): 6 colonne su desktop (7 nella ricerca), 5 / 4 su tablet, 3 su mobile. */
 export function MediaGrid({
   items,
-  emptyText = "Nessun titolo.",
+  emptyText = <T k="media.empty" />,
   columns = "6",
   align = "center",
 }: {
   items: MediaCardData[];
-  emptyText?: string;
+  emptyText?: React.ReactNode;
   columns?: "6" | "7";
   align?: "center" | "left";
 }) {
