@@ -2,7 +2,7 @@ import { CalendarClock, Trophy } from "lucide-react";
 import { Suspense } from "react";
 import { HeroFrame } from "@/components/home/HeroFrame";
 import { Section } from "@/components/media/Section";
-import { HeroSkeleton, PosterGridSkeleton, PosterRowSkeleton, RowsSkeleton, StillGridSkeleton } from "@/components/states/Skeletons";
+import { HeroSkeleton, PosterGridSkeleton, PosterRowSkeleton, RowsSkeleton, ScheduleSkeleton, StillGridSkeleton } from "@/components/states/Skeletons";
 import { Badge } from "@/components/ui/badge";
 import { searchHref } from "@/lib/links";
 import { requireUser } from "@/server/account/current";
@@ -69,7 +69,7 @@ export default async function HomePage() {
 
         <div id="schedule" className="scroll-mt-24">
           <Section id="h-schedule" title="Schedule" icon={CalendarClock} note="Orari nell'ora locale di questo computer">
-            <Suspense fallback={<RowsSkeleton rows={5} />}>
+            <Suspense fallback={<ScheduleSkeleton />}>
               <ScheduleSection />
             </Suspense>
           </Section>

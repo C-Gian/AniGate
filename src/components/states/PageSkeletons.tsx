@@ -1,0 +1,300 @@
+import { HeroFrame } from "@/components/home/HeroFrame";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import {
+  EpisodePanelSkeleton,
+  HeroSkeleton,
+  PlayerSkeleton,
+  PosterGridSkeleton,
+  PosterRowSkeleton,
+  RowsSkeleton,
+  SeasonTilesSkeleton,
+  StillGridSkeleton,
+} from "./Skeletons";
+
+/**
+ * Skeleton di pagina intera (task 009) per i `loading.tsx`: riproducono la
+ * forma reale della pagina (sezioni, card, tabelle) con lo sheen degli
+ * skeleton, al posto della scritta "Caricamento…". Header e layout restano.
+ */
+
+const repeat = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/** Titolo di sezione (18px) con spazio per "See all". */
+function SectionTitle({ wide = false }: { wide?: boolean }) {
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-3">
+      <Skeleton className={cn("h-5 rounded-full", wide ? "w-52" : "w-40")} />
+      <Skeleton className="h-7 w-20 rounded-full" />
+    </div>
+  );
+}
+
+/** Intestazione di pagina: titolo `display-lg` e descrizione. */
+function HeaderSkeleton({ description = true }: { description?: boolean }) {
+  return (
+    <div className="space-y-2.5">
+      <Skeleton className="h-9 w-56 rounded-md" />
+      {description && <Skeleton className="h-4 w-full max-w-lg rounded-full" />}
+    </div>
+  );
+}
+
+function TableSkeleton({ rows = 8, columns = 4 }: { rows?: number; columns?: number }) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-line bg-surface-100">
+      <div className="flex gap-6 border-b border-line px-4 py-3">
+        {repeat(columns).map((i) => (
+          <Skeleton key={i} className="h-3 w-20 rounded-full" />
+        ))}
+      </div>
+      {repeat(rows).map((i) => (
+        <div key={i} className="flex items-center gap-6 border-b border-line px-4 py-3.5 last:border-0">
+          <Skeleton className="h-4 w-1/3 rounded-full" />
+          {repeat(columns - 1).map((c) => (
+            <Skeleton key={c} className="h-4 w-20 rounded-full" />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Home: hero, continua a guardare, trending, discover + top anime, schedule, coming soon. */
+export function HomePageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <HeroFrame>
+        <HeroSkeleton />
+      </HeroFrame>
+      <div className="relative -mt-12 flex flex-col gap-12">
+        <div className="space-y-4">
+          <SectionTitle wide />
+          <StillGridSkeleton />
+        </div>
+        <div className="space-y-4">
+          <SectionTitle />
+          <PosterRowSkeleton />
+        </div>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] lg:gap-8">
+          <div className="space-y-4">
+            <SectionTitle />
+            <Skeleton className="h-10 w-72 rounded-full" />
+            <PosterGridSkeleton count={12} />
+          </div>
+          <div className="space-y-4">
+            <Skeleton className="h-6 w-36 rounded-full" />
+            <RowsSkeleton rows={10} />
+          </div>
+        </div>
+        <div className="space-y-4">
+          <SectionTitle />
+          <Skeleton className="h-[60px] w-full rounded-lg" />
+          <RowsSkeleton rows={5} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Pagina watch: player ed episodi affiancati, scheda sotto (copertina, dati, titolo, sinossi, stagioni). */
+export function WatchPageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-6">
+      <span className="sr-only">{label}</span>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)]">
+        <PlayerSkeleton />
+        <div className="relative min-h-80">
+          <div className="lg:absolute lg:inset-0">
+            <EpisodePanelSkeleton />
+          </div>
+        </div>
+      </div>
+      <InfoCardSkeleton />
+    </div>
+  );
+}
+
+/** Card info della scheda (task 009): copertina e dati a sinistra, titolo, sinossi e stagioni a destra. */
+export function InfoCardSkeleton() {
+  return (
+    <div className="grid gap-6 rounded-lg border border-line bg-surface-100 p-5 sm:grid-cols-[var(--spacing-rail-left)_minmax(0,1fr)] sm:p-6">
+      <div className="mx-auto w-40 space-y-3 sm:w-full">
+        <Skeleton className="aspect-[2/3] w-full rounded-md" />
+        <div className="grid grid-cols-2 gap-2">
+          {repeat(6).map((i) => (
+            <Skeleton key={i} className="h-12 rounded-md" />
+          ))}
+        </div>
+      </div>
+      <div className="min-w-0 space-y-4">
+        <div className="flex gap-1.5">
+          <Skeleton className="h-6 w-14 rounded-full" />
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-36 rounded-full" />
+        </div>
+        <Skeleton className="h-10 w-2/3 rounded-md" />
+        <div className="space-y-2">
+          {repeat(5).map((i) => (
+            <Skeleton key={i} className={cn("h-3.5 rounded-full", i === 4 ? "w-1/2" : "w-full max-w-[75ch]")} />
+          ))}
+        </div>
+        <SeasonTilesSkeleton />
+        <div className="flex gap-1.5">
+          {repeat(4).map((i) => (
+            <Skeleton key={i} className="h-7 w-20 rounded-full" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Profilo: intestazione con avatar e contatori, distribuzione, liste a schede, calendario. */
+export function ProfilePageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="space-y-10">
+      <span className="sr-only">{label}</span>
+      <div className="rounded-xl border border-line bg-surface-100 p-6 sm:p-8">
+        <div className="flex items-center gap-5">
+          <Skeleton className="size-24 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2.5">
+            <Skeleton className="h-9 w-48 rounded-md" />
+            <Skeleton className="h-4 w-64 rounded-full" />
+          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5">
+          {repeat(5).map((i) => (
+            <div key={i} className="space-y-2 bg-surface-100 px-4 py-3.5">
+              <Skeleton className="h-3 w-20 rounded-full" />
+              <Skeleton className="h-7 w-10 rounded-md" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-5 w-36 rounded-full" />
+        <Skeleton className="h-3 w-full rounded-full" />
+      </div>
+      <div className="space-y-4">
+        <Skeleton className="h-11 w-full max-w-xl rounded-full" />
+        <TableSkeleton rows={5} columns={6} />
+      </div>
+      <Skeleton className="h-48 w-full rounded-lg" />
+    </div>
+  );
+}
+
+/** Watchlist e cronologia: intestazione, filtri a pillola e tabella. */
+export function TablePageSkeleton({ label, tabs = false }: { label: string; tabs?: boolean }) {
+  return (
+    <div role="status" aria-busy="true" className="space-y-6">
+      <span className="sr-only">{label}</span>
+      <HeaderSkeleton />
+      {tabs && <Skeleton className="h-11 w-full max-w-xl rounded-full" />}
+      <TableSkeleton />
+    </div>
+  );
+}
+
+/** Notifiche: intestazione e righe in scheda. */
+export function NotificationsPageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="mx-auto max-w-3xl space-y-6">
+      <span className="sr-only">{label}</span>
+      <HeaderSkeleton />
+      <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface-100">
+        {repeat(6).map((i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-2/3 rounded-full" />
+              <Skeleton className="h-3 w-1/3 rounded-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Impostazioni: indice delle sezioni a sinistra e una scheda per sezione. */
+export function SettingsPageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="space-y-6">
+      <span className="sr-only">{label}</span>
+      <HeaderSkeleton description={false} />
+      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+        <div className="flex gap-1 lg:flex-col">
+          {repeat(6).map((i) => (
+            <Skeleton key={i} className="h-10 w-28 rounded-md lg:w-full" />
+          ))}
+        </div>
+        <div className="space-y-6">
+          {repeat(3).map((i) => (
+            <div key={i} className="space-y-5 rounded-lg border border-line bg-surface-100 p-5 sm:p-6">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-40 rounded-full" />
+                <Skeleton className="h-3.5 w-2/3 rounded-full" />
+              </div>
+              <Skeleton className="h-10 w-full max-w-md rounded-md" />
+              <Skeleton className="h-10 w-full max-w-md rounded-md" />
+              <Skeleton className="h-10 w-32 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Ricerca: titolo, scheda dei filtri, lettere e griglia. */
+export function SearchPageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="space-y-6">
+      <span className="sr-only">{label}</span>
+      <Skeleton className="h-10 w-64 rounded-md" />
+      <div className="space-y-4 rounded-lg border border-line bg-surface-100 p-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+          {repeat(8).map((i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-3 w-16 rounded-full" />
+              <Skeleton className="h-10 w-full rounded-md" />
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {repeat(12).map((i) => (
+            <Skeleton key={i} className="h-8 w-20 rounded-full" />
+          ))}
+        </div>
+        <Skeleton className="h-8 w-full rounded-md" />
+      </div>
+      <PosterGridSkeleton count={21} columns="7" />
+    </div>
+  );
+}
+
+/** Accesso, registrazione, associazione: scheda centrata con i campi. */
+export function AuthPageSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-busy="true" className="flex min-h-[calc(100dvh-14rem)] items-center justify-center py-8">
+      <span className="sr-only">{label}</span>
+      <div className="w-full max-w-[420px] space-y-6 rounded-xl border border-line-strong bg-surface-100/85 p-6 sm:p-8">
+        <div className="space-y-3">
+          <Skeleton className="h-7 w-32 rounded-md" />
+          <Skeleton className="h-6 w-24 rounded-md" />
+          <Skeleton className="h-3.5 w-full rounded-full" />
+        </div>
+        {repeat(2).map((i) => (
+          <div key={i} className="space-y-1.5">
+            <Skeleton className="h-3 w-24 rounded-full" />
+            <Skeleton className="h-10 w-full rounded-md" />
+          </div>
+        ))}
+        <Skeleton className="h-12 w-full rounded-full" />
+      </div>
+    </div>
+  );
+}

@@ -2,19 +2,10 @@ import { Inbox, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Stati standard di ogni sezione (SPEC §10, aspetto del task 007): caricamento,
- * vuoto, errore. Vuoto ed errore: cornice tratteggiata, icona in un disco,
+ * Stati standard di ogni sezione (SPEC §10, aspetto del task 007): vuoto ed
+ * errore (il caricamento usa gli skeleton, task 009). Vuoto ed errore: cornice tratteggiata, icona in un disco,
  * una riga che dice cosa succede. `plain` toglie la cornice (dentro card e pannelli).
  */
-
-export function LoadingState({ text = "Caricamento…", className }: { text?: string; className?: string }) {
-  return (
-    <p role="status" className={cn("flex items-center gap-3 py-8 text-body text-ink-muted", className)}>
-      <span aria-hidden className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" />
-      {text}
-    </p>
-  );
-}
 
 function Frame({
   icon: Icon,

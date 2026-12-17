@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { FORMAT_LABELS, label } from "@/lib/labels";
 import { animeHref } from "@/lib/links";
@@ -187,9 +188,18 @@ export function GlobalSearch() {
           className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-lg border border-line bg-surface-100 p-1.5 text-ink shadow-pop duration-150 animate-in fade-in-0 zoom-in-95"
         >
           {pending && items.length === 0 && (
-            <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">
-              Cerco…
-            </p>
+            <div role="status" aria-busy="true" data-testid="search-suggestions-loading" className="space-y-1">
+              <span className="sr-only">Cerco…</span>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-3 px-2 py-1.5">
+                  <Skeleton className="h-[46px] w-8 shrink-0 rounded-xs" />
+                  <span className="flex-1 space-y-1.5">
+                    <Skeleton className="h-3.5 w-2/3 rounded-full" />
+                    <Skeleton className="h-3 w-1/3 rounded-full" />
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
           {current?.status === "error" && (
             <p role="status" className="px-2.5 py-2 text-body-sm text-ink-muted">

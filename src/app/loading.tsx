@@ -1,5 +1,6 @@
-import { LoadingState } from "@/components/states/StateBlocks";
+import { HomePageSkeleton } from "@/components/states/PageSkeletons";
 
+/** Home (task 009): skeleton della pagina al posto di "Caricamento…". */
 export default function Loading() {
-  return <LoadingState className="py-24" />;
+  return <HomePageSkeleton label="Carico la home…" />;
 }
