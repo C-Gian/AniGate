@@ -200,7 +200,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
         });
         return;
       }
-      if (data.fatal) setError(`Riproduzione non riuscita (${data.details}).`);
+      if (data.fatal) setError(t("player.failed", { detail: data.details }));
     });
     hls.loadSource(src);
     hls.attachMedia(video);

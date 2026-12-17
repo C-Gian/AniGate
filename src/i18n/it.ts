@@ -434,4 +434,5 @@ export const it: Messages = {
   "schedule.moreFailed": "Impossibile caricare altre uscite. Riprova.",
   "hero.play": "Play",
   "hero.info": "Info",
+  "player.failed": "Riproduzione non riuscita ({detail}).",
 };

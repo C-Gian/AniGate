@@ -436,4 +436,5 @@ export const en = {
   "schedule.moreFailed": "Couldn't load more releases. Try again.",
   "hero.play": "Play",
   "hero.info": "Info",
+  "player.failed": "Playback failed ({detail}).",
 };
