@@ -12,6 +12,7 @@ import * as Q from "@/server/anilist/queries";
 import { AniListError, type AniListTransport } from "@/server/anilist/transport";
 import { upsertMedia } from "@/server/media";
 import { getMediaByAnilistId } from "@/server/media";
+import { seasonLabels } from "@/lib/seasons";
 import { card, resetDb } from "./db-helpers";
 
 /** Task 006: query AniList nuove (home, ricerca, scheda) e catalogo locale. */
@@ -184,23 +185,62 @@ describe("scheda", () => {
     });
   });
 
-  it("stagioni e correlati: segue prequel/sequel, include film/OVA, ordine cronologico", async () => {
-    const rel = (relationType: string, id: number, extra: Record<string, unknown> = {}) => ({
-      relationType,
-      node: { ...raw(id, extra), type: "ANIME" },
-    });
-    const details: Record<number, unknown> = {
-      10: { ...raw(10, { startDate: { year: 2020, month: 1, day: 1 } }), relations: { edges: [rel("SEQUEL", 11), rel("SIDE_STORY", 20, { format: "OVA", startDate: { year: 2020, month: 6, day: null } })] } },
-      11: { ...raw(11, { startDate: { year: 2022, month: 1, day: 1 } }), relations: { edges: [rel("PREQUEL", 10), rel("SEQUEL", 12), rel("CHARACTER", 99)] } },
-      12: { ...raw(12, { startDate: { year: 2024, month: 4, day: 1 } }), relations: { edges: [rel("PREQUEL", 11), rel("SEQUEL", 13, { format: "MOVIE", startDate: { year: 2025, month: null, day: null } })] } },
-      13: { ...raw(13, { format: "MOVIE", startDate: { year: 2025, month: null, day: null } }), relations: { edges: [rel("PREQUEL", 12)] } },
+  it("stagioni e correlati: segue prequel/sequel, include film/OVA, ordine cronologico, poche richieste e cache", async () => {
+    type Node = ReturnType<typeof raw> & { type: string; relations?: { edges: { relationType: string; node: Node }[] } };
+    const node = (id: number, extra: Record<string, unknown> = {}): Node => ({ ...raw(id, extra), type: "ANIME" });
+    const base: Record<number, Node> = {
+      10: node(10, { startDate: { year: 2020, month: 1, day: 1 } }),
+      11: node(11, { startDate: { year: 2022, month: 1, day: 1 } }),
+      12: node(12, { startDate: { year: 2024, month: 4, day: 1 } }),
+      13: node(13, { format: "MOVIE", startDate: { year: 2025, month: null, day: null } }),
+      20: node(20, { format: "OVA", startDate: { year: 2020, month: 6, day: null } }),
+      99: node(99),
     };
-    const transport = vi.fn<AniListTransport>(async (_q, vars) => ({ Media: details[Number(vars.id)] ?? null }));
+    const edges: Record<number, [string, number][]> = {
+      10: [["SEQUEL", 11], ["SIDE_STORY", 20]],
+      11: [["PREQUEL", 10], ["SEQUEL", 12], ["CHARACTER", 99]],
+      12: [["PREQUEL", 11], ["SEQUEL", 13]],
+      13: [["PREQUEL", 12]],
+      20: [["PARENT", 10]],
+    };
+    // Come AniList: relazioni annidate fino a due livelli.
+    const withRelations = (id: number, depth: number): Node => ({
+      ...base[id],
+      ...(depth < 2 ? { relations: { edges: (edges[id] ?? []).map(([relationType, to]) => ({ relationType, node: withRelations(to, depth + 1) })) } } : {}),
+    });
+    const transport = vi.fn<AniListTransport>(async (_q, vars) => ({
+      Page: { media: (vars.ids as number[]).map((id) => withRelations(id, 0)) },
+    }));
     const items = await getFranchise(11, { transport, enqueue: immediate });
     expect(items.map((i) => i.anilistId)).toEqual([10, 20, 11, 12, 13]);
     expect(items.find((i) => i.current)?.anilistId).toBe(11);
-    expect(items.find((i) => i.anilistId === 20)?.relation).toBe("SIDE_STORY");
-    expect(transport).toHaveBeenCalledTimes(4);
+    expect(items.find((i) => i.anilistId === 20)).toMatchObject({ relation: "SIDE_STORY", inChain: false, format: "OVA" });
+    expect(items.filter((i) => i.inChain).map((i) => i.anilistId)).toEqual([10, 11, 12, 13]);
+    // Due passi per richiesta: 11 (con 10 e 12), poi 13. Prima del task 009 erano 4 dettagli.
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(transport.mock.calls.map((c) => c[1].ids)).toEqual([[11], [13]]);
+
+    // Un'altra stagione della stessa catena: già in cache, nessuna richiesta.
+    const again = await getFranchise(13, { transport, enqueue: immediate });
+    expect(again.find((i) => i.current)?.anilistId).toBe(13);
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+
+  it("etichette dei riquadri: Season N per i titoli TV/ONA della catena, formato per gli altri", () => {
+    const labels = seasonLabels([
+      { anilistId: 1, format: "TV", inChain: true },
+      { anilistId: 2, format: "OVA", inChain: false },
+      { anilistId: 3, format: "ONA", inChain: true },
+      { anilistId: 4, format: "MOVIE", inChain: true },
+      { anilistId: 5, format: "TV", inChain: false },
+    ]);
+    expect([...labels.values()]).toEqual([
+      { kind: "season", number: 1 },
+      { kind: "format", format: "OVA" },
+      { kind: "season", number: 2 },
+      { kind: "format", format: "MOVIE" },
+      { kind: "format", format: "TV" },
+    ]);
   });
 
   it("refreshMediaMeta aggiorna formato e punteggio degli anime già noti", async () => {

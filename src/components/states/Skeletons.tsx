@@ -104,3 +104,41 @@ export function HeroSkeleton() {
     </Busy>
   );
 }
+
+/** Player 16:9 con la riga opzioni sotto (pagina watch, task 009). */
+export function PlayerSkeleton() {
+  return (
+    <Busy label="Preparo il player…" className="flex flex-col gap-2">
+      <Skeleton className="aspect-video w-full rounded-lg" />
+      <Skeleton className="h-10 w-full rounded-full" />
+    </Busy>
+  );
+}
+
+/** Pannello episodi: intestazione, ricerca e righe (pagina watch, task 009). */
+export function EpisodePanelSkeleton() {
+  return (
+    <Busy label="Carico gli episodi…" className="flex h-full min-h-80 flex-col overflow-hidden rounded-lg border border-line bg-surface-100">
+      <div className="space-y-3 border-b border-line p-4">
+        <Skeleton className="h-5 w-32 rounded-full" />
+        <Skeleton className="h-9 w-full rounded-md" />
+      </div>
+      <div className="flex-1 space-y-1.5 p-3">
+        {repeat(8).map((i) => (
+          <Skeleton key={i} className="h-9 w-full rounded-md" />
+        ))}
+      </div>
+    </Busy>
+  );
+}
+
+/** Riquadri di "Stagioni e correlati" (task 009). */
+export function SeasonTilesSkeleton() {
+  return (
+    <Busy label="Cerco stagioni e titoli collegati…" className="flex flex-wrap gap-2">
+      {repeat(4).map((i) => (
+        <Skeleton key={i} className="h-14 w-24 rounded-md" />
+      ))}
+    </Busy>
+  );
+}

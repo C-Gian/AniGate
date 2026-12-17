@@ -26,6 +26,8 @@ export const ANILIST_TTL = {
   list: 6 * HOUR,
   airing: HOUR,
   static: 24 * HOUR,
+  /** Catena delle stagioni (task 009): cambia di rado. */
+  relations: 7 * DAY,
 } as const;
 export const EMPTY_TTL = 10 * MINUTE;
 /**

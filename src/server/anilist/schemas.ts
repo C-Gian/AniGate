@@ -136,6 +136,29 @@ export const DetailDataSchema = z.object({
 });
 export type DetailRaw = NonNullable<z.infer<typeof DetailDataSchema>["Media"]>;
 
+/** Titolo minimo di "Stagioni e correlati" (task 009). */
+const RelNodeSchema = z.object({
+  id: z.number().int(),
+  type: nullableString,
+  isAdult: z.boolean().nullable().optional(),
+  format: nullableString,
+  title: z.object({ romaji: nullableString, english: nullableString }),
+  startDate: FuzzyDateSchema,
+  seasonYear: nullableInt,
+});
+const relEdges = <T extends z.ZodType>(node: T) =>
+  z
+    .object({ edges: z.array(z.object({ relationType: nullableString, node: node.nullable() }).nullable()) })
+    .nullable()
+    .optional();
+
+const RelNodeWithRelations = RelNodeSchema.extend({ relations: relEdges(RelNodeSchema) });
+
+export const RelationsDataSchema = z.object({
+  Page: z.object({ media: z.array(RelNodeSchema.extend({ relations: relEdges(RelNodeWithRelations) })) }),
+});
+export type RelNodeRaw = z.infer<typeof RelNodeSchema>;
+
 export const GenresDataSchema = z.object({ GenreCollection: z.array(z.string()) });
 
 export const TagsDataSchema = z.object({

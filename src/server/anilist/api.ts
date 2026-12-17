@@ -1,6 +1,9 @@
+import { z } from "zod";
+import { kvGet, kvSet } from "../cache";
 import { searchLocalCatalog } from "../catalog";
+import { isAniListFixtureMode, isAniListRecordMode } from "../env";
 import { upsertMany, upsertMedia } from "../media";
-import { DAY, HOUR } from "../time";
+import { DAY, HOUR, isoIn, nowIso } from "../time";
 import * as Q from "./queries";
 import {
   AiredDataSchema,
@@ -11,12 +14,14 @@ import {
   ScheduleDataSchema,
   SearchDataSchema,
   StudioMediaDataSchema,
+  RelationsDataSchema,
   TagsDataSchema,
   type CardRaw,
   type DetailRaw,
+  type RelNodeRaw,
   type TrendRowRaw,
 } from "./schemas";
-import { AniListError, anilistQuery, type AniListDeps } from "./transport";
+import { ANILIST_TTL, AniListError, anilistQuery, STALE_KEEP_MS, type AniListDeps } from "./transport";
 import type {
   AiringItem,
   HeroItem,
@@ -424,45 +429,162 @@ export async function getAnimeDetail(
 
 /** Relazioni che non portano a stagioni, film, special o OVA dello stesso titolo. */
 const NOT_RELATED = new Set(["CHARACTER"]);
-/** Massimo di schede seguite lungo la catena prequel/sequel. */
-export const FRANCHISE_MAX_HOPS = 20;
+/** Relazioni che formano la catena delle stagioni. */
+const CHAIN = new Set(["PREQUEL", "SEQUEL"]);
+/** Massimo di richieste per una catena: ognuna avanza di due passi in entrambe le direzioni. */
+export const FRANCHISE_MAX_REQUESTS = 6;
 
-export type FranchiseItem = MediaCardData & { relation: string; current: boolean };
+/** Un riquadro di "Stagioni e correlati" (task 009): solo i dati per etichetta, anno e tooltip. */
+export type FranchiseItem = {
+  anilistId: number;
+  title: string;
+  format: string | null;
+  startDate: string | null;
+  seasonYear: number | null;
+  /** Relazione con cui il titolo è stato trovato ("CURRENT" per quello di partenza). */
+  relation: string;
+  /** Fa parte della catena prequel/sequel (le "stagioni"). */
+  inChain: boolean;
+  current: boolean;
+};
+type StoredItem = Omit<FranchiseItem, "current">;
 
 /** Chiave di ordinamento cronologico: data di inizio, poi anno; senza data in fondo. */
-const chronoKey = (m: MediaCardData) => m.startDate ?? (m.seasonYear ? String(m.seasonYear) : "9999");
+const chronoKey = (m: { startDate: string | null; seasonYear: number | null }) =>
+  m.startDate ?? (m.seasonYear ? String(m.seasonYear) : "9999");
+
+type RelNode = RelNodeRaw & { relations?: { edges: ({ relationType: string | null; node: RelNode | null } | null)[] } | null };
 
 /**
- * "Stagioni e correlati" (task 006): parte dal titolo e segue la catena
- * prequel/sequel (un dettaglio AniList per scheda, in cache 24 h, al massimo
- * 20). Restituisce tutte le stagioni della catena più film, special, OVA e
- * altri anime collegati a una di esse, in ordine cronologico, compreso il
- * titolo attuale (`current`).
+ * Calcola la catena: parte dal titolo, chiede le sue relazioni e quelle dei
+ * vicini (due livelli per richiesta) e prosegue con i titoli della catena di
+ * cui non conosce ancora le relazioni, tutti insieme nella stessa richiesta.
+ */
+async function computeFranchise(anilistId: number, deps?: AniListDeps): Promise<StoredItem[]> {
+  const nodes = new Map<number, RelNodeRaw>();
+  const relation = new Map<number, string>([[anilistId, "CURRENT"]]);
+  const chain = new Set<number>([anilistId]);
+  const known = new Set<number>();
+  const requested = new Set<number>();
+
+  const visit = (node: RelNode) => {
+    nodes.set(node.id, node);
+    known.add(node.id);
+    for (const edge of node.relations?.edges ?? []) {
+      const next = edge?.node;
+      const type = edge?.relationType ?? "OTHER";
+      if (!next || next.type !== "ANIME" || next.isAdult || NOT_RELATED.has(type)) continue;
+      if (!nodes.has(next.id)) nodes.set(next.id, next);
+      if (!relation.has(next.id)) relation.set(next.id, type);
+      if (!CHAIN.has(type)) continue;
+      chain.add(next.id);
+      // Vicino della catena con le sue relazioni già nella risposta (secondo livello).
+      if (next.relations && !known.has(next.id)) visit(next);
+    }
+  };
+
+  for (let i = 0; i < FRANCHISE_MAX_REQUESTS; i++) {
+    const frontier = [...chain].filter((id) => !known.has(id) && !requested.has(id)).sort((a, b) => a - b);
+    if (frontier.length === 0) break;
+    for (const id of frontier) requested.add(id);
+    const data = await anilistQuery(
+      {
+        operation: "relations",
+        query: Q.RELATIONS,
+        variables: { ids: frontier },
+        kind: "relations",
+        schema: RelationsDataSchema,
+        isEmpty: (d) => d.Page.media.length === 0,
+      },
+      deps,
+    );
+    for (const m of data.Page.media) if (!m.isAdult) visit(m);
+  }
+
+  if (!nodes.has(anilistId)) return [];
+  return [...nodes.values()]
+    .map((n) => ({
+      anilistId: n.id,
+      title: n.title.english ?? n.title.romaji ?? `#${n.id}`,
+      format: n.format,
+      startDate: fuzzyDate(n.startDate),
+      seasonYear: n.seasonYear,
+      relation: relation.get(n.id) ?? "OTHER",
+      inChain: chain.has(n.id),
+    }))
+    .sort((a, b) => chronoKey(a).localeCompare(chronoKey(b)) || a.anilistId - b.anilistId);
+}
+
+const StoredSchema = z.object({
+  items: z.array(
+    z.object({
+      anilistId: z.number().int(),
+      title: z.string(),
+      format: z.string().nullable(),
+      startDate: z.string().nullable(),
+      seasonYear: z.number().int().nullable(),
+      relation: z.string(),
+      inChain: z.boolean(),
+    }),
+  ),
+  freshUntil: z.string(),
+});
+
+const franchiseKey = (anilistId: number) => `franchise:${anilistId}`;
+
+type FranchiseInflight = { __anistreamFranchise?: Map<number, Promise<StoredItem[]>> };
+function franchiseInflight(): Map<number, Promise<StoredItem[]>> {
+  const holder = globalThis as typeof globalThis & FranchiseInflight;
+  holder.__anistreamFranchise ??= new Map();
+  return holder.__anistreamFranchise;
+}
+
+/** Ricalcola e salva la catena per tutti i suoi titoli: aprire un'altra stagione non chiede più nulla. */
+function refreshFranchise(anilistId: number, deps?: AniListDeps): Promise<StoredItem[]> {
+  const running = franchiseInflight().get(anilistId);
+  if (running) return running;
+  const task = (async () => {
+    try {
+      const items = await computeFranchise(anilistId, deps);
+      if (items.length > 0) {
+        const entry = { items, freshUntil: isoIn(ANILIST_TTL.relations) };
+        for (const item of items) {
+          if (item.inChain) kvSet(franchiseKey(item.anilistId), entry, ANILIST_TTL.relations + STALE_KEEP_MS);
+        }
+      }
+      return items;
+    } finally {
+      franchiseInflight().delete(anilistId);
+    }
+  })();
+  franchiseInflight().set(anilistId, task);
+  return task;
+}
+
+/**
+ * "Stagioni e correlati" (task 006; task 009: richieste e cache). Tutte le
+ * stagioni della catena prequel/sequel più film, special, OVA e altri anime
+ * collegati a una di esse, in ordine cronologico, compreso il titolo attuale
+ * (`current`).
+ *
+ * Richieste: una ogni due passi della catena (relazioni annidate), con tutti i
+ * titoli ancora da esplorare insieme. Cache: il risultato vale 7 giorni per
+ * ogni titolo della catena, poi altri 7 come dato scaduto (restituito subito,
+ * aggiornato in background). Con le fixture niente cache (SPEC §8.2).
  */
 export async function getFranchise(anilistId: number, deps?: AniListDeps): Promise<FranchiseItem[]> {
-  const items = new Map<number, FranchiseItem>();
-  const visited = new Set<number>();
-  const queue = [anilistId];
-  while (queue.length > 0 && visited.size < FRANCHISE_MAX_HOPS) {
-    const id = queue.shift() as number;
-    if (visited.has(id)) continue;
-    visited.add(id);
-    const loaded = await getAnimeDetail(id, deps);
-    if (!loaded) continue;
-    const { detail } = loaded;
-    const self = items.get(id);
-    items.set(id, { ...detail, relation: self?.relation ?? (id === anilistId ? "CURRENT" : "OTHER"), current: id === anilistId });
-    for (const r of detail.relations) {
-      if (NOT_RELATED.has(r.relationType)) continue;
-      if (!items.has(r.media.anilistId)) {
-        items.set(r.media.anilistId, { ...r.media, relation: r.relationType, current: r.media.anilistId === anilistId });
-      }
-      if ((r.relationType === "PREQUEL" || r.relationType === "SEQUEL") && !visited.has(r.media.anilistId)) {
-        queue.push(r.media.anilistId);
-      }
+  const mark = (items: StoredItem[]) => items.map((i) => ({ ...i, current: i.anilistId === anilistId }));
+  if (isAniListFixtureMode() || isAniListRecordMode()) return mark(await computeFranchise(anilistId, deps));
+  const cached = StoredSchema.safeParse(kvGet<unknown>(franchiseKey(anilistId)));
+  if (cached.success && cached.data.items.some((i) => i.anilistId === anilistId)) {
+    if (cached.data.freshUntil <= nowIso()) {
+      refreshFranchise(anilistId, deps).catch((error: unknown) => {
+        console.warn(`[anilist] catena delle stagioni non aggiornata (${anilistId}): ${error instanceof Error ? error.message : error}`);
+      });
     }
+    return mark(cached.data.items);
   }
-  return [...items.values()].sort((a, b) => chronoKey(a).localeCompare(chronoKey(b)) || a.anilistId - b.anilistId);
+  return mark(await refreshFranchise(anilistId, deps));
 }
 
 export async function getGenres(deps?: AniListDeps): Promise<string[]> {

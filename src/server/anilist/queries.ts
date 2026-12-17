@@ -156,6 +156,37 @@ export const DETAIL = /* GraphQL */ `
   ${CARD}
 `;
 
+/**
+ * "Stagioni e correlati" (task 009): dati minimi per i riquadri (formato, anno,
+ * titolo per il tooltip), senza copertine. Una richiesta legge le relazioni di
+ * più titoli insieme (`id_in`) e anche quelle dei loro vicini: AniList risolve
+ * le relazioni annidate fino a due livelli, quindi ogni richiesta avanza di due
+ * passi lungo la catena prequel/sequel.
+ */
+const REL = /* GraphQL */ `
+  fragment Rel on Media {
+    id
+    type
+    isAdult
+    format
+    title { romaji english }
+    startDate { year month day }
+    seasonYear
+  }
+`;
+
+export const RELATIONS = /* GraphQL */ `
+  query Relations($ids: [Int]) {
+    Page(page: 1, perPage: 50) {
+      media(id_in: $ids, type: ANIME) {
+        ...Rel
+        relations { edges { relationType node { ...Rel relations { edges { relationType node { ...Rel } } } } } }
+      }
+    }
+  }
+  ${REL}
+`;
+
 export const GENRES = /* GraphQL */ `
   query Genres {
     GenreCollection
