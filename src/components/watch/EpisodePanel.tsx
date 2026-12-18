@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, LayoutGrid, List, Search } from "lucide-react";
+import { Check, Circle, LayoutGrid, List, Search, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { setEpisodeWatchedAction } from "@/app/_actions";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
@@ -26,10 +27,31 @@ const blockLabel = (b: number) => `${b * BLOCK + 1}-${(b + 1) * BLOCK}`;
  * selettore. Ricerca per numero e toggle lista/griglia sempre presenti.
  * Corrente evidenziato, visti segnati. Titolo da AniList, altrimenti "Episodio N".
  * Niente miniature: stanno su host esterni non ammessi (SPEC §9, task 008).
+ * Task 014: su ogni episodio il controllo "Visto / Non visto" (nella lista un
+ * pulsante per riga; nella griglia la modalità "Segna visti", in cui toccare un
+ * numero cambia la spunta invece di aprirlo), per correggere aperture o
+ * segnature sbagliate. Segue To:Tally (o solo AniGate per i titoli senza TMDB).
  */
-export function EpisodePanel({ anilistId, episodes, current }: { anilistId: number; episodes: PanelEpisode[]; current: number }) {
+export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilistId: number; mediaId: number; episodes: PanelEpisode[]; current: number }) {
   const router = useRouter();
   const { t } = useI18n();
+  const [overrides, setOverrides] = useState<Map<number, boolean>>(() => new Map());
+  const [, startToggle] = useTransition();
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const isWatched = (e: PanelEpisode) => overrides.get(e.number) ?? e.watched;
+  const toggle = (e: PanelEpisode) => {
+    const next = !isWatched(e);
+    setOverrides((m) => new Map(m).set(e.number, next));
+    setNotice(null);
+    startToggle(async () => {
+      const r = await setEpisodeWatchedAction(mediaId, e.number, next);
+      if (r.result === "error") {
+        setOverrides((m) => new Map(m).set(e.number, !next));
+        setNotice({ text: t("list.error", { error: r.message }), error: true });
+      } else if (r.result === "queued") setNotice({ text: t("list.queued"), error: false });
+    });
+  };
   const many = episodes.length > EPISODE_GRID_THRESHOLD;
   const [view, setView] = useState<"list" | "grid">(many ? "grid" : "list");
   const blocks = useMemo(() => [...new Set(episodes.map((e) => blockOf(e.number)))].sort((a, b) => a - b), [episodes]);
@@ -75,11 +97,33 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
           <h2 className="text-title-sm">
             {t("episodes.title")} <span className="text-ink-subtle">({episodes.length})</span>
           </h2>
-          <div className="flex gap-0.5 rounded-full border border-line bg-surface-0 p-0.5" role="group" aria-label={t("episodes.view")}>
-            {viewButton("list", t("episodes.viewList"), List)}
-            {viewButton("grid", t("episodes.viewGrid"), LayoutGrid)}
+          <div className="flex items-center gap-1.5">
+            {view === "grid" && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("episodes.editWatched")}
+                title={t("episodes.editWatchedHint")}
+                aria-pressed={editing}
+                onClick={() => setEditing((v) => !v)}
+                data-testid="episodes-edit-watched"
+                className={cn("rounded-full max-sm:size-10", editing && "bg-primary text-on-primary hover:bg-primary hover:text-on-primary")}
+              >
+                <SquareCheck aria-hidden />
+              </Button>
+            )}
+            <div className="flex gap-0.5 rounded-full border border-line bg-surface-0 p-0.5" role="group" aria-label={t("episodes.view")}>
+              {viewButton("list", t("episodes.viewList"), List)}
+              {viewButton("grid", t("episodes.viewGrid"), LayoutGrid)}
+            </div>
           </div>
         </div>
+        {notice && (
+          <p role={notice.error ? "alert" : "status"} className={cn("text-caption", notice.error ? "text-danger" : "text-ink-muted")}>
+            {notice.text}
+          </p>
+        )}
+        {view === "grid" && editing && <p className="text-caption text-ink-muted">{t("episodes.editWatchedHint")}</p>}
         <form onSubmit={jump} className="flex gap-2">
           <span className="relative flex-1">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
@@ -129,49 +173,68 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
           <p className="px-2 py-6 text-center text-body-sm text-ink-muted">{t("episodes.empty")}</p>
         ) : view === "grid" ? (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5 p-1 2xl:grid-cols-6" aria-label={t("episodes.title")}>
-            {shown.map((e) => (
-              <li key={e.number}>
-                <Link
-                  href={watchHref(anilistId, e.number)}
-                  data-testid="episode-link"
-                  data-watched={e.watched ? "true" : undefined}
-                  aria-current={e.number === current ? "page" : undefined}
-                  title={e.title ?? t("common.episodeN", { n: e.number })}
-                  className={cn(
-                    "flex h-10 items-center sm:h-9.5 justify-center rounded-sm border text-caption font-semibold tabular-nums transition-colors duration-150",
-                    e.number === current
-                      ? "border-brand bg-brand text-on-brand"
-                      : e.watched
-                        ? "border-line bg-surface-0 text-ink-subtle"
-                        : "border-line bg-surface-200 text-ink hover:bg-surface-300",
+            {shown.map((e) => {
+              const watched = isWatched(e);
+              const cell = cn(
+                "flex h-10 w-full items-center sm:h-9.5 justify-center rounded-sm border text-caption font-semibold tabular-nums transition-colors duration-150",
+                e.number === current
+                  ? "border-brand bg-brand text-on-brand"
+                  : watched
+                    ? "border-line bg-surface-0 text-ink-subtle"
+                    : "border-line bg-surface-200 text-ink hover:bg-surface-300",
+                editing && watched && "ring-1 ring-success ring-inset",
+              );
+              return (
+                <li key={e.number}>
+                  {editing ? (
+                    <button
+                      type="button"
+                      onClick={() => toggle(e)}
+                      aria-pressed={watched}
+                      aria-label={watched ? t("episodes.markUnwatched", { n: e.number }) : t("episodes.markWatched", { n: e.number })}
+                      data-testid="episode-watched-toggle"
+                      className={cell}
+                    >
+                      {e.number}
+                    </button>
+                  ) : (
+                    <Link
+                      href={watchHref(anilistId, e.number)}
+                      data-testid="episode-link"
+                      data-watched={watched ? "true" : undefined}
+                      aria-current={e.number === current ? "page" : undefined}
+                      title={e.title ?? t("common.episodeN", { n: e.number })}
+                      className={cell}
+                    >
+                      {e.number}
+                      {watched && <span className="sr-only"> ({t("episodes.watchedLower")})</span>}
+                    </Link>
                   )}
-                >
-                  {e.number}
-                  {e.watched && <span className="sr-only"> ({t("episodes.watchedLower")})</span>}
-                </Link>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <ul className="flex flex-col gap-0.5" aria-label={t("episodes.title")}>
             {shown.map((e) => {
               const isCurrent = e.number === current;
+              const watched = isWatched(e);
               return (
-                <li key={e.number}>
+                <li key={e.number} className="flex items-center gap-1">
                   <Link
                     href={watchHref(anilistId, e.number)}
                     data-testid="episode-link"
-                    data-watched={e.watched ? "true" : undefined}
+                    data-watched={watched ? "true" : undefined}
                     aria-current={isCurrent ? "page" : undefined}
                     className={cn(
-                      "flex min-h-10 items-center gap-3 rounded-md px-2.5 py-2 text-body-sm transition-colors duration-150",
+                      "flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-md px-2.5 py-2 text-body-sm transition-colors duration-150",
                       isCurrent ? "bg-brand-soft ring-1 ring-brand ring-inset" : "hover:bg-surface-200",
                     )}
                   >
                     <span className={cn("w-10 shrink-0 text-caption font-semibold tabular-nums", isCurrent ? "text-brand" : "text-ink-subtle")}>
                       {e.number}
                     </span>
-                    <span className={cn("line-clamp-1 flex-1 font-semibold", e.watched && !isCurrent ? "text-ink-subtle" : "text-ink")}>
+                    <span className={cn("line-clamp-1 flex-1 font-semibold", watched && !isCurrent ? "text-ink-subtle" : "text-ink")}>
                       {e.title ?? t("common.episodeN", { n: e.number })}
                     </span>
                     {isCurrent && (
@@ -179,8 +242,19 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                         {t("episodes.now")}
                       </span>
                     )}
-                    {e.watched && <Check aria-label={t("episodes.watched")} className="size-4 shrink-0 text-success" />}
                   </Link>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => toggle(e)}
+                    aria-pressed={watched}
+                    aria-label={watched ? t("episodes.markUnwatched", { n: e.number }) : t("episodes.markWatched", { n: e.number })}
+                    title={watched ? t("episodes.watched") : t("episodes.markWatched", { n: e.number })}
+                    data-testid="episode-watched-toggle"
+                    className="shrink-0 rounded-full max-sm:size-10"
+                  >
+                    {watched ? <Check aria-hidden className="text-success" /> : <Circle aria-hidden className="text-ink-subtle" />}
+                  </Button>
                 </li>
               );
             })}

@@ -20,8 +20,8 @@ import { watchSecondsByDay } from "./watch-time";
 /** Intervallo di salvataggio del player (SPEC §3.7). */
 export const PROGRESS_SAVE_INTERVAL_MS = 5_000;
 
-/** Un episodio conta come visto oltre questa frazione della durata (task 006). */
-export const WATCHED_FRACTION = 0.8;
+/** Un episodio conta come visto oltre questa frazione della durata (task 006; 75% dal task 014). */
+export const WATCHED_FRACTION = 0.75;
 
 /** Settimane dell'activity calendar del profilo (task 006). */
 export const ACTIVITY_WEEKS = 60;
@@ -78,7 +78,9 @@ export function rememberSentPlayback(user: { id: string }, items: PlaybackItem[]
 
 /**
  * Salva la posizione (secondi interi). Con la durata l'episodio diventa "visto"
- * la prima volta che la posizione supera l'80%: `watchedAtUtc` non cambia più.
+ * la prima volta che la posizione **supera** il 75% (prima sotto, ora sopra):
+ * aprire un episodio, anche ripreso oltre il 75%, non lo segna mai.
+ * `watchedAtUtc` poi non cambia più: non scatta di nuovo né riguardandolo.
  * Ritorna true se l'episodio è appena diventato visto (per il tracking To:Tally).
  */
 export async function saveProgress(
@@ -93,9 +95,27 @@ export async function saveProgress(
   const now = nowIso();
   const duration =
     durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds > 0 ? Math.round(durationSeconds) : (before?.durationSeconds ?? null);
-  const watchedAt = before?.watchedAtUtc ?? (duration && position >= duration * WATCHED_FRACTION ? now : null);
+  const crossed = duration !== null && position >= duration * WATCHED_FRACTION && (before?.positionSeconds ?? 0) < duration * WATCHED_FRACTION;
+  const watchedAt = before?.watchedAtUtc ?? (crossed ? now : null);
   queuePlayback(user, { anilistId, episode, positionSeconds: position, durationSeconds: duration, watchedAtUtc: watchedAt, updatedAtUtc: now });
   return !before?.watchedAtUtc && watchedAt !== null;
+}
+
+/**
+ * "Visto" segnato a mano (task 014): la posizione dell'episodio prende
+ * `watchedAtUtc` se non l'aveva (la posizione resta quella di prima).
+ */
+export async function setWatchedPosition(user: User, anilistId: number, episode: number, at: string): Promise<void> {
+  const before = (await positionsFor(user, anilistId)).get(episode);
+  if (before?.watchedAtUtc) return;
+  queuePlayback(user, {
+    anilistId,
+    episode,
+    positionSeconds: Math.floor(before?.positionSeconds ?? 0),
+    durationSeconds: before?.durationSeconds ?? null,
+    watchedAtUtc: at,
+    updatedAtUtc: at,
+  });
 }
 
 /** Pausa, cambio episodio, uscita dalla pagina: posizioni e secondi partono subito. */
@@ -153,11 +173,6 @@ export async function nextEpisodeFor(user: User, anilistId: number): Promise<{ e
   const last = [...(await positionsFor(user, anilistId)).values()].sort((a, b) => b.updatedAtUtc.localeCompare(a.updatedAtUtc))[0];
   if (!last) return { episode: 1, resume: false };
   return last.watchedAtUtc ? { episode: last.episode + 1, resume: true } : { episode: last.episode, resume: true };
-}
-
-/** Episodi visti (oltre l'80%) secondo le posizioni di AniGate: le ultime 200. */
-export async function countWatchedEpisodes(user: User): Promise<number> {
-  return (await recentPositions(user, 200)).filter((i) => i.watchedAtUtc).length;
 }
 
 /** Giorno di calendario locale (YYYY-MM-DD) di un istante. */
