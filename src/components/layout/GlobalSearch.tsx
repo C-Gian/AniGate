@@ -187,7 +187,7 @@ function SearchField() {
         onKeyDown={onKeyDown}
         className="h-10 w-full rounded-full border border-line bg-surface-200 pr-10 pl-10 text-body text-ink transition-[border-color,box-shadow] duration-150 outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand-soft focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-xs border border-line-strong bg-surface-300 px-1.5 font-mono text-[11px] leading-4 text-ink-muted sm:block">
+      <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-xs border border-line-strong bg-surface-300 px-1.5 text-[11px] leading-4 text-ink-muted sm:block">
         /
       </kbd>
       {showMenu && (

@@ -149,7 +149,7 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
               <TableBody>
                 {byState[s].map((e, i) => (
                   <TableRow key={e.mediaId} data-testid="watchlist-row">
-                    <TableCell className="font-mono text-ink-subtle">{i + 1}</TableCell>
+                    <TableCell className="text-ink-subtle">{i + 1}</TableCell>
                     <TableCell>
                       <span className="block w-10 overflow-hidden rounded-xs">
                         <CoverImage src={e.coverUrl} alt="" width={40} />
@@ -171,8 +171,8 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
                       )}
                     </TableCell>
                     <TableCell className="text-ink-muted">{code("format", e.format)}</TableCell>
-                    <TableCell className="font-mono text-ink-muted">{e.episodes ?? "—"}</TableCell>
-                    <TableCell className="font-mono text-ink-muted">{e.year ?? "—"}</TableCell>
+                    <TableCell className="text-ink-muted">{e.episodes ?? "—"}</TableCell>
+                    <TableCell className="text-ink-muted">{e.year ?? "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

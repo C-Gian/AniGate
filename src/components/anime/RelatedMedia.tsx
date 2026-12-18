@@ -35,7 +35,7 @@ export function SeasonTiles({ items }: { items: FranchiseItem[] }) {
               )}
             >
               <span className="text-body-sm font-bold text-ink">{text}</span>
-              <span className="font-mono text-caption">{year ?? "—"}</span>
+              <span className="text-caption">{year ?? "—"}</span>
               <span className="sr-only">: {m.title}</span>
             </Link>
           </li>

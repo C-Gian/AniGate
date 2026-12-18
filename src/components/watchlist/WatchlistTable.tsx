@@ -36,7 +36,7 @@ export async function WatchlistTable({ items }: { items: WatchlistEntry[] }) {
                   {WATCHLIST_LABELS[e.state]}
                 </Badge>
               </TableCell>
-              <TableCell className="font-mono text-ink-muted">{f.dateTime(e.createdAt)}</TableCell>
+              <TableCell className="text-ink-muted">{f.dateTime(e.createdAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

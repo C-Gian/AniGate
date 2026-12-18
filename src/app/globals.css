@@ -50,7 +50,7 @@
   --rank-silver-deep: #8d98a8;
   --rank-bronze: #f6a66b;
   --rank-bronze-deep: #c25a2a;
-  /* Activity calendar: 0, 1, 2-3, 4-6, 7+ episodi. */
+  /* Activity calendar (task 011): 0, 1-30, 31-60, 61-120, oltre 120 minuti. */
   --heat-0: #1c1c1f;
   --heat-1: #4a2517;
   --heat-2: #7d331b;
@@ -79,11 +79,20 @@
   --radius: 14px;
 }
 
-@theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --font-heading: var(--font-sans);
+/*
+ * Un solo font (task 011): `--font-sans` la imposta next/font nel layout root
+ * (Poppins locale, con il suo fallback). Nessun altro font nel tema: niente
+ * `font-mono`, `font-serif` né altre famiglie scritte a mano; anche i
+ * default del preflight (testo e `code`/`kbd`) usano lo stesso font.
+ */
+@theme {
+  --font-*: initial;
+  --font-sans: var(--font-sans);
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-sans);
+}
 
+@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

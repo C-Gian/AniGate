@@ -14,28 +14,21 @@ import { getDisplayName } from "@/server/account/profile";
 import { listNotifications, unseenCount } from "@/server/notifications";
 import "./globals.css";
 
-/** Font locali (SPEC §15, task 007): il browser li chiede solo a localhost. */
-const jakarta = localFont({
+/**
+ * L'unico font dell'app (task 011), deciso solo qui: Poppins locale (SPEC §15),
+ * il browser lo chiede solo a localhost. Diventa la variabile CSS `--font-sans`
+ * che il tema usa per tutto (globals.css). Cambiare font = cambiare questi file.
+ */
+const poppins = localFont({
   src: [
-    { path: "./fonts/PlusJakartaSans-400.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/PlusJakartaSans-500.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/PlusJakartaSans-600.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/PlusJakartaSans-700.woff2", weight: "700", style: "normal" },
-    { path: "./fonts/PlusJakartaSans-800.woff2", weight: "800", style: "normal" },
-    { path: "./fonts/PlusJakartaSans-800-italic.woff2", weight: "800", style: "italic" },
+    { path: "./fonts/Poppins-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Poppins-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Poppins-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/Poppins-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/Poppins-800.woff2", weight: "800", style: "normal" },
   ],
-  variable: "--font-jakarta",
+  variable: "--font-sans",
   display: "swap",
-});
-
-const jetbrains = localFont({
-  src: [
-    { path: "./fonts/JetBrainsMono-500.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/JetBrainsMono-600.woff2", weight: "600", style: "normal" },
-  ],
-  variable: "--font-jetbrains",
-  display: "swap",
-  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -65,7 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const { locale } = await getI18n();
   return (
-    <html lang={locale} className={cn("dark h-full antialiased", jakarta.variable, jetbrains.variable)}>
+    <html lang={locale} className={cn("dark h-full antialiased", poppins.variable)}>
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={locale} messages={DICTIONARIES[locale]}>
           <MainNav user={navUser} unseen={unseen} notifications={bell} />

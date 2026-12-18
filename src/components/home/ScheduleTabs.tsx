@@ -99,7 +99,7 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
                           Date.parse(it.airingAt) === nextAt && "bg-brand-soft hover:bg-brand-soft",
                         )}
                       >
-                        <time dateTime={it.airingAt} className="font-mono text-[13px] leading-[18px] font-semibold text-ink-muted tabular-nums">
+                        <time dateTime={it.airingAt} className="text-[13px] leading-[18px] font-semibold text-ink-muted tabular-nums">
                           {it.time}
                         </time>
                         <span className="relative h-[58px] w-[42px] overflow-hidden rounded-sm bg-surface-200">

@@ -73,7 +73,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
       <div className="space-y-3 border-b border-line p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-title-sm">
-            {t("episodes.title")} <span className="font-mono text-ink-subtle">({episodes.length})</span>
+            {t("episodes.title")} <span className="text-ink-subtle">({episodes.length})</span>
           </h2>
           <div className="flex gap-0.5 rounded-full border border-line bg-surface-0 p-0.5" role="group" aria-label={t("episodes.view")}>
             {viewButton("list", t("episodes.viewList"), List)}
@@ -138,7 +138,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                   aria-current={e.number === current ? "page" : undefined}
                   title={e.title ?? t("common.episodeN", { n: e.number })}
                   className={cn(
-                    "flex h-[38px] items-center justify-center rounded-sm border font-mono text-caption font-semibold tabular-nums transition-colors duration-150",
+                    "flex h-[38px] items-center justify-center rounded-sm border text-caption font-semibold tabular-nums transition-colors duration-150",
                     e.number === current
                       ? "border-brand bg-brand text-on-brand"
                       : e.watched
@@ -168,7 +168,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                       isCurrent ? "bg-brand-soft ring-1 ring-brand ring-inset" : "hover:bg-surface-200",
                     )}
                   >
-                    <span className={cn("w-10 shrink-0 font-mono text-caption font-semibold tabular-nums", isCurrent ? "text-brand" : "text-ink-subtle")}>
+                    <span className={cn("w-10 shrink-0 text-caption font-semibold tabular-nums", isCurrent ? "text-brand" : "text-ink-subtle")}>
                       {e.number}
                     </span>
                     <span className={cn("line-clamp-1 flex-1 font-semibold", e.watched && !isCurrent ? "text-ink-subtle" : "text-ink")}>

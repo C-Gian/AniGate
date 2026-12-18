@@ -76,7 +76,7 @@ export function ContinueWatchingList({ items: all }: { items: ProgressEntry[] })
                   {t("continue.badge", { n: e.episodeNumber })}
                 </span>
                 {left !== null && (
-                  <span className="absolute right-2.5 bottom-3.5 font-mono text-[11px] leading-none font-semibold text-ink">{t("continue.left", { time: formatSeconds(left) })}</span>
+                  <span className="absolute right-2.5 bottom-3.5 text-[11px] leading-none font-semibold text-ink">{t("continue.left", { time: formatSeconds(left) })}</span>
                 )}
                 <span
                   aria-hidden
