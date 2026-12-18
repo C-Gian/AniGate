@@ -573,8 +573,10 @@ di Claude Design, export in `docs/design/`, fuori da git):
   61-120, oltre 120 minuti; tooltip con data e "N min" ("X h Y min" da
   un'ora); totale sopra la griglia in ore.
   Modifica in linea (task 009): matita accanto al nick, Invio o ✓ salva,
-  Esc o ✕ annulla, stesse validazioni (task 013: nick = `displayName`
-  dell'account To:Tally; l'email del login non cambia).
+  Esc o ✕ annulla (task 013: nick = `nickname` dell'account To:Tally, 3-30
+  caratteri tra lettere, numeri, spazi, punti, trattini e underscore; 400 =
+  non valido, 409 = già in uso, entrambi mostrati nel form; l'email del
+  login non cambia).
   Immagine: clic sull'avatar (matita in sovraimpressione) per cambiarla,
   pulsante per toglierla.
 - `/profile/edit` rimanda a `/profile` (task 009). Task 013: la password si
@@ -724,8 +726,7 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   ESLint, better-sqlite3 + Drizzle, Zod, undici, Vitest, hls.js (player),
   shadcn/ui (radix) per i componenti di base, Playwright (smoke).
   Crittografia solo con `node:crypto` (HMAC, SHA-256, AES-GCM). Task 013:
-  `bonjour-service` non è più usato (resta in `package.json`: toglierlo è
-  una modifica alle dipendenze, da chiedere).
+  tolto `bonjour-service`.
 - Nessun font dalla rete (`next/font/google` scaricherebbe in build).
   Un solo font per tutta l'app (task 011): Poppins (SIL OFL 1.1, licenza in
   `src/app/fonts/LICENSES.txt`), pesi 400, 500, 600, 700, 800, file
@@ -762,8 +763,8 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   `OUTBOUND_PROXY`, `ANIGATE_MOCK`, `ANILIST_TOKEN` (opzionale, solo
   server), `DATABASE_PATH` (opzionale), `NEXT_TELEMETRY_DISABLED=1`,
   `TOTALLY_API_URL` (opzionale, task 013: default in
-  `src/config/totally.ts`, solo https), `TOTALLY_FAKE` (solo e2e). Le
-  vecchie `NTFY_URL` e `SYNC_*` non sono più lette.
+  `src/config/totally.ts`, solo https), `TOTALLY_FAKE` (solo e2e). Task 013:
+  tolte `NTFY_URL` e `SYNC_*`.
   Validate con Zod
   al primo uso, lato server.
 
@@ -1034,7 +1035,7 @@ AniGate di To:Tally). Rotte sotto `/api/v1`, solo dal server.
   (inviato al massimo ogni 30 s, alla pausa, a fine episodio, al cambio
   episodio e all'uscita), `watch-time` (`eventId` UUID per invio),
   `settings` del modulo AniGate (preferenze, `openingAt.*`,
-  `continueHidden.*`), `profile` (nick), notifiche di To:Tally.
+  `continueHidden.*`), `profile` (nick: `nickname`), notifiche di To:Tally.
 - **Coda di uscita** (`src/server/totally/outbox.ts`, tabella `outbox`):
   rete, timeout, 5xx e 429 → in coda, ripresa ogni 10 s con backoff (30 s ×
   2^n, massimo 30 min, o `Retry-After`); gli altri 4xx sono errori mostrati.

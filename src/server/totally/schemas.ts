@@ -73,11 +73,14 @@ export type CatalogEpisode = z.infer<typeof CatalogEpisodeSchema>;
 export const CatalogSeasonSchema = z.object({ episodes: z.array(CatalogEpisodeSchema) });
 
 export const ProfileSchema = z.object({
+  userId: IdSchema.nullish(),
   displayName: z.string().nullish(),
   nickname: z.string().nullish(),
+  biography: z.string().nullish(),
   email: z.string().nullish(),
   createdAtUtc: z.string().nullish(),
 });
+export type Profile = z.infer<typeof ProfileSchema>;
 
 export const NotificationSchema = z.object({
   id: IdSchema,

@@ -23,6 +23,8 @@ export async function updateDisplayNameAction(_prev: FormState, formData: FormDa
     await setDisplayName(user, String(formData.get("displayName") ?? ""));
   } catch (error) {
     if (error instanceof z.ZodError) return { error: await serverTexts(error.issues.map((i) => i.message)) };
+    if (error instanceof TotallyError && error.status === 400) return { error: await text("profile.nicknameInvalid") };
+    if (error instanceof TotallyError && error.status === 409) return { error: await text("profile.nicknameTaken") };
     if (error instanceof TotallyError) return { error: await text("totally.writeFailed", { error: error.message }) };
     throw error;
   }

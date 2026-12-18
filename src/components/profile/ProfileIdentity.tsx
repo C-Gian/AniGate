@@ -115,7 +115,7 @@ function AvatarPicker({ userId, name, onMessage }: { userId: string; name: strin
 /**
  * Nick modificabile sul posto (task 009): matita accanto al nome; Invio o ✓
  * salvano, Esc o ✕ annullano. Stessa azione e stesse validazioni di prima
- * (nome visualizzato sincronizzato, 1-40 caratteri).
+ * (task 013: nickname dell'account To:Tally, 3-30 caratteri).
  */
 function EditableName({ value, onMessage }: { value: string; onMessage: (m: Message) => void }) {
   const { t } = useI18n();
@@ -201,7 +201,7 @@ function EditableName({ value, onMessage }: { value: string; onMessage: (m: Mess
         aria-label={t("profile.displayName")}
         value={draft}
         required
-        maxLength={40}
+        maxLength={30}
         disabled={pending}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {

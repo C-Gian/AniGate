@@ -1,5 +1,6 @@
 import type { MessageKey, Vars } from "@/i18n";
 import { getI18n } from "@/i18n/server";
+import { NICKNAME_INVALID } from "@/server/account/profile";
 
 /**
  * Messaggi delle server action nella lingua dell'utente (task 009). I testi
@@ -7,8 +8,7 @@ import { getI18n } from "@/i18n/server";
  * qui diventano chiavi del dizionario; un testo sconosciuto passa così com'è.
  */
 const SERVER_MESSAGES: Record<string, MessageKey> = {
-  "Il nome visualizzato non può essere vuoto.": "profile.nameEmpty",
-  "Il nome visualizzato può avere al massimo 40 caratteri.": "profile.nameMax",
+  [NICKNAME_INVALID]: "profile.nicknameInvalid",
 };
 
 /** Testo di un errore arrivato dal server, tradotto se è uno di quelli noti. */

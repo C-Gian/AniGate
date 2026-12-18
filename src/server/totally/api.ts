@@ -17,6 +17,7 @@ import {
   WatchTimeListSchema,
   type LibraryItem,
   type PlaybackItem,
+  type Profile,
   type TotallyStatus,
 } from "./schemas";
 
@@ -111,8 +112,9 @@ export function getProfile(caller: Caller) {
   return totallyFetch(caller, "/users/me/profile", { schema: ProfileSchema });
 }
 
-export function setNickname(caller: Caller, nickname: string): Promise<undefined> {
-  return totallyFetch(caller, "/users/me/profile/nickname", { method: "PATCH", body: { nickname } });
+/** Risposta 200: il profilo aggiornato (`{ userId, nickname, biography, ... }`); 400 nickname non valido, 409 già in uso. */
+export async function setNickname(caller: Caller, nickname: string): Promise<Profile | undefined> {
+  return totallyFetch(caller, "/users/me/profile/nickname", { method: "PATCH", body: { nickname }, schema: ProfileSchema });
 }
 
 export function listTotallyNotifications(caller: Caller, pageSize: number, unreadOnly = false) {

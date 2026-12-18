@@ -111,9 +111,10 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   // Profilo e notifiche.
   if (method === "GET" && path === "/users/me/profile") return json({ displayName: s.nickname, nickname: s.nickname, email: EMAIL, createdAtUtc: "2026-01-01T00:00:00Z" });
   if (method === "PATCH" && path === "/users/me/profile/nickname") {
-    const b = await body(req);
-    if (typeof b.nickname === "string" && b.nickname.trim()) s.nickname = b.nickname.trim();
-    return empty();
+    const nickname = String((await body(req)).nickname ?? "").trim();
+    if (!/^[\p{L}\p{N} ._-]{3,30}$/u.test(nickname)) return problem(400, "Invalid nickname");
+    s.nickname = nickname;
+    return json({ userId: USER.id, nickname, biography: null, email: EMAIL, createdAtUtc: "2026-01-01T00:00:00Z" });
   }
   if (method === "GET" && path === "/notifications") return json({ items: [], hasNextPage: false, unreadCount: 0 });
   if (method === "GET" && path === "/notifications/unread-count") return json({ unreadCount: 0 });
