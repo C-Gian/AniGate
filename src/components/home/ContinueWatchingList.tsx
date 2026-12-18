@@ -41,23 +41,13 @@ const ART_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 const BANNER_SIZES = "(min-width: 1024px) 67vw, (min-width: 640px) 89vw, 134vw";
 
 /**
- * Immagine della card 16:9: il `bannerImage` (orizzontale) che riempie la
- * card; senza banner la copertina grande intera (`object-contain`) sopra
- * la stessa copertina sfocata e scurita, piccola perché tanto è sfocata.
- * Mai le miniature degli episodi.
+ * Immagine della card 16:9, sempre a riempire la card (`object-cover`): il
+ * `bannerImage` se c'è; altrimenti la copertina grande ritagliata, con la
+ * fascia verso l'alto (visi e titolo). Mai le miniature degli episodi.
  */
 function CardArt({ item }: { item: ContinueCard }) {
   if (item.bannerUrl) return <ArtImage src={item.bannerUrl} alt={item.title} sizes={BANNER_SIZES} />;
-  return (
-    <>
-      {item.coverUrl && (
-        <span aria-hidden className="absolute inset-0">
-          <ArtImage src={item.coverUrl} sizes="96px" className="scale-110 blur-xl brightness-50" />
-        </span>
-      )}
-      <ArtImage src={item.coverUrl} alt={item.title} sizes={ART_SIZES} className="bg-transparent object-contain" />
-    </>
-  );
+  return <ArtImage src={item.coverUrl} alt={item.title} sizes={ART_SIZES} className="object-[center_25%]" />;
 }
 
 /**
