@@ -9,7 +9,8 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const file = path.resolve(ROOT, process.env.DATABASE_PATH || path.join("data", "anigate.db"));
+// Task 013 (branch poc/totally): DB di cache separato; data/anigate.db di main non si tocca.
+const file = path.resolve(ROOT, process.env.DATABASE_PATH || path.join("data", "anigate-cache.db"));
 
 fs.mkdirSync(path.dirname(file), { recursive: true });
 

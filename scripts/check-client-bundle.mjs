@@ -27,6 +27,8 @@ const hostsFrom = (file, pattern) => {
 const forbidden = [
   ...hostsFrom("src/config/providers.ts", /base:\s*"([^"]*)"/g),
   ...hostsFrom("src/config/anilist.ts", /ANILIST_ENDPOINT\s*=\s*"([^"]+)"/g),
+  // Task 013: To:Tally e AniZip, solo lato server.
+  ...hostsFrom("src/config/totally.ts", /(?:DEFAULT_TOTALLY_API_URL|ANIZIP_BASE_URL)\s*=\s*"([^"]+)"/g),
 ];
 
 const files = [];

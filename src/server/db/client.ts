@@ -2,15 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { DB_FILE_NAME, migrateLegacyDbFile } from "./legacy-file";
+import { migrateLegacyDbFile } from "./legacy-file";
 import * as schema from "./schema";
 
 /**
- * File del DB: relativo alla cartella del progetto (SPEC §17), default
- * data/anigate.db. DATABASE_PATH serve ai test per non toccare il DB di uso quotidiano.
- * Task 010: il DB col nome di prima del rename viene spostato qui al primo avvio.
+ * File del DB: relativo alla cartella del progetto (SPEC §17). DATABASE_PATH
+ * serve ai test per non toccare il DB di uso quotidiano.
+ * Task 013 (branch poc/totally): il default è data/anigate-cache.db (cache,
+ * sessioni To:Tally, coda di uscita); data/anigate.db di main resta intatto.
  */
-export const DB_FILE = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.DATABASE_PATH || path.join("data", DB_FILE_NAME));
+export const CACHE_DB_FILE_NAME = "anigate-cache.db";
+export const DB_FILE = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.DATABASE_PATH || path.join("data", CACHE_DB_FILE_NAME));
 
 export type Db = BetterSQLite3Database<typeof schema>;
 type DbHolder = { __anigateDb?: Db };
