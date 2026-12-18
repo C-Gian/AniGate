@@ -42,9 +42,6 @@ export async function MainNav({ user, unseen, notifications }: { user: NavUser |
               <Button asChild variant="ghost" size="sm">
                 <Link href="/login">{t("auth.signIn")}</Link>
               </Button>
-              <Button asChild variant="soft" size="sm">
-                <Link href="/register">{t("auth.signUp")}</Link>
-              </Button>
             </div>
           )}
         </nav>

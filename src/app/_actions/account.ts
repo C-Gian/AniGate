@@ -2,62 +2,35 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import {
-  clearSessionCookie,
-  readSessionCookie,
-  setSessionCookie,
-} from "@/server/account/current";
-import { createSession, deleteSession } from "@/server/account/sessions";
-import { AccountError, authenticate, registerUser } from "@/server/account/users";
-import { syncNow } from "@/server/sync/signal";
-import { serverText, serverTexts, text } from "./messages";
+import { clearSessionCookie, readSessionCookie, setSessionCookie } from "@/server/account/current";
+import { createSession, endSession } from "@/server/account/sessions";
+import { loginRequest, TotallyError } from "@/server/totally/client";
+import { text } from "./messages";
 
-/** Registrazione, login e logout (SPEC §18). */
+/** Login e logout con l'account To:Tally (task 013): niente registrazione in AniGate. */
 
 export type FormState = { error?: string; ok?: string } | null;
 
-const Credentials = z.object({ username: z.string().max(100), password: z.string().max(200) });
-
-/** Al login si sincronizza subito (attesa massima, poi la sync continua da sola). */
-const LOGIN_SYNC_WAIT_MS = 4_000;
-
-function readCredentials(formData: FormData) {
-  return Credentials.safeParse({ username: formData.get("username") ?? "", password: formData.get("password") ?? "" });
-}
-
-export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const input = readCredentials(formData);
-  if (!input.success) return { error: await text("form.invalid") };
-  if (input.data.password !== formData.get("confirm")) return { error: await text("auth.passwordMismatch") };
-  try {
-    const user = await registerUser(input.data.username, input.data.password);
-    await setSessionCookie(createSession(user.id));
-  } catch (error) {
-    if (error instanceof z.ZodError) return { error: await serverTexts(error.issues.map((i) => i.message)) };
-    if (error instanceof AccountError) return { error: await serverText(error.message) };
-    throw error;
-  }
-  await syncNow("registrazione", LOGIN_SYNC_WAIT_MS);
-  redirect("/");
-}
+const Credentials = z.object({ email: z.string().trim().min(3).max(320), password: z.string().min(1).max(200) });
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const input = readCredentials(formData);
+  const input = Credentials.safeParse({ email: formData.get("email") ?? "", password: formData.get("password") ?? "" });
   if (!input.success) return { error: await text("form.invalid") };
-  let user = await authenticate(input.data.username, input.data.password);
-  if (!user) {
-    // L'account potrebbe essere stato creato su un altro dispositivo associato e non ancora arrivato.
-    await syncNow("login", LOGIN_SYNC_WAIT_MS);
-    user = await authenticate(input.data.username, input.data.password);
+  try {
+    const tokens = await loginRequest(input.data.email, input.data.password);
+    await setSessionCookie(createSession(tokens));
+  } catch (error) {
+    if (!(error instanceof TotallyError)) throw error;
+    if (error.status === 400 || error.status === 401) return { error: await text("auth.wrongCredentials") };
+    if (error.status === 429) return { error: await text("auth.tooManyAttempts") };
+    if (error.kind === "network" || error.kind === "timeout" || error.status === 503) return { error: await text("auth.unreachable") };
+    return { error: await text("auth.failed", { status: error.status ?? error.kind }) };
   }
-  if (!user) return { error: await text("auth.wrongCredentials") };
-  await setSessionCookie(createSession(user.id));
-  await syncNow("login", LOGIN_SYNC_WAIT_MS);
   redirect("/");
 }
 
 export async function logoutAction(): Promise<void> {
-  deleteSession(await readSessionCookie());
+  await endSession(await readSessionCookie());
   await clearSessionCookie();
   redirect("/login");
 }

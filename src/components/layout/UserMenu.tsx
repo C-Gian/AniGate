@@ -44,7 +44,7 @@ export function UserMenu({ user }: { user: NavUser }) {
           <span className="hidden max-w-36 text-left leading-tight md:block">
             <span className="block truncate text-body-sm font-semibold text-ink">{user.displayName}</span>
             <span className="block truncate text-caption text-ink-subtle">
-              @<span data-testid="current-user">{user.username}</span>
+              <span data-testid="current-user">{user.username}</span>
             </span>
           </span>
           <ChevronDown aria-hidden className="hidden size-4 text-ink-subtle md:block" />
@@ -53,7 +53,7 @@ export function UserMenu({ user }: { user: NavUser }) {
         <DropdownMenuContent align="end" className="w-62" onFocusOutside={(e) => e.preventDefault()}>
           <DropdownMenuLabel className="pb-2 normal-case">
             <span className="block truncate text-body-sm font-semibold tracking-normal text-ink">{user.displayName}</span>
-            <span className="block truncate text-caption font-medium tracking-normal text-ink-subtle">@{user.username}</span>
+            <span className="block truncate text-caption font-medium tracking-normal text-ink-subtle">{user.username}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {LINKS.map(({ href, label, icon: Icon }) => (

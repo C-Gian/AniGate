@@ -1,5 +1,5 @@
 import dns from "node:dns";
-import type { LookupFunction } from "node:net";
+import net, { type LookupFunction } from "node:net";
 import {
   Agent,
   ProxyAgent,
@@ -11,7 +11,6 @@ import {
 import type { z } from "zod";
 import { getEnv } from "./env";
 import { createDohLookup } from "./doh";
-import { isPrivateAddress } from "./sync/net";
 
 /** SPEC §6: timeout 8s, retry max 2, backoff esponenziale con jitter. */
 export const DEFAULT_TIMEOUT_MS = 8_000;
@@ -64,6 +63,32 @@ export function createDispatcher(options: DispatcherOptions = {}): Dispatcher {
     return new ProxyAgent(options.proxyUrl);
   }
   return new Agent({ connect: { lookup: options.lookup ?? dns.lookup } });
+}
+
+/**
+ * IP letterale di loopback o della rete privata (10/8, 172.16/12, 192.168/16,
+ * 169.254/16, 127/8, ::1, fc00::/7, fe80::/10, anche IPv4 mappati in IPv6).
+ * Task 013: era in src/server/sync/net.ts, eliminato con la sync.
+ */
+export function isPrivateAddress(raw: string | undefined | null): boolean {
+  if (!raw) return false;
+  let ip = raw.trim();
+  if (ip.startsWith("[") && ip.endsWith("]")) ip = ip.slice(1, -1);
+  const zone = ip.indexOf("%");
+  if (zone >= 0) ip = ip.slice(0, zone);
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) ip = mapped[1];
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+  }
+  if (net.isIPv6(ip)) {
+    const lower = ip.toLowerCase();
+    if (lower === "::1") return true;
+    const first = parseInt(lower.split(":")[0] || "0", 16);
+    return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
+  }
+  return false;
 }
 
 /**

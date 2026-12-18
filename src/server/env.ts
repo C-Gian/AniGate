@@ -17,7 +17,6 @@ const EnvSchema = z.object({
   DOH_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   ANIGATE_MOCK: flag,
   ANILIST_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
-  NTFY_URL: z.preprocess(emptyToUndefined, z.url().optional()),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -41,19 +40,4 @@ export function getEnv(): Env {
 export function isMockMode(): boolean {
   // Task 010: un .env non ancora aggiornato dal bootstrap ha la chiave col vecchio nome.
   return (process.env.ANIGATE_MOCK || process.env[LEGACY.mockEnv]) === "1";
-}
-
-const SyncEnvSchema = z.object({
-  SYNC_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(65535).default(3210)),
-  SYNC_MDNS: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).default("1")),
-  SYNC_DEVICE_NAME: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(64).optional()),
-});
-
-export type SyncEnv = { port: number; mdns: boolean; deviceName: string | undefined };
-
-/** Variabili del servizio di sync (SPEC §18), tutte opzionali con default. */
-export function getSyncEnv(): SyncEnv {
-  const parsed = SyncEnvSchema.safeParse(process.env);
-  if (!parsed.success) throw new EnvError(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  return { port: parsed.data.SYNC_PORT, mdns: parsed.data.SYNC_MDNS === "1", deviceName: parsed.data.SYNC_DEVICE_NAME };
 }

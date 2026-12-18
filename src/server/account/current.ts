@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, userForSession } from "./sessions";
-import type { User } from "./users";
+import { SESSION_COOKIE, userForSession, type User } from "./sessions";
+
+export type { User } from "./sessions";
 
 /** Utente della richiesta corrente (cookie di sessione), o null. Solo server. */
 export async function getCurrentUser(): Promise<User | null> {
