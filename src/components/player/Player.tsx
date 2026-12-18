@@ -2,6 +2,7 @@
 
 import Hls, { type ErrorData } from "hls.js";
 import {
+  ChevronDown,
   Maximize,
   Minimize,
   Pause,
@@ -462,28 +463,57 @@ function isTyping(target: EventTarget | null): boolean {
           <div
             data-testid="source-selector"
             className={cn(
-              "absolute inset-x-0 top-0 flex flex-col items-start gap-1.5 bg-linear-to-b from-black/75 to-transparent px-3 pt-3 pb-8 transition-opacity duration-200",
+              // Task 012 (solo aspetto): voci compatte che vanno a capo dentro il player; sotto i 640 px menu a tendina nativo.
+              "absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 bg-linear-to-b from-black/75 to-transparent px-3 pt-3 pb-8 transition-opacity duration-200",
               hiddenWhenIdle,
             )}
           >
-            <p className="text-caption font-semibold text-white/85">{t("player.trySource")}</p>
-            <ul className="glass flex flex-wrap gap-1 rounded-full p-1" aria-label={t("player.sources")}>
+            <p className="hidden text-caption font-semibold text-white/85 sm:block">{t("player.trySource")}</p>
+            <ul className="hidden max-w-full min-w-0 flex-wrap gap-1.5 sm:flex" aria-label={t("player.sources")}>
               {sources.map((s) => (
-                <li key={s.href}>
+                <li key={s.href} className="max-w-full min-w-0">
                   <Link
                     href={s.href}
                     aria-current={s.current ? "true" : undefined}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-caption font-semibold transition-colors duration-150",
-                      s.current ? "bg-primary text-on-primary" : "text-white/85 hover:bg-white/15 hover:text-white",
+                      "inline-flex h-8 max-w-full items-center gap-1.5 rounded-md border px-2.5 text-caption font-semibold backdrop-blur-sm transition-colors duration-150",
+                      s.current
+                        ? "border-primary bg-primary text-on-primary"
+                        : "border-white/20 bg-black/45 text-white/85 hover:border-white/45 hover:bg-white/15 hover:text-white",
                     )}
                   >
-                    {s.current && <span aria-hidden className="size-1.5 rounded-full bg-success" />}
-                    {s.label}
+                    {s.current && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />}
+                    <span className="truncate">{s.label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
+            <details className="group/src relative sm:hidden">
+              <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-md border border-white/20 bg-black/45 px-3 text-caption font-semibold text-white backdrop-blur-sm [&::-webkit-details-marker]:hidden">
+                {t("player.trySource")}
+                <ChevronDown aria-hidden className="size-4 transition-transform duration-150 group-open/src:rotate-180" />
+              </summary>
+              <ul
+                className="absolute top-full left-0 z-10 mt-1 max-h-36 w-max max-w-[calc(100vw-3rem)] overflow-y-auto rounded-md border border-line bg-surface-100 p-1 shadow-pop"
+                aria-label={t("player.sources")}
+              >
+                {sources.map((s) => (
+                  <li key={s.href}>
+                    <Link
+                      href={s.href}
+                      aria-current={s.current ? "true" : undefined}
+                      className={cn(
+                        "flex h-10 max-w-full items-center gap-2 rounded-sm px-3 text-caption font-semibold transition-colors duration-150",
+                        s.current ? "bg-primary text-on-primary" : "text-ink-muted hover:bg-surface-200 hover:text-ink",
+                      )}
+                    >
+                      {s.current && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />}
+                      <span className="truncate">{s.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
         {notice && (

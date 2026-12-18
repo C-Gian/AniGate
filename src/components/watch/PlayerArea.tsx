@@ -46,24 +46,28 @@ type Props = {
   suppressAutoplay?: boolean;
 };
 
-/** Sorgenti fuori dal player: solo quando il player non c'è (episodio non riproducibile). */
+/**
+ * Sorgenti fuori dal player: solo quando il player non c'è (episodio non
+ * riproducibile). Task 012 (solo aspetto): voci compatte che vanno a capo,
+ * la corrente piena.
+ */
 function SourceList({ sources }: { sources: SourceLink[] }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1" data-testid="source-selector">
       <p className="text-caption text-ink-subtle">{t("player.trySource")}</p>
-      <ul className="flex flex-wrap gap-1 rounded-full border border-line bg-surface-0 p-1" aria-label={t("player.sources")}>
+      <ul className="flex max-w-full min-w-0 flex-wrap gap-1.5" aria-label={t("player.sources")}>
         {sources.map((s) => (
-          <li key={s.href}>
+          <li key={s.href} className="max-w-full min-w-0">
             <Link
               href={s.href}
               aria-current={s.current ? "true" : undefined}
               className={cn(
-                "inline-flex h-7 items-center rounded-full px-3 text-caption font-semibold transition-colors duration-150",
-                s.current ? "bg-primary text-on-primary" : "text-ink-muted hover:bg-surface-200 hover:text-ink",
+                "inline-flex h-10 max-w-full items-center rounded-md border px-3 text-caption font-semibold transition-colors duration-150 sm:h-8 sm:px-2.5",
+                s.current ? "border-primary bg-primary text-on-primary" : "border-line bg-surface-200 text-ink-muted hover:border-line-strong hover:text-ink",
               )}
             >
-              {s.label}
+              <span className="truncate">{s.label}</span>
             </Link>
           </li>
         ))}
@@ -102,12 +106,12 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
         </>
       )}
       <div
-        className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-line bg-surface-100 py-1 pr-1.5 pl-4"
+        className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface-100 py-1 pr-1.5 pl-4 sm:rounded-full"
         data-testid="player-options"
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1" role="group" aria-label={t("player.options")}>
           {TOGGLES.map((o) => (
-            <label key={o.key} className="flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-ink-muted" title={t(o.hint)}>
+            <label key={o.key} className="flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-ink-muted max-sm:min-h-10" title={t(o.hint)}>
               <Switch size="sm" checked={values[o.key]} aria-label={t(o.label)} onCheckedChange={(v) => toggle(o.key, v)} />
               {t(o.label)}
             </label>
