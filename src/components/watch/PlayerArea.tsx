@@ -28,6 +28,8 @@ type Props = {
     subs: PlayerSub[];
     startAt: number;
     openingAt: number | null;
+    intro: { start: number; end: number } | null;
+    outro: { start: number; end: number } | null;
     nextHref: string | null;
     nextEpisode: number | null;
   } | null;

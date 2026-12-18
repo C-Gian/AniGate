@@ -18,6 +18,7 @@ export const DEFAULT_TIMEOUT_MS = 8_000;
 export const DEFAULT_RETRIES = 2;
 const BASE_DELAY_MS = 300;
 const MAX_DELAY_MS = 3_000;
+const OUTBOUND_ACCEPT_LANGUAGE = "en-US,en;q=0.9";
 
 export type UpstreamErrorKind = "timeout" | "network" | "status" | "invalid";
 
@@ -43,8 +44,9 @@ export function buildHeaders(url: string | URL): Record<string, string> {
     throw new UpstreamError("invalid", `protocollo non supportato: ${target.protocol}`);
   }
   const origin = target.origin;
-  return {
+ return {
     "User-Agent": getEnv().OUTBOUND_UA,
+    "Accept-Language": OUTBOUND_ACCEPT_LANGUAGE,
     Referer: `${origin}/`,
     Origin: origin,
   };

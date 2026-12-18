@@ -113,6 +113,8 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
           subs: playback.subs,
           startAt: getResumePosition(userId, mediaId, episode),
           openingAt: getOpeningAt(userId, anilistId),
+          intro: playback.intro ?? null,
+          outro: playback.outro ?? null,
           nextEpisode: next,
           nextHref: next ? watchHref(anilistId, next) : null,
         },

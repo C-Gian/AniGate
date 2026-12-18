@@ -13,14 +13,28 @@ import { HOUR } from "./time";
 export const RESOLVE_TTL = HOUR;
 
 const HttpUrl = z.url({ protocol: /^https?$/ });
+const SkipSchema = z.object({ start: z.number(), end: z.number() });
 const ResolveSchema = z.object({
   m3u8: HttpUrl,
   subs: z.array(z.object({ lang: z.string(), label: z.string(), url: HttpUrl })),
+  intro: SkipSchema.optional(),
+  outro: SkipSchema.optional(),
 });
 
 export type Playback =
-  | { ok: true; provider: string; src: string; subs: { lang: string; label: string; src: string }[] }
-  | { ok: false; /** Chiave del dizionario (task 009). */ reason: "playback.noSources" | "playback.allFailed" };
+  | {
+      ok: true;
+      provider: string;
+      src: string;
+      subs: { lang: string; label: string; src: string }[];
+      intro?: { start: number; end: number };
+      outro?: { start: number; end: number };
+    }
+  | {
+      ok: false;
+      /** Chiave del dizionario (task 009). */
+      reason: "playback.noSources" | "playback.allFailed";
+    };
 
 const resolveKey = (provider: string, epId: string) => `resolve:${provider}:${epId}`;
 
@@ -71,6 +85,8 @@ export async function resolvePlayback(
         provider: row.provider,
         src: proxyPath(resolved.m3u8),
         subs: resolved.subs.map((s) => ({ lang: s.lang, label: s.label, src: proxyPath(s.url) })),
+        intro: resolved.intro,
+        outro: resolved.outro,
       };
     } catch {
       continue;

@@ -1,89 +1,130 @@
-# Task 010: rename in AniGate, nuova icona e loader animato
+# Task 011: 12 ritocchi (scheda, home, impostazioni, player, font)
 
 Requisiti SPEC e AGENTS validi alla lettera. Niente nuove dipendenze senza chiedere.
-Il browser parla solo con localhost. Questo task va eseguito DOPO il task 009.
-Le scelte ambigue sono decise qui sotto; il resto scegli la lettura più
-ragionevole e annotala nell'Esito.
+Il browser parla solo con localhost.
 
-## File forniti da Gian
-- `docs/brand/app-icon.png`: icona dell'app, 1024x1024, PNG con angoli trasparenti
-  (quadrato arrotondato scuro, pianeta arancione con anello, torii, nuvole).
-- `docs/brand/loader.svg`: lo stesso logo animato (SVG con animazioni SMIL, senza
-  script né risorse esterne, ~7 KB). È la sorgente del loader.
+## REGOLA PRINCIPALE: tocca solo quello che serve a questi 12 punti
+Gian sta lavorando al mock in parallelo. Quindi:
+- **Non toccare** l'adapter mock, le rotte `/api/mock/*`, il registro e la config dei
+  provider (`src/config/providers.ts`), gli adapter, il proxy, la sync, gli account,
+  il `.env` / `.env.example`, a meno che un punto qui sotto lo chieda in modo esplicito
+  (nessuno lo chiede).
+- Niente refactor, rinomine, riformattazioni o "già che ci sono" fuori dai punti.
+- Prima di iniziare lancia `git status`. Se ci sono modifiche non committate, sono di
+  Gian: **non modificarle, non fare stash, non committarle, non scartarle**.
+  Se per un punto devi cambiare un file che ha già modifiche non committate, fermati
+  e chiedi prima di toccarlo.
+- Alla fine committa solo i file che hai cambiato tu, uno per uno (`git add <file>`),
+  mai `git add .` o `-A`.
 
-Se uno dei due file manca, fermati e dillo.
+## Test (decisione di Gian: al minimo)
+Nessun test nuovo. Durante il lavoro solo lint e typecheck. Alla fine, una volta:
+lint, typecheck, test, build. Se un test esistente si rompe per colpa di questi punti,
+aggiornalo.
 
 ---
 
-## 1. Rename completo: AniStream -> AniGate
-Il nome dell'app diventa **AniGate** ovunque, non solo nel titolo.
-- Cerca in tutto il repo (codice, test, e2e, config, script, `.cmd`/`.ps1`,
-  package.json, README, SPEC, AGENTS, docs, commenti, metadata Next, manifest,
-  dizionari en/it, testi delle notifiche, User-Agent verso AniList, nomi dei
-  collegamenti creati dal setup) tutte le forme: `AniStream`, `Anistream`,
-  `anistream`, `ani-stream`, `ani_stream`, `ANISTREAM`, `Ani Stream`.
-  Sostituiscile con la forma corrispondente di AniGate
-  (`AniGate`, `anigate`, `ani-gate`, `ANIGATE`…).
-- Alla fine `grep -ri "ani.\?stream"` sul repo (escluse node_modules, .next,
-  lockfile generati e la cartella `.git`) deve restituire solo le righe di
-  migrazione del punto 2, e nient'altro. Riporta l'output nell'Esito.
-- NON rinominare tu il repository GitHub né la cartella `C:\Projects\AniStream`:
-  se servono, lo fa Gian a mano. Elenca nell'Esito cosa andrebbe aggiornato
-  se lo fa (es. remote git).
+## Scheda (detail)
 
-## 2. Nessun dato perso con il rename (importante)
-Il rename non deve far perdere niente a chi ha già usato l'app sul fisso e sul portatile.
-- Se il nome è usato in percorsi o chiavi di dati (file SQLite, cartella dati,
-  cookie di sessione, chiavi localStorage, nome del database IndexedDB
-  dell'immagine profilo, nomi/identificativi della sync LAN), fai una
-  **migrazione automatica una tantum**: al primo avvio, se esiste il dato col
-  vecchio nome e non quello nuovo, spostalo/copialo sul nuovo nome.
-  L'immagine profilo in IndexedDB va copiata nel nuovo database del browser.
-- Sync LAN: i due PC devono continuare a vedersi. Se l'identificativo del
-  servizio cambia, finché c'è la migrazione accetta anche quello vecchio,
-  così un PC aggiornato e uno non ancora aggiornato si sincronizzano lo stesso.
-- Sessione: se il nome del cookie cambia, va bene dover rifare il login una volta,
-  ma scrivilo nell'Esito.
-- Aggiungi test per le migrazioni (file/DB e chiavi).
+### 1. Niente "(Source: …)" nella sinossi
+Togli dalla sinossi le righe/frasi di fonte come "(Source: Crunchyroll)",
+"[Written by MAL Rewrite]" e simili, ovunque mostriamo la sinossi
+(scheda, carousel, card). Fallo in un solo punto (la funzione che normalizza la
+sinossi di AniList), non componente per componente.
 
-## 3. Icona dell'app
-Da `docs/brand/app-icon.png` genera, con lo script `pnpm icons` (se il task 009
-l'ha già creato usa quello, altrimenti crealo con `sharp`, già presente con Next):
-- `favicon.ico` (16, 32, 48), `icon.png` (512x512), `apple-icon.png` (180x180)
-  nella cartella `app` secondo le convenzioni dei file metadata di Next;
-- se c'è un manifest, le icone 192 e 512.
-Togli le vecchie icone.
+### 2. Generi sotto il titolo
+Le chip dei generi vanno tra titolo e sinossi (sotto il titolo), non più in fondo alla card.
 
-## 4. Logo nell'header
-Il logo nell'header diventa la nuova icona (versione piccola, nitida, da `app-icon.png`
-o da una versione statica del loader SVG) + scritta **AniGate**, mantenendo
-lo stile della scritta attuale ("Ani" bianco + "Gate" arancione).
-Stesso posto, stesso link alla home.
+### 3. Riga sopra il titolo
+- Elimina "Watching episode N".
+- Tieni formato e stato, ma con etichette leggibili invece dei valori grezzi di AniList:
+  formato TV -> "TV Series", TV_SHORT -> "TV Short", MOVIE -> "Movie",
+  SPECIAL -> "Special", OVA -> "OVA", ONA -> "ONA (web)", MUSIC -> "Music video";
+  stato RELEASING -> "Airing", FINISHED -> "Finished",
+  NOT_YET_RELEASED -> "Upcoming", CANCELLED -> "Cancelled", HIATUS -> "On hiatus".
+  Etichette nei dizionari en/it. Usa la stessa mappa ovunque compaiono formato e stato
+  (card, carousel, ricerca, ranking).
 
-## 5. Loader animato
-Il loader ufficiale è `docs/brand/loader.svg` (copialo in `public/brand/loader.svg`
-o importalo come componente, come è più pulito con la CSP; deve funzionare con la
-CSP con nonce in produzione).
-- Componente unico `<AppLoader size=… />` usato ovunque serve un'attesa
-  **senza layout da mostrare**:
-  - primo avvio a freddo / warm-up della home, prima che ci siano dati da mettere
-    negli skeleton (loader centrato con "AniGate" sotto, niente pagina bianca);
-  - buffering e caricamento della sorgente nel **player** (al centro del video,
-    al posto dello spinner attuale);
-  - pulsanti o azioni lunghe dove oggi c'è uno spinner generico (versione piccola).
-- Gli **skeleton del task 009 restano** per il contenuto delle pagine: il loader
-  non li sostituisce.
-- Con `prefers-reduced-motion` il loader è fermo (logo statico con una leggera
-  pulsazione di opacità al massimo).
-- Accessibilità: `role="status"` e testo nascosto "Loading…" / "Caricamento…" dal dizionario.
+### 5. Info sotto la copertina senza riquadri
+Le info sotto la copertina (Release, Episodes, Score, Favorites, Studio, Duration)
+non devono più essere rettangoli in griglia. Fai una lista pulita: una riga per voce,
+etichetta piccola e attenuata a sinistra, valore a destra, allineati, con
+separatori sottili o solo spaziatura. Scegli tu la resa più elegante, coerente col
+resto del sito.
 
-## Verifica
-pnpm lint, typecheck, test, build, check:bundle, test:e2e.
-Controlla in produzione (`pnpm build` + start) che loader e icone si vedano
-(nessun blocco della CSP) e che dopo l'aggiornamento il vecchio account, la
-watchlist, la cronologia e l'immagine profilo ci siano ancora.
+---
+
+## Home
+
+### 6. BUG carousel: immagini tagliate a metà o sfocate
+Oggi alcune slide mostrano il banner solo nella metà alta e sotto una macchia sfocata;
+altre mostrano tutto sfocato con la copertina a destra.
+- Ogni slide deve riempire **tutta** l'area dell'hero con l'immagine
+  (`object-fit: cover`, posizione centrata), con le sfumature scure per il testo
+  come oggi. Mai metà immagine e metà sfondo.
+- Usa nel carousel solo titoli che hanno un `bannerImage` abbastanza grande
+  (almeno ~1500 px di larghezza). Quelli senza banner adatto vengono esclusi dal
+  carousel (ce ne sono altri tra i trending) invece di mostrare la versione sfocata.
+- Rivedi l'altezza dell'hero perché il banner (molto largo e basso) non venga
+  ingrandito troppo: proporzione intorno a 3:1, con un'altezza massima ragionevole.
+  Il risultato deve essere nitido su uno schermo 1440p.
+
+### 7. Top anime: ordine dei tab
+Ordine dei tab: **All time, Week, Today**. Selezionato di default: **Week**.
+
+### 8. Togli la pagina History
+Elimina la pagina della cronologia e i suoi link (menu, header, profilo…).
+La vecchia rotta fa redirect alla home. **Non cancellare i dati** di visione:
+servono a Continue watching, ai progressi e all'activity calendar.
+
+### 9. Activity calendar a minuti
+La heatmap del profilo conta i **minuti guardati** per giorno, non gli episodi.
+- Il player accumula il tempo di riproduzione reale (solo mentre il video va,
+  esclusi pausa e salti con la barra) e lo salva per giorno, nello stesso punto dove
+  oggi si salvano progresso ed eventi di visione, con la stessa sync.
+- Dati vecchi: per i giorni già registrati stima i minuti come
+  episodi visti x durata dell'episodio (AniList `duration`, 24 min se manca).
+- Tooltip: data e "N min" (o "X h Y min" sopra l'ora). Totale sopra la griglia in ore.
+- Intensità dei colori a soglie di minuti (es. 0, 1-30, 31-60, 61-120, >120).
+
+---
+
+## Impostazioni
+
+### 10. Togli "Signed in as"
+Elimina la riga "Account / Signed in as …" in cima alle impostazioni.
+
+### 11. Tutte le opzioni del player anche nelle impostazioni
+Nelle impostazioni, sezione Player, ci devono essere **tutte** le opzioni presenti
+nella riga sotto il player: autoplay, auto next, **auto skip** (intro/outro),
+sottotitoli all'avvio, e se il player ha anche qualità e velocità predefinite,
+anche quelle. È la stessa impostazione utente: cambiarla in un posto la cambia
+nell'altro (e resta sincronizzata come oggi).
+
+---
+
+## Player
+
+### 12. Togli i pulsanti Intro e Outro
+Elimina dai controlli del player i due pulsanti che portano a intro e outro
+(e le eventuali scorciatoie da tastiera collegate). Non toccare i dati di
+intro/outro né l'auto skip, che continua a funzionare.
+
+---
+
+## Font
+
+### 4. Un solo font per tutta l'app, deciso in un punto
+- Font: **Manrope** (pesi 400, 500, 600, 700, 800), self-hosted con `next/font`
+  (scaricato al build, servito da localhost, niente richieste a Google dal browser).
+- Definito **una volta sola** nel layout root come variabile CSS (`--font-sans`) e
+  usato dal tema (Tailwind `fontFamily.sans` / `body`). Cambiare font in futuro deve
+  voler dire cambiare una riga.
+- Togli ogni `font-family` o font importato scritto a mano altrove, così tutto
+  eredita dal punto unico. Numeri del ranking e titoli grandi compresi.
+
+---
 
 ## Esito
-(da compilare: fatto / non fatto per ogni punto, output del grep finale,
-migrazioni fatte e come verificarle, cosa deve fare Gian a mano per repo e cartella,
-comandi PowerShell uno per riga, compresi quelli per aggiornare anche il portatile.)
+Breve: fatto / non fatto per ogni punto, file toccati, eventuali file di Gian che hai
+trovato modificati e non hai toccato, comandi PowerShell uno per riga per provare.

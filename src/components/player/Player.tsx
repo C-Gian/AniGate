@@ -57,6 +57,8 @@ type Props = {
   options: PlayerOptions;
   /** Secondo dell'opening per Auto skip (salvato o arrivato dalla sync; task 008: non si impara più). */
   openingAt: number | null;
+  intro: { start: number; end: number } | null;
+  outro: { start: number; end: number } | null;
   nextHref: string | null;
   nextEpisode: number | null;
   sources: SourceLink[];
@@ -101,7 +103,7 @@ function isTyping(target: EventTarget | null): boolean {
  * mouse sul video o usando la tastiera; in riproduzione spariscono dopo 3 s.
  * Carica solo path locali /api/proxy.
  */
-export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, nextHref, nextEpisode, sources }: Props) {
+ export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, intro, outro, nextHref, nextEpisode, sources }: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -291,23 +293,25 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     };
   }, [mediaId, episode, nextEpisode, nextHref, router, autoplayNext]);
 
-  // Auto skip: se l'opening è noto, lo salta una volta per episodio.
+  // Auto skip: usa l'intervallo reale della sigla; senza, ricade sul secondo salvato + 85 s.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !autoSkip || openingAt === null) return;
+    if (!video || !autoSkip) return;
+    const range = intro ?? (openingAt !== null ? { start: openingAt, end: openingAt + SKIP_OPENING } : null);
+    if (!range) return;
     let done = false;
     const onTime = () => {
       if (done) return;
       const pos = video.currentTime;
-      if (pos >= openingAt && pos < openingAt + SKIP_OPENING - 1) {
+      if (pos >= range.start && pos < range.end - 1) {
         done = true;
-        video.currentTime = openingAt + SKIP_OPENING;
+        video.currentTime = range.end;
         setNotice(t("player.openingSkipped"));
       }
     };
     video.addEventListener("timeupdate", onTime);
     return () => video.removeEventListener("timeupdate", onTime);
-  }, [autoSkip, openingAt, t]);
+  }, [autoSkip, intro, openingAt, t]);
 
   useEffect(() => {
     if (!notice) return;
@@ -321,7 +325,10 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     if (v.paused) v.play().catch(() => undefined);
     else v.pause();
   }, []);
-
+const skipTo = useCallback((range: { start: number; end: number }) => {
+    const v = videoRef.current;
+    if (v) v.currentTime = range.end;
+  }, []);
   const seekBy = useCallback((delta: number) => {
     const v = videoRef.current;
     if (!v) return;
@@ -473,19 +480,45 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
           role="toolbar"
           aria-label={t("player.controls")}
         >
-          <input
-            type="range"
-            aria-label={t("player.position")}
-            min={0}
-            max={duration || 0}
-            step={1}
-            value={Math.min(time, duration || 0)}
-            onChange={(e) => {
-              const v = videoRef.current;
-              if (v) v.currentTime = Number(e.target.value);
-            }}
-            className="h-1.5 w-full cursor-pointer accent-brand"
-          />
+          <div className="relative w-full">
+            {duration > 0 && (intro || outro) && (
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 z-10 -translate-y-1/2">
+                {intro && (
+                  <span
+                    className="absolute h-1 rounded-full bg-success/70"
+                    style={{
+                      left: `${(intro.start / duration) * 100}%`,
+                      width: `${((intro.end - intro.start) / duration) * 100}%`,
+                    }}
+                    data-testid="marker-intro"
+                  />
+                )}
+                {outro && (
+                  <span
+                    className="absolute h-1 rounded-full bg-primary/70"
+                    style={{
+                      left: `${(outro.start / duration) * 100}%`,
+                      width: `${((outro.end - outro.start) / duration) * 100}%`,
+                    }}
+                    data-testid="marker-outro"
+                  />
+                )}
+              </div>
+            )}
+            <input
+              type="range"
+              aria-label={t("player.position")}
+              min={0}
+              max={duration || 0}
+              step={1}
+              value={Math.min(time, duration || 0)}
+              onChange={(e) => {
+                const v = videoRef.current;
+                if (v) v.currentTime = Number(e.target.value);
+              }}
+              className="relative h-1.5 w-full cursor-pointer accent-brand"
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-0.5">
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? t("player.pause") : t("player.play")} data-testid="play-toggle">
               {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
@@ -496,6 +529,16 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(SEEK_STEP)} aria-label={t("player.forward10")}>
               <Redo2 aria-hidden />
             </Button>
+			{intro && (
+              <Button variant="ghost" size="sm" className={CTL} onClick={() => skipTo(intro)} aria-label="Skip intro" data-testid="skip-intro">
+                Intro
+              </Button>
+            )}
+            {outro && (
+              <Button variant="ghost" size="sm" className={CTL} onClick={() => skipTo(outro)} aria-label="Skip outro" data-testid="skip-outro">
+                Outro
+              </Button>
+            )}
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? t("player.unmute") : t("player.mute")}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
