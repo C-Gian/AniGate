@@ -279,14 +279,15 @@ function isTyping(target: EventTarget | null): boolean {
     const onJump = () => {
       lastPos = video.currentTime;
     };
-    const save = () => {
+    // Task 013: `flush` (pausa, fine, cambio episodio, uscita) manda subito la posizione a To:Tally.
+    const save = (flush = false) => {
       const pos = Math.floor(video.currentTime);
-      if (pos <= 0 || pos === lastSent) return;
+      if (pos <= 0 || (pos === lastSent && !flush)) return;
       lastSent = pos;
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
       const seconds = Math.floor(watched);
       watched -= seconds;
-      void saveProgressAction(mediaId, episode, pos, total, seconds).then(() => {
+      void saveProgressAction(mediaId, episode, pos, total, seconds, flush).then(() => {
         setLastSaved(pos);
         markProgressSaved();
       });
@@ -298,21 +299,26 @@ function isTyping(target: EventTarget | null): boolean {
         void prefetchNextAction(mediaId, nextEpisode);
       }
     }, SAVE_EVERY_MS);
+    const onPause = () => save(true);
+    const onLeave = () => save(true);
     const onEnded = () => {
-      save();
+      save(true);
       if (nextHref && autoplayNext) router.push(nextHref);
     };
     video.addEventListener("timeupdate", onTick);
     video.addEventListener("seeking", onJump);
     video.addEventListener("seeked", onJump);
-    video.addEventListener("pause", save);
+    video.addEventListener("pause", onPause);
     video.addEventListener("ended", onEnded);
+    window.addEventListener("pagehide", onLeave);
     return () => {
+      save(true);
+      window.removeEventListener("pagehide", onLeave);
       clearInterval(timer);
       video.removeEventListener("timeupdate", onTick);
       video.removeEventListener("seeking", onJump);
       video.removeEventListener("seeked", onJump);
-      video.removeEventListener("pause", save);
+      video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
   }, [mediaId, episode, nextEpisode, nextHref, router, autoplayNext]);

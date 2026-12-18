@@ -1,122 +1,77 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { getAiredFor } from "./anilist/api";
-import type { AniListDeps } from "./anilist/transport";
-import { getDb, type Db } from "./db/client";
-import { media, notifications } from "./db/schema";
-import { notificationIdFor } from "./ids";
-import { getMediaByAnilistId } from "./media";
-import { notifyNtfy } from "./ntfy";
-import { stamp } from "./sync/meta";
-import { notifyLocalChange } from "./sync/signal";
+import { callerOf, type User } from "./account/sessions";
+import { listTotallyNotifications, readAllNotifications, readNotification, unreadNotifications } from "./totally/api";
+import { isTransient } from "./totally/client";
+import { cachedMapping, reverseIds } from "./totally/mapping";
+import { enqueue } from "./totally/outbox";
+import { cachedRead, invalidateReadPrefix } from "./totally/read-cache";
+import type { TotallyNotification } from "./totally/schemas";
 import { nowIso } from "./time";
-import { followedByUser } from "./watchlist";
+
+/**
+ * Notifiche di To:Tally (task 013, blocco F): lista, conteggio delle non
+ * lette, segna letta, segna tutte. Niente più job né tabella locale: le
+ * preferenze delle notifiche stanno nell'app To:Tally.
+ */
 
 export type NotificationEntry = {
   id: string;
-  mediaId: number;
-  anilistId: number;
+  /** Titolo AniGate dell'episodio, se la traduzione è già nota (senza rete); altrimenti niente link. */
+  anilistId: number | null;
   title: string;
   episodeNumber: number;
   airingAt: string;
   seen: boolean;
 };
 
-/**
- * Job orario (SPEC §11): airingSchedule AniList per i media in watchlist di
- * ogni account → `notifications` (una sola riga per account+media+episodio) →
- * ntfy (una volta per episodio). Restituisce quante notifiche nuove ha creato.
- *
- * Ogni dispositivo esegue il job da sé: la riga ha id UUIDv5 della chiave
- * naturale e `updated_at` = ora di uscita, quindi due dispositivi producono
- * righe identiche e la sync non crea doppioni né annulla un "letta" (SPEC §18).
- */
-export async function checkNewEpisodes(deps?: AniListDeps, nowMs = Date.now(), db: Db = getDb()): Promise<number> {
-  const followed = followedByUser(db);
-  const allIds = [...new Set([...followed.values()].flat())];
-  const aired = await getAiredFor(allIds, deps, nowMs);
-  let created = 0;
-  const announced = new Set<string>();
-  for (const item of aired) {
-    const row = getMediaByAnilistId(item.anilistId, db);
-    if (!row) continue;
-    for (const [userId, ids] of followed) {
-      if (!ids.includes(item.anilistId)) continue;
-      const res = db
-        .insert(notifications)
-        .values({
-          id: notificationIdFor(userId, item.anilistId, item.episode),
-          userId,
-          mediaId: row.id,
-          episodeNumber: item.episode,
-          airingAt: item.airingAt,
-          seen: false,
-          ...stamp(db, item.airingAt),
-        })
-        .onConflictDoNothing()
-        .run();
-      if (res.changes === 0) continue;
-      created++;
-      const key = `${item.anilistId}:${item.episode}`;
-      if (!announced.has(key)) {
-        announced.add(key);
-        notifyNtfy(row.title, `Nuovo episodio: ${row.title} — episodio ${item.episode}`);
-      }
-    }
+/** Episodio TMDB → titolo ed episodio AniList, con le sole traduzioni già in cache. */
+function toAnilist(n: TotallyNotification): { anilistId: number; episode: number } | null {
+  if (!n.externalId) return null;
+  const ids = reverseIds(n.externalId).ids;
+  for (const id of ids) {
+    const ep = cachedMapping(id)?.episodes.find((e) => e.season === n.seasonNumber && e.episode === n.episodeNumber);
+    if (ep) return { anilistId: id, episode: ep.anilist };
   }
-  if (created > 0) notifyLocalChange();
-  return created;
+  return ids.length > 0 && n.episodeNumber ? { anilistId: ids[0], episode: n.episodeNumber } : null;
 }
 
-const alive = (userId: string) => and(eq(notifications.userId, userId), isNull(notifications.deletedAt));
-
-export function listNotifications(userId: string, limit = 100, db: Db = getDb()): NotificationEntry[] {
-  return db
-    .select({
-      id: notifications.id,
-      mediaId: notifications.mediaId,
-      anilistId: media.anilistId,
-      title: media.title,
-      episodeNumber: notifications.episodeNumber,
-      airingAt: notifications.airingAt,
-      seen: notifications.seen,
-    })
-    .from(notifications)
-    .innerJoin(media, eq(media.id, notifications.mediaId))
-    .where(alive(userId))
-    .orderBy(desc(notifications.airingAt))
-    .limit(limit)
-    .all();
-}
-
-export function unseenCount(userId: string, db: Db = getDb()): number {
-  const row = db
-    .select({ n: sql<number>`count(*)` })
-    .from(notifications)
-    .where(and(alive(userId), eq(notifications.seen, false)))
-    .get();
-  return row?.n ?? 0;
-}
-
-export function markSeen(userId: string, id: string, db: Db = getDb()): void {
-  const res = db
-    .update(notifications)
-    .set({ seen: true, ...stamp(db, nowIso()) })
-    .where(and(alive(userId), eq(notifications.id, id), eq(notifications.seen, false)))
-    .run();
-  if (res.changes > 0) notifyLocalChange();
-}
-
-export function markAllSeen(userId: string, db: Db = getDb()): void {
-  const now = nowIso();
-  const ids = db
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(and(alive(userId), eq(notifications.seen, false)))
-    .all();
-  db.transaction(() => {
-    for (const { id } of ids) {
-      db.update(notifications).set({ seen: true, ...stamp(db, now) }).where(eq(notifications.id, id)).run();
-    }
+export async function listNotifications(user: User, limit = 100): Promise<NotificationEntry[]> {
+  const caller = callerOf(user);
+  const [page, unread] = await Promise.all([
+    cachedRead(user, `notifications:${limit}`, () => listTotallyNotifications(caller, limit)),
+    cachedRead(user, `notifications:unread:${limit}`, () => listTotallyNotifications(caller, limit, true)),
+  ]);
+  const unreadIds = new Set(unread.items.map((i) => i.id));
+  return page.items.map((n) => {
+    const target = toAnilist(n);
+    return {
+      id: n.id,
+      anilistId: target?.anilistId ?? null,
+      title: n.mediaTitle ?? n.episodeTitle ?? "—",
+      episodeNumber: target?.episode ?? n.episodeNumber ?? 0,
+      airingAt: [n.releasedAtUtc, n.createdAtUtc].find((d) => d && !Number.isNaN(Date.parse(d))) ?? nowIso(),
+      seen: n.isRead ?? (n.readAtUtc ? true : !unreadIds.has(n.id)),
+    };
   });
-  if (ids.length > 0) notifyLocalChange();
+}
+
+export async function unseenCount(user: User): Promise<number> {
+  return cachedRead(user, "notifications:count", () => unreadNotifications(callerOf(user)));
+}
+
+async function write(user: User, path: string, run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    if (!isTransient(error)) throw error;
+    enqueue(user, "request", { method: "POST", path }, error);
+  }
+  invalidateReadPrefix(user, "notifications:");
+}
+
+export function markSeen(user: User, id: string): Promise<void> {
+  return write(user, `/notifications/${encodeURIComponent(id)}/read`, () => readNotification(callerOf(user), id));
+}
+
+export function markAllSeen(user: User): Promise<void> {
+  return write(user, "/notifications/read-all", () => readAllNotifications(callerOf(user)));
 }

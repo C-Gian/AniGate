@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/states/StateBlocks";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { savePreferencesAction } from "@/app/_actions/sync";
+import { savePreferencesAction } from "@/app/_actions/profile";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { LOCALES } from "@/i18n";
 import type { Preferences } from "@/server/preferences";

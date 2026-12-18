@@ -1,49 +1,34 @@
-import { and, eq, isNull, like } from "drizzle-orm";
-import { getDb, type Db } from "./db/client";
-import { userSettings } from "./db/schema";
+import type { User } from "./account/sessions";
 import { nowIso } from "./time";
-import { setUserSetting } from "./user-settings";
+import { getUserSettings, setUserSetting } from "./user-settings";
 
 /**
  * "Continua a guardare": titoli tolti con la X (task 009). Per ogni titolo una
- * chiave `continueHidden.<anilistId>` in `user_settings` con l'ora (ISO UTC)
- * in cui è stato tolto: si sincronizza come le altre impostazioni (riga per
- * chiave, vince la modifica più recente). Toglie il titolo solo da qui:
- * watchlist, cronologia, progresso ed episodi visti restano com'erano.
- * Un progresso salvato dopo quell'ora (l'utente riguarda un episodio) lo fa
- * ricomparire. L'id AniList, a differenza di quello locale, è uguale su tutti
- * i dispositivi.
+ * chiave `continueHidden.<anilistId>` con l'ora (ISO UTC) in cui è stato tolto;
+ * task 013: nelle impostazioni AniGate su To:Tally. Toglie il titolo solo da
+ * qui: watchlist, posizioni ed episodi visti restano. Una posizione salvata
+ * dopo quell'ora (l'utente riguarda un episodio) lo fa ricomparire.
  */
 export const CONTINUE_HIDDEN_PREFIX = "continueHidden.";
 
 export const continueHiddenKey = (anilistId: number) => `${CONTINUE_HIDDEN_PREFIX}${anilistId}`;
 
-export function hideFromContinueWatching(userId: string, anilistId: number, db: Db = getDb(), at: string = nowIso()): void {
-  setUserSetting(userId, continueHiddenKey(anilistId), at, db);
+export async function hideFromContinueWatching(user: User, anilistId: number, at: string = nowIso()): Promise<void> {
+  await setUserSetting(user, continueHiddenKey(anilistId), at);
 }
 
 /** Titoli tolti, per id AniList, con l'ora in cui sono stati tolti. */
-export function continueHidden(userId: string, db: Db = getDb()): Map<number, string> {
-  const rows = db
-    .select({ key: userSettings.key, value: userSettings.value })
-    .from(userSettings)
-    .where(and(eq(userSettings.userId, userId), like(userSettings.key, `${CONTINUE_HIDDEN_PREFIX}%`), isNull(userSettings.deletedAt)))
-    .all();
+export async function continueHidden(user: User): Promise<Map<number, string>> {
   const out = new Map<number, string>();
-  for (const r of rows) {
-    const id = Number(r.key.slice(CONTINUE_HIDDEN_PREFIX.length));
-    let at: unknown;
-    try {
-      at = JSON.parse(r.value);
-    } catch {
-      continue;
-    }
-    if (Number.isInteger(id) && typeof at === "string") out.set(id, at);
+  for (const [key, value] of await getUserSettings(user)) {
+    if (!key.startsWith(CONTINUE_HIDDEN_PREFIX)) continue;
+    const id = Number(key.slice(CONTINUE_HIDDEN_PREFIX.length));
+    if (Number.isInteger(id) && typeof value === "string") out.set(id, value);
   }
   return out;
 }
 
-/** Il titolo resta fuori finché l'ultimo progresso non è più recente dell'ora in cui è stato tolto. */
+/** Il titolo resta fuori finché l'ultima posizione non è più recente dell'ora in cui è stato tolto. */
 export function isHiddenFromContinue(hidden: Map<number, string>, anilistId: number, lastProgressAt: string): boolean {
   const at = hidden.get(anilistId);
   return at !== undefined && lastProgressAt <= at;

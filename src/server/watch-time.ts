@@ -1,55 +1,41 @@
-import { and, eq, isNull, like } from "drizzle-orm";
-import { z } from "zod";
-import { getDb, type Db } from "./db/client";
-import { userSettings } from "./db/schema";
-import { getUserSetting, setUserSetting } from "./user-settings";
+import { callerOf, type User } from "./account/sessions";
+import { getWatchTime } from "./totally/api";
+import { pendingWatchSeconds, queueWatchSeconds } from "./totally/outbox";
+import { cachedRead } from "./totally/read-cache";
 
 /**
  * Tempo di riproduzione reale per giorno (task 011, activity calendar a
- * minuti). Il player conta solo il tempo in cui il video va (niente pausa né
- * salti con la barra) e lo manda con il salvataggio del progresso; qui si
- * somma in `user_settings` con la chiave `watchMinutes.<YYYY-MM-DD>` (giorno
- * locale del PC) e valore `{ "seconds": n }`. Si sincronizza come le altre
- * impostazioni: riga per chiave, vince la modifica più recente (lo stesso
- * giorno guardato su due PC tiene il valore dell'ultimo che ha salvato).
+ * minuti). Il player conta solo il tempo in cui il video va e lo manda con il
+ * salvataggio della posizione. Task 013 (contratto §3): i secondi si
+ * accumulano nella coda di uscita e partono verso To:Tally con
+ * `POST watch-time` ogni 30 s (e all'uscita), ognuno col suo `eventId`.
+ * Giorno = giorno locale del PC.
  */
-export const WATCH_MINUTES_PREFIX = "watchMinutes.";
 
 /** Secondi accettati in un solo salvataggio (il player salva ogni 5 s). */
 export const MAX_WATCH_SECONDS_PER_SAVE = 3_600;
 
-export const watchMinutesKey = (day: string) => `${WATCH_MINUTES_PREFIX}${day}`;
-
-const ValueSchema = z.object({ seconds: z.number().int().min(0) });
-
 /** Aggiunge secondi di riproduzione al giorno indicato (YYYY-MM-DD, ora locale). */
-export function addWatchSeconds(userId: string, day: string, seconds: number, db: Db = getDb()): void {
+export function addWatchSeconds(user: User, day: string, seconds: number): void {
   const add = Math.min(MAX_WATCH_SECONDS_PER_SAVE, Math.max(0, Math.round(seconds)));
-  if (add === 0) return;
-  const key = watchMinutesKey(day);
-  const current = ValueSchema.safeParse(getUserSetting(userId, key, db));
-  setUserSetting(userId, key, { seconds: (current.success ? current.data.seconds : 0) + add }, db);
+  if (add > 0) queueWatchSeconds(user, day, add);
 }
 
-/** Secondi guardati per giorno (YYYY-MM-DD) registrati dal player. */
-export function watchSecondsByDay(userId: string, db: Db = getDb()): Map<string, number> {
-  const rows = db
-    .select({ key: userSettings.key, value: userSettings.value })
-    .from(userSettings)
-    .where(and(eq(userSettings.userId, userId), like(userSettings.key, `${WATCH_MINUTES_PREFIX}%`), isNull(userSettings.deletedAt)))
-    .all();
+/** Massimo intervallo di una lettura (contratto §3). */
+const MAX_RANGE_DAYS = 400;
+
+const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** Secondi guardati per giorno (YYYY-MM-DD) tra `from` e `to` compresi: To:Tally più quelli ancora in coda. */
+export async function watchSecondsByDay(user: User, from: string, to: string): Promise<Map<string, number>> {
   const out = new Map<string, number>();
-  for (const r of rows) {
-    const day = r.key.slice(WATCH_MINUTES_PREFIX.length);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
-    let value: unknown;
-    try {
-      value = JSON.parse(r.value);
-    } catch {
-      continue;
-    }
-    const parsed = ValueSchema.safeParse(value);
-    if (parsed.success) out.set(day, parsed.data.seconds);
+  for (let start = from; start <= to; start = addDays(start, MAX_RANGE_DAYS)) {
+    const end = addDays(start, MAX_RANGE_DAYS - 1) < to ? addDays(start, MAX_RANGE_DAYS - 1) : to;
+    const items = await cachedRead(user, `watch-time:${start}:${end}`, () => getWatchTime(callerOf(user), start, end));
+    for (const i of items) out.set(i.day, (out.get(i.day) ?? 0) + i.seconds);
+  }
+  for (const [day, seconds] of pendingWatchSeconds(user.id)) {
+    if (day >= from && day <= to) out.set(day, (out.get(day) ?? 0) + seconds);
   }
   return out;
 }

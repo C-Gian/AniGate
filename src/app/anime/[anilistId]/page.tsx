@@ -35,7 +35,7 @@ export default async function AnimePage({ params, searchParams }: Props) {
     mediaId = r.value.mediaId;
   }
 
-  const next = nextEpisodeFor(user.id, mediaId);
+  const next = await nextEpisodeFor(user, anilistId).catch(() => ({ episode: 1, resume: false }));
   const known = listEpisodes(mediaId).map((e) => e.number);
   let episode = next.episode;
   // Dopo l'ultimo episodio visto non c'è un "successivo": resta sull'ultimo disponibile.

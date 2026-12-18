@@ -6,7 +6,7 @@ import { CONTAINER } from "@/components/layout/container";
 import { MainNav, type NavUser } from "@/components/layout/MainNav";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
 import type { BellItem } from "@/components/notifications/NotificationBell";
-import { SyncRefresher } from "@/components/sync/SyncRefresher";
+import { LeavePlayerRefresh } from "@/components/player/LeavePlayerRefresh";
 import { DICTIONARIES } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/server/account/current";
@@ -47,14 +47,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   let unseen = 0;
   let bell: BellItem[] = [];
   if (user) {
-    navUser = { id: user.id, username: user.username, displayName: user.username };
-    try {
-      navUser.displayName = getDisplayName(user.id, user.username);
-      unseen = unseenCount(user.id);
-      bell = listNotifications(user.id, BELL_ITEMS);
-    } catch {
-      // Header senza dati extra: la pagina mostra comunque il suo stato.
-    }
+    navUser = { id: user.id, username: user.email, displayName: user.displayName };
+    // Task 013: nick e notifiche da To:Tally; se non risponde, header senza dati extra.
+    const [name, count, items] = await Promise.allSettled([getDisplayName(user), unseenCount(user), listNotifications(user, BELL_ITEMS)]);
+    if (name.status === "fulfilled") navUser.displayName = name.value;
+    if (count.status === "fulfilled") unseen = count.value;
+    if (items.status === "fulfilled") bell = items.value;
   }
   const { locale } = await getI18n();
   return (
@@ -62,7 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={locale} messages={DICTIONARIES[locale]}>
           <MainNav user={navUser} unseen={unseen} notifications={bell} />
-          {user && <SyncRefresher />}
+          {user && <LeavePlayerRefresh />}
           <main className={cn(CONTAINER, "flex-1 pt-6 pb-16")}>{children}</main>
         </I18nProvider>
       </body>

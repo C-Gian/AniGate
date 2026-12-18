@@ -1,14 +1,21 @@
-import { and, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
-import { getEpisodeDurations } from "./anilist/api";
+import { callerOf, type User } from "./account/sessions";
+import { refreshMediaMeta } from "./anilist/api";
 import { continueHidden, isHiddenFromContinue } from "./continue-watching";
-import { getDb, type Db } from "./db/client";
-import { media, progress } from "./db/schema";
-import { progressIdFor } from "./ids";
-import { getMediaById } from "./media";
-import { stamp } from "./sync/meta";
-import { notifyLocalChange } from "./sync/signal";
+import { getMediaByAnilistId } from "./media";
 import { nowIso } from "./time";
+import { getPlayback, getPlaybackFor } from "./totally/api";
+import { flushUser, pendingPlayback, queuePlayback } from "./totally/outbox";
+import { cachedRead, invalidateRead, peekRead, putRead } from "./totally/read-cache";
+import type { PlaybackItem } from "./totally/schemas";
 import { watchSecondsByDay } from "./watch-time";
+
+/**
+ * Posizioni degli episodi (task 013, blocco F; contratto §1). Il player salva
+ * ogni 5 s: la posizione va subito nella coda di uscita (che la fonde con le
+ * altre) e parte verso To:Tally al massimo ogni 30 s, o subito alla pausa, al
+ * cambio episodio e all'uscita dalla pagina. Le letture uniscono To:Tally e le
+ * posizioni ancora in coda (vince la più recente).
+ */
 
 /** Intervallo di salvataggio del player (SPEC §3.7). */
 export const PROGRESS_SAVE_INTERVAL_MS = 5_000;
@@ -31,143 +38,126 @@ export type ProgressEntry = {
   updatedAt: string;
 };
 
-const alive = (userId: string) => and(eq(progress.userId, userId), isNull(progress.deletedAt));
+const RECENT = "playback:recent";
+const forAnime = (anilistId: number) => `playback:${anilistId}`;
+const epKey = (i: Pick<PlaybackItem, "anilistId" | "episode">) => `${i.anilistId}:${i.episode}`;
+
+/** Unisce più elenchi di posizioni: per anime + episodio vince l'aggiornamento più recente. */
+function merge(...lists: PlaybackItem[][]): PlaybackItem[] {
+  const out = new Map<string, PlaybackItem>();
+  for (const item of lists.flat()) {
+    const prev = out.get(epKey(item));
+    if (!prev || item.updatedAtUtc > prev.updatedAtUtc) out.set(epKey(item), { ...item, watchedAtUtc: prev?.watchedAtUtc ?? item.watchedAtUtc });
+    else if (!prev.watchedAtUtc && item.watchedAtUtc) out.set(epKey(item), { ...prev, watchedAtUtc: item.watchedAtUtc });
+  }
+  return [...out.values()];
+}
+
+/** Posizioni di un anime (To:Tally + coda). */
+export async function positionsFor(user: User, anilistId: number): Promise<Map<number, PlaybackItem>> {
+  const remote = await cachedRead(user, forAnime(anilistId), () => getPlaybackFor(callerOf(user), anilistId));
+  const pending = pendingPlayback(user.id).filter((i) => i.anilistId === anilistId);
+  return new Map(merge(remote, pending).map((i) => [i.episode, i]));
+}
+
+/** Ultime posizioni (tutti gli anime, più recenti prima). */
+async function recentPositions(user: User, limit = 50): Promise<PlaybackItem[]> {
+  const remote = await cachedRead(user, `${RECENT}:${limit}`, () => getPlayback(callerOf(user), limit));
+  return merge(remote, pendingPlayback(user.id)).sort((a, b) => b.updatedAtUtc.localeCompare(a.updatedAtUtc));
+}
+
+/** Dopo un invio riuscito: le posizioni inviate entrano nella cache delle letture. */
+export function rememberSentPlayback(user: { id: string }, items: PlaybackItem[]): void {
+  for (const anilistId of new Set(items.map((i) => i.anilistId))) {
+    const cached = peekRead<PlaybackItem[]>(user, forAnime(anilistId));
+    if (cached) putRead(user, forAnime(anilistId), merge(cached, items.filter((i) => i.anilistId === anilistId)));
+  }
+  invalidateRead(user, `${RECENT}:50`);
+  invalidateRead(user, `${RECENT}:200`);
+}
 
 /**
- * Salva la posizione (secondi interi) per l'account. Per il progresso vince il
- * timestamp più recente (SPEC §18). Con la durata (dal player) l'episodio
- * diventa "visto" la prima volta che la posizione supera l'80%: `watched_at`
- * non cambia più, anche se lo si riguarda (task 006).
+ * Salva la posizione (secondi interi). Con la durata l'episodio diventa "visto"
+ * la prima volta che la posizione supera l'80%: `watchedAtUtc` non cambia più.
+ * Ritorna true se l'episodio è appena diventato visto (per il tracking To:Tally).
  */
-export function saveProgress(
-  userId: string,
-  mediaId: number,
-  episodeNumber: number,
+export async function saveProgress(
+  user: User,
+  anilistId: number,
+  episode: number,
   positionSeconds: number,
-  db: Db = getDb(),
   durationSeconds: number | null = null,
-): void {
-  const row = getMediaById(mediaId, db);
-  if (!row) throw new Error(`media ${mediaId} inesistente`);
+): Promise<boolean> {
+  const before = (await positionsFor(user, anilistId)).get(episode);
   const position = Math.max(0, Math.floor(positionSeconds));
   const now = nowIso();
-  const id = progressIdFor(userId, row.anilistId, episodeNumber);
-  const before = db
-    .select({ durationSeconds: progress.durationSeconds, watchedAt: progress.watchedAt })
-    .from(progress)
-    .where(eq(progress.id, id))
-    .get();
   const duration =
-    durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds > 0
-      ? Math.round(durationSeconds)
-      : (before?.durationSeconds ?? null);
-  const watchedAt = before?.watchedAt ?? (duration && position >= duration * WATCHED_FRACTION ? now : null);
-  db.insert(progress)
-    .values({
-      id,
-      userId,
-      mediaId,
-      episodeNumber,
-      positionSeconds: position,
-      durationSeconds: duration,
-      watchedAt,
-      ...stamp(db, now),
-    })
-    .onConflictDoUpdate({
-      target: progress.id,
-      set: { positionSeconds: position, durationSeconds: duration, watchedAt, deletedAt: null, ...stamp(db, now) },
-    })
-    .run();
-  notifyLocalChange();
+    durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds > 0 ? Math.round(durationSeconds) : (before?.durationSeconds ?? null);
+  const watchedAt = before?.watchedAtUtc ?? (duration && position >= duration * WATCHED_FRACTION ? now : null);
+  queuePlayback(user, { anilistId, episode, positionSeconds: position, durationSeconds: duration, watchedAtUtc: watchedAt, updatedAtUtc: now });
+  return !before?.watchedAtUtc && watchedAt !== null;
+}
+
+/** Pausa, cambio episodio, uscita dalla pagina: posizioni e secondi partono subito. */
+export async function flushProgress(user: User): Promise<void> {
+  await flushUser(user);
 }
 
 /** Posizione da cui riprendere (0 se mai visto). */
-export function getResumePosition(userId: string, mediaId: number, episodeNumber: number, db: Db = getDb()): number {
-  const row = db
-    .select({ p: progress.positionSeconds })
-    .from(progress)
-    .where(and(alive(userId), eq(progress.mediaId, mediaId), eq(progress.episodeNumber, episodeNumber)))
-    .get();
-  return row?.p ?? 0;
+export async function getResumePosition(user: User, anilistId: number, episode: number): Promise<number> {
+  return Math.floor((await positionsFor(user, anilistId)).get(episode)?.positionSeconds ?? 0);
 }
 
-const entryColumns = {
-  mediaId: progress.mediaId,
-  anilistId: media.anilistId,
-  title: media.title,
-  coverUrl: media.coverUrl,
-  episodeNumber: progress.episodeNumber,
-  positionSeconds: progress.positionSeconds,
-  durationSeconds: progress.durationSeconds,
-  watchedAt: progress.watchedAt,
-  updatedAt: progress.updatedAt,
-};
-
-/** "Continua a guardare": per ogni media solo l'ultimo episodio toccato. */
-export function listContinueWatching(userId: string, limit = 12, db: Db = getDb()): ProgressEntry[] {
-  // Task 009: titoli tolti con la X, finché non si riguarda un loro episodio.
-  const hidden = continueHidden(userId, db);
-  const latest = db
-    .select({ mediaId: progress.mediaId, updatedAt: sql<string>`max(${progress.updatedAt})`.as("latest") })
-    .from(progress)
-    .where(alive(userId))
-    .groupBy(progress.mediaId)
-    .as("latest");
-  return db
-    .select(entryColumns)
-    .from(progress)
-    .innerJoin(latest, and(eq(latest.mediaId, progress.mediaId), eq(latest.updatedAt, progress.updatedAt)))
-    .innerJoin(media, eq(media.id, progress.mediaId))
-    .where(alive(userId))
-    .orderBy(desc(progress.updatedAt))
-    .limit(limit + hidden.size)
-    .all()
-    .filter((e) => !isHiddenFromContinue(hidden, e.anilistId, e.updatedAt))
-    .slice(0, limit);
+/** Anime che non sono ancora nel catalogo locale: dati AniList in `media` (una richiesta ogni 50). */
+async function ensureMedia(anilistIds: number[]): Promise<void> {
+  const missing = anilistIds.filter((id) => !getMediaByAnilistId(id));
+  if (missing.length === 0) return;
+  try {
+    await refreshMediaMeta(missing);
+  } catch (error) {
+    console.warn(`[progress] dati AniList non disponibili per ${missing.length} titoli: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
-/** Stato degli episodi di un anime per l'account: posizione e "visto". */
-export function episodeProgress(
-  userId: string,
-  mediaId: number,
-  db: Db = getDb(),
-): Map<number, { positionSeconds: number; watched: boolean }> {
-  const rows = db
-    .select({ ep: progress.episodeNumber, pos: progress.positionSeconds, watchedAt: progress.watchedAt })
-    .from(progress)
-    .where(and(alive(userId), eq(progress.mediaId, mediaId)))
-    .all();
-  return new Map(rows.map((r) => [r.ep, { positionSeconds: r.pos, watched: r.watchedAt !== null }]));
+/** "Continua a guardare": per ogni anime solo l'ultimo episodio toccato. */
+export async function listContinueWatching(user: User, limit = 12): Promise<ProgressEntry[]> {
+  const hidden = await continueHidden(user);
+  const latest = new Map<number, PlaybackItem>();
+  for (const item of await recentPositions(user)) if (!latest.has(item.anilistId)) latest.set(item.anilistId, item);
+  const items = [...latest.values()].filter((i) => !isHiddenFromContinue(hidden, i.anilistId, i.updatedAtUtc)).slice(0, limit);
+  await ensureMedia(items.map((i) => i.anilistId));
+  return items.flatMap((i) => {
+    const row = getMediaByAnilistId(i.anilistId);
+    if (!row) return [];
+    return [
+      {
+        mediaId: row.id,
+        anilistId: i.anilistId,
+        title: row.title,
+        coverUrl: row.coverUrl,
+        episodeNumber: i.episode,
+        positionSeconds: Math.floor(i.positionSeconds),
+        durationSeconds: i.durationSeconds,
+        watchedAt: i.watchedAtUtc,
+        updatedAt: i.updatedAtUtc,
+      },
+    ];
+  });
 }
 
 /**
  * Episodio da cui partire per un anime: l'ultimo toccato, oppure il successivo
- * se quello è già visto; il primo se non c'è progresso. `resume` = c'è già un progresso.
+ * se quello è già visto; il primo se non c'è posizione. `resume` = c'è già una posizione.
  */
-export function nextEpisodeFor(
-  userId: string,
-  mediaId: number,
-  db: Db = getDb(),
-): { episode: number; resume: boolean } {
-  const last = db
-    .select({ ep: progress.episodeNumber, watchedAt: progress.watchedAt })
-    .from(progress)
-    .where(and(alive(userId), eq(progress.mediaId, mediaId)))
-    .orderBy(desc(progress.updatedAt))
-    .limit(1)
-    .get();
+export async function nextEpisodeFor(user: User, anilistId: number): Promise<{ episode: number; resume: boolean }> {
+  const last = [...(await positionsFor(user, anilistId)).values()].sort((a, b) => b.updatedAtUtc.localeCompare(a.updatedAtUtc))[0];
   if (!last) return { episode: 1, resume: false };
-  return last.watchedAt ? { episode: last.ep + 1, resume: true } : { episode: last.ep, resume: true };
+  return last.watchedAtUtc ? { episode: last.episode + 1, resume: true } : { episode: last.episode, resume: true };
 }
 
-/** Episodi visti (oltre l'80%) dall'account, in totale. */
-export function countWatchedEpisodes(userId: string, db: Db = getDb()): number {
-  const row = db
-    .select({ n: sql<number>`count(*)` })
-    .from(progress)
-    .where(and(alive(userId), isNotNull(progress.watchedAt)))
-    .get();
-  return row?.n ?? 0;
+/** Episodi visti (oltre l'80%) secondo le posizioni di AniGate: le ultime 200. */
+export async function countWatchedEpisodes(user: User): Promise<number> {
+  return (await recentPositions(user, 200)).filter((i) => i.watchedAtUtc).length;
 }
 
 /** Giorno di calendario locale (YYYY-MM-DD) di un istante. */
@@ -179,60 +169,17 @@ export function localDay(date: Date): string {
 export type ActivityDay = { date: string; minutes: number };
 export type Activity = { weeks: ActivityDay[][]; totalMinutes: number };
 
-/** Minuti per episodio nella stima dei giorni senza tempo registrato, se AniList non ha la durata (task 011). */
-export const DEFAULT_EPISODE_MINUTES = 24;
-
-/** Durata degli episodi in minuti per id AniList (di default da AniList). */
-export type DurationLookup = (anilistIds: number[]) => Promise<Map<number, number>>;
-
 /**
  * Activity calendar (task 006): ultime 60 settimane, una colonna per settimana
- * (lunedì → domenica, 7 righe), giorni nel fuso del PC (server e browser sono
- * sulla stessa macchina). I giorni dopo oggi nell'ultima settimana non ci sono.
- * Task 011: minuti guardati per giorno. Dove il player ha registrato il tempo
- * (`watchMinutes.<giorno>`) vale quello; per i giorni senza (dati di prima)
- * stima = episodi visti quel giorno (`watched_at`) × durata AniList
- * dell'episodio, 24 minuti se manca o se AniList non risponde.
+ * (lunedì → domenica, 7 righe), giorni nel fuso del PC. Task 013: minuti dai
+ * secondi guardati su To:Tally (`GET watch-time`) più quelli ancora in coda.
  */
-export async function activityCalendar(
-  userId: string,
-  now: Date = new Date(),
-  db: Db = getDb(),
-  durations: DurationLookup = getEpisodeDurations,
-): Promise<Activity> {
+export async function activityCalendar(user: User, now: Date = new Date()): Promise<Activity> {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const mondayOffset = (today.getDay() + 6) % 7;
   const start = new Date(today);
   start.setDate(today.getDate() - mondayOffset - (ACTIVITY_WEEKS - 1) * 7);
-  const tracked = watchSecondsByDay(userId, db);
-  const rows = db
-    .select({ watchedAt: progress.watchedAt, anilistId: media.anilistId })
-    .from(progress)
-    .innerJoin(media, eq(media.id, progress.mediaId))
-    .where(and(alive(userId), isNotNull(progress.watchedAt), gte(progress.watchedAt, start.toISOString())))
-    .all();
-  // Giorni senza tempo registrato: un id AniList per ogni episodio visto.
-  const legacy = new Map<string, number[]>();
-  for (const r of rows) {
-    if (!r.watchedAt) continue;
-    const day = localDay(new Date(r.watchedAt));
-    if (tracked.has(day)) continue;
-    legacy.set(day, [...(legacy.get(day) ?? []), r.anilistId]);
-  }
-  let perEpisode = new Map<number, number>();
-  const ids = [...new Set([...legacy.values()].flat())];
-  if (ids.length > 0) {
-    try {
-      perEpisode = await durations(ids);
-    } catch (error) {
-      console.warn(`[activity] durate AniList non disponibili, stima con ${DEFAULT_EPISODE_MINUTES} min: ${error instanceof Error ? error.message : error}`);
-    }
-  }
-  const minutesOf = (day: string) => {
-    const seconds = tracked.get(day);
-    if (seconds !== undefined) return Math.round(seconds / 60);
-    return (legacy.get(day) ?? []).reduce((sum, id) => sum + (perEpisode.get(id) ?? DEFAULT_EPISODE_MINUTES), 0);
-  };
+  const tracked = await watchSecondsByDay(user, localDay(start), localDay(today));
   const weeks: ActivityDay[][] = [];
   let totalMinutes = 0;
   for (let w = 0; w < ACTIVITY_WEEKS; w++) {
@@ -242,7 +189,7 @@ export async function activityCalendar(
       date.setDate(start.getDate() + w * 7 + d);
       if (date > today) break;
       const key = localDay(date);
-      const minutes = minutesOf(key);
+      const minutes = Math.round((tracked.get(key) ?? 0) / 60);
       totalMinutes += minutes;
       week.push({ date: key, minutes });
     }

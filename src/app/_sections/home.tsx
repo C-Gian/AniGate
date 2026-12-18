@@ -16,7 +16,9 @@ import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { getMediaByAnilistId } from "@/server/media";
 import { listContinueWatching, localDay, nextEpisodeFor } from "@/server/progress";
-import { getWatchlistState } from "@/server/watchlist";
+import { listWatchlist } from "@/server/watchlist";
+import { staleSince } from "@/server/totally/read-cache";
+import { TotallyStaleNotice } from "@/components/states/TotallyStaleNotice";
 import { SCHEDULE_BLOCK, SCHEDULE_DAYS, toScheduleItem, weekSchedule } from "@/server/schedule";
 import { searchHref } from "@/lib/links";
 import { getI18n } from "@/i18n/server";
@@ -49,10 +51,20 @@ export async function HeroSection() {
     );
   // Task 011: solo i titoli con un banner abbastanza largo da riempire l'hero nitido.
   const wide = await withWideBanner(r.value, HERO_SIZE);
-  const slides: HeroSlide[] = wide.flatMap((h) => {
-    const row = getMediaByAnilistId(h.anilistId);
-    if (!row) return [];
-    const next = nextEpisodeFor(user.id, row.id);
+  // Task 013: posizioni e watchlist da To:Tally; senza risposta si parte dall'episodio 1, fuori lista.
+  const states = await attempt(() => listWatchlist(user));
+  const slides: HeroSlide[] = (
+    await Promise.all(
+      wide.map(async (h) => {
+        const row = getMediaByAnilistId(h.anilistId);
+        if (!row) return null;
+        const next = await nextEpisodeFor(user, h.anilistId).catch(() => ({ episode: 1, resume: false }));
+        return { h, row, next };
+      }),
+    )
+  ).flatMap((x) => {
+    if (!x) return [];
+    const { h, row, next } = x;
     return [
       {
         anilistId: h.anilistId,
@@ -67,7 +79,7 @@ export async function HeroSection() {
         bannerUrl: h.bannerUrl,
         coverUrl: h.coverUrl,
         episode: next.episode,
-        state: getWatchlistState(user.id, row.id),
+        state: states.ok ? (states.value.find((e) => e.anilistId === h.anilistId)?.state ?? null) : null,
       },
     ];
   });
@@ -82,14 +94,20 @@ export async function HeroSection() {
  */
 export async function ContinueWatchingSection() {
   const user = await requireUser();
-  const r = await attempt(() => listContinueWatching(user.id, 12));
+  const r = await attempt(() => listContinueWatching(user, 12));
   if (!r.ok) return <ErrorState detail={r.error} />;
+  const stale = staleSince();
   const art = await attempt(() => getContinueArt(r.value.map((e) => e.anilistId)));
   const items = r.value.map((e) => {
     const a = art.ok ? art.value.get(e.anilistId) : undefined;
     return { ...e, bannerUrl: a?.bannerUrl ?? null, coverUrl: a?.coverUrl ?? e.coverUrl };
   });
-  return <ContinueWatchingList items={items} />;
+  return (
+    <>
+      {stale && <TotallyStaleNotice at={stale} />}
+      <ContinueWatchingList items={items} />
+    </>
+  );
 }
 
 async function row(load: () => Promise<MediaCardData[]>, badge?: string) {

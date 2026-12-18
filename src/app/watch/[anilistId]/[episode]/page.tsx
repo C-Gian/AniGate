@@ -18,14 +18,14 @@ import { watchHref } from "@/lib/links";
 import { getAnimeDetail, getFranchise } from "@/server/anilist/api";
 import type { MediaDetailData } from "@/server/anilist/types";
 import { AniListError } from "@/server/anilist/transport";
-import { requireUser } from "@/server/account/current";
+import { requireUser, type User } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { ensureEpisodes } from "@/server/episodes";
 import { getOpeningAt } from "@/server/opening";
 import { playbackSources, resolvePlayback } from "@/server/playback";
-import { getPreferences } from "@/server/preferences";
-import { episodeProgress, getResumePosition } from "@/server/progress";
-import { getWatchlistState } from "@/server/watchlist";
+import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
+import { getResumePosition } from "@/server/progress";
+import { getWatchlistState, watchedEpisodesFor } from "@/server/watchlist";
 
 type Props = {
   params: Promise<{ anilistId: string; episode: string }>;
@@ -73,7 +73,7 @@ function Notice({ title, message }: { title: string; message: string }) {
 }
 
 type Ctx = {
-  userId: string;
+  user: User;
   anilistId: number;
   mediaId: number;
   episode: number;
@@ -84,7 +84,7 @@ type Ctx = {
 };
 
 /** Player e riga opzioni (task 009: in streaming; episodi e sorgente dagli adapter). */
-async function PlayerSection({ userId, anilistId, mediaId, episode, source, detail, info }: Ctx) {
+async function PlayerSection({ user, anilistId, mediaId, episode, source, detail, info }: Ctx) {
   const list = await loadEpisodes(mediaId);
   const { t } = await getI18n();
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
@@ -133,8 +133,8 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
           episode,
           src: playback.src,
           subs: playback.subs,
-          startAt: getResumePosition(userId, mediaId, episode),
-          openingAt: getOpeningAt(userId, anilistId),
+          startAt: await getResumePosition(user, anilistId, episode).catch(() => 0),
+          openingAt: await getOpeningAt(user, anilistId).catch(() => null),
           intro: playback.intro ?? null,
           outro: playback.outro ?? null,
           nextEpisode: next,
@@ -151,7 +151,8 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
     }
   }
   const sourceLinks = center.sources;
-  const prefs = getPreferences(userId);
+  // Task 013: dati da To:Tally; se non risponde il player parte comunque con i default.
+  const prefs = await getPreferences(user).catch(() => DEFAULT_PREFERENCES);
   return (
     <PlayerArea
       player={center.player}
@@ -165,7 +166,7 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
       }}
       sources={sourceLinks}
       mediaId={mediaId}
-      listState={getWatchlistState(userId, mediaId)}
+      listState={await getWatchlistState(user, anilistId).catch(() => null)}
       nextAiringAt={detail.nextEpisode?.airingAt ?? null}
       suppressAutoplay={info}
     />
@@ -173,7 +174,7 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
 }
 
 /** Elenco episodi a destra del player (task 009: in streaming). */
-async function EpisodesSection({ userId, anilistId, mediaId, episode, detail }: Ctx) {
+async function EpisodesSection({ user, anilistId, mediaId, episode, detail }: Ctx) {
   const list = await loadEpisodes(mediaId);
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
   if (available.length === 0) {
@@ -184,11 +185,11 @@ async function EpisodesSection({ userId, anilistId, mediaId, episode, detail }: 
       </div>
     );
   }
-  const progressByEp = episodeProgress(userId, mediaId);
+  const watched = await watchedEpisodesFor(user, anilistId).catch(() => new Set<number>());
   const panelEpisodes: PanelEpisode[] = available.map((e) => ({
     number: e.number,
     title: detail.episodeTitles[e.number] ?? null,
-    watched: progressByEp.get(e.number)?.watched ?? false,
+    watched: watched.has(e.number),
   }));
   return <EpisodePanel key={`${anilistId}-${episode}`} anilistId={anilistId} episodes={panelEpisodes} current={episode} />;
 }
@@ -217,7 +218,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
   }
   if (!r.value) notFound();
   const { detail, mediaId } = r.value;
-  const ctx: Ctx = { userId: user.id, anilistId, mediaId, episode, source, detail, info };
+  const ctx: Ctx = { user, anilistId, mediaId, episode, source, detail, info };
   const { t } = await getI18n();
 
   return (

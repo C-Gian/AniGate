@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/server/account/current";
+import { callerOf } from "@/server/account/sessions";
 import { kvClear } from "@/server/cache";
 import { hideFromContinueWatching } from "@/server/continue-watching";
 import { getI18n } from "@/i18n/server";
@@ -11,10 +12,12 @@ import { retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
 import { prefetchEpisode, resolvePlayback, type Playback } from "@/server/playback";
-import { localDay, saveProgress } from "@/server/progress";
+import { getMediaById } from "@/server/media";
+import { flushProgress, localDay, saveProgress } from "@/server/progress";
 import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time";
 import { setPreference } from "@/server/preferences";
-import { NOTIFY_PREFERENCE, removeFromWatchlist, setWatchlistState, WATCHLIST_STATES } from "@/server/watchlist";
+import { getMapping } from "@/server/totally/mapping";
+import { setWatchlistState, trackWatched, WATCHLIST_STATES } from "@/server/watchlist";
 
 /**
  * Server action: unico punto d'ingresso delle mutazioni dalla UI. Input sempre
@@ -26,7 +29,9 @@ const Id = z.coerce.number().int().positive();
 /**
  * Salvataggio del player: posizione e durata dell'episodio; task 011 anche i
  * secondi di riproduzione reale dall'ultimo salvataggio, sommati al giorno di
- * oggi per l'activity calendar.
+ * oggi per l'activity calendar. Task 013: tutto nella coda di uscita verso
+ * To:Tally (al massimo ogni 30 s); `flush` (pausa, fine, cambio episodio,
+ * uscita) manda subito. Episodio appena visto (oltre l'80%): tracking To:Tally.
  */
 export async function saveProgressAction(
   mediaId: number,
@@ -34,6 +39,7 @@ export async function saveProgressAction(
   positionSeconds: number,
   durationSeconds: number | null = null,
   watchedSeconds = 0,
+  flush = false,
 ): Promise<void> {
   const user = await requireUser();
   const input = z
@@ -43,10 +49,15 @@ export async function saveProgressAction(
       positionSeconds: z.number().finite().min(0),
       durationSeconds: z.number().finite().min(0).max(1_000_000).nullable(),
       watchedSeconds: z.number().finite().min(0).max(MAX_WATCH_SECONDS_PER_SAVE),
+      flush: z.boolean(),
     })
-    .parse({ mediaId, episode, positionSeconds, durationSeconds, watchedSeconds });
-  saveProgress(user.id, input.mediaId, input.episode, input.positionSeconds, undefined, input.durationSeconds);
-  addWatchSeconds(user.id, localDay(new Date()), input.watchedSeconds);
+    .parse({ mediaId, episode, positionSeconds, durationSeconds, watchedSeconds, flush });
+  const anilistId = getMediaById(input.mediaId)?.anilistId;
+  if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
+  const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds);
+  addWatchSeconds(user, localDay(new Date()), input.watchedSeconds);
+  if (nowWatched) await trackWatched(user, anilistId, input.episode);
+  if (input.flush) await flushProgress(user);
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {
@@ -61,21 +72,19 @@ export async function prefetchNextAction(mediaId: number, episode: number): Prom
   return prefetchEpisode(input.mediaId, input.episode);
 }
 
-/** Menu "Aggiungi alla lista": una delle 4 liste, oppure "none" per togliere il titolo. */
-export async function setWatchlistStateAction(mediaId: number, state: string): Promise<void> {
+/**
+ * Menu "Aggiungi alla lista": una delle 4 liste, oppure "none" per togliere il
+ * titolo. Task 013: togliere una stagione che fa parte di una serie con altri
+ * episodi visti rimuove tutta la serie da To:Tally: serve `confirmed`.
+ */
+export async function setWatchlistStateAction(mediaId: number, state: string, confirmed = false): Promise<{ needsConfirm: boolean }> {
   const user = await requireUser();
-  const input = z.object({ mediaId: Id, state: z.enum([...WATCHLIST_STATES, "none"]) }).parse({ mediaId, state });
-  if (input.state === "none") removeFromWatchlist(user.id, input.mediaId);
-  else setWatchlistState(user.id, input.mediaId, input.state);
-  revalidatePath("/", "layout");
-}
-
-/** "Ricevi notifiche per gli elementi di questa lista" (task 006). */
-export async function setListNotifyAction(state: string, enabled: boolean): Promise<void> {
-  const user = await requireUser();
-  const input = z.object({ state: z.enum(WATCHLIST_STATES), enabled: z.boolean() }).parse({ state, enabled });
-  setPreference(user.id, NOTIFY_PREFERENCE[input.state], input.enabled);
-  revalidatePath("/profile");
+  const input = z.object({ mediaId: Id, state: z.enum([...WATCHLIST_STATES, "none"]), confirmed: z.boolean() }).parse({ mediaId, state, confirmed });
+  const anilistId = getMediaById(input.mediaId)?.anilistId;
+  if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
+  const result = await setWatchlistState(user, anilistId, input.state, input.confirmed);
+  if (!result.needsConfirm) revalidatePath("/", "layout");
+  return result;
 }
 
 const PLAYER_OPTIONS = ["autoplay", "autoplayNext", "autoSkip"] as const;
@@ -84,7 +93,7 @@ const PLAYER_OPTIONS = ["autoplay", "autoplayNext", "autoSkip"] as const;
 export async function setPlayerOptionAction(key: string, enabled: boolean): Promise<void> {
   const user = await requireUser();
   const input = z.object({ key: z.enum(PLAYER_OPTIONS), enabled: z.boolean() }).parse({ key, enabled });
-  setPreference(user.id, input.key, input.enabled);
+  await setPreference(user, input.key, input.enabled);
 }
 
 export async function retryEpisodesAction(formData: FormData): Promise<void> {
@@ -99,13 +108,13 @@ export async function retryEpisodesAction(formData: FormData): Promise<void> {
 
 export async function markNotificationSeenAction(formData: FormData): Promise<void> {
   const user = await requireUser();
-  markSeen(user.id, z.uuid().parse(formData.get("id")));
+  await markSeen(user, z.string().min(1).max(100).parse(formData.get("id")));
   revalidatePath("/", "layout");
 }
 
 export async function markAllNotificationsSeenAction(): Promise<void> {
   const user = await requireUser();
-  markAllSeen(user.id);
+  await markAllSeen(user);
   revalidatePath("/", "layout");
 }
 
@@ -127,7 +136,7 @@ export async function runHealthCheckAction(): Promise<void> {
  */
 export async function hideContinueWatchingAction(anilistId: number): Promise<void> {
   const user = await requireUser();
-  hideFromContinueWatching(user.id, Id.parse(anilistId));
+  await hideFromContinueWatching(user, Id.parse(anilistId));
   revalidatePath("/");
 }
 
@@ -142,4 +151,11 @@ export async function loadMoreScheduleAction(day: string, offset: number): Promi
     .parse({ day, offset });
   const { f } = await getI18n();
   return scheduleBlock(input.day, input.offset, f);
+}
+
+/** "Controlla traduzione" (task 013, blocco H): ricalcola la traduzione di un titolo. Nessuna scrittura su To:Tally. */
+export async function recalcMappingAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  await getMapping(callerOf(user), Id.parse(formData.get("anilistId")), { refresh: true });
+  revalidatePath("/settings/totally");
 }

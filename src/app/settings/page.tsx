@@ -1,10 +1,7 @@
-import { CircleUser, Database, HardDrive, RefreshCw, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { CircleUser, Database, Languages, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { ImportForm } from "@/components/settings/ImportForm";
-import { PairForm } from "@/components/settings/PairForm";
-import { PeerTable } from "@/components/settings/PeerTable";
-import { PasswordForm } from "@/components/profile/ProfileForms";
 import { PreferencesForm } from "@/components/settings/PreferencesForm";
 import { ProviderTable } from "@/components/settings/ProviderTable";
 import { ErrorState } from "@/components/states/StateBlocks";
@@ -14,16 +11,13 @@ import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { getPreferences } from "@/server/preferences";
 import { listProviderStatus } from "@/server/settings";
-import { getSyncOverview } from "@/server/sync/overview";
 import { clearCacheAction, runHealthCheckAction } from "../_actions";
-import { cancelPairingCodeAction, generatePairingCodeAction, syncNowAction } from "../_actions/sync";
 
 /** Sezioni della pagina, nell'ordine: indice a sinistra e una scheda ciascuna (task 007). */
 const SECTIONS: { id: string; title: MessageKey; icon: LucideIcon }[] = [
   { id: "s-account", title: "settings.account", icon: CircleUser },
   { id: "s-prefs", title: "settings.prefs", icon: SlidersHorizontal },
-  { id: "s-sync", title: "settings.sync", icon: RefreshCw },
-  { id: "s-backup", title: "settings.backup", icon: HardDrive },
+  { id: "s-totally", title: "settings.totally", icon: Languages },
   { id: "s-providers", title: "settings.providers", icon: Server },
   { id: "s-cache", title: "settings.cache", icon: Database },
 ];
@@ -43,17 +37,14 @@ function SettingsCard({ id, description, children, i18n: { t } }: { id: string; 
   );
 }
 
-const DT = "text-overline text-ink-subtle uppercase";
-const DD = "mt-1 text-body-sm font-semibold text-ink";
 
 
 export default async function SettingsPage() {
   const user = await requireUser();
   const r = await attempt(() => listProviderStatus());
-  const sync = await attempt(() => getSyncOverview());
-  const prefs = await attempt(() => getPreferences(user.id));
+  const prefs = await attempt(() => getPreferences(user));
   const i18n = await getI18n();
-  const { t, f } = i18n;
+  const { t } = i18n;
   return (
     <div className="space-y-6">
       <PageHeader title={t("nav.settings")} />
@@ -75,109 +66,21 @@ export default async function SettingsPage() {
         </nav>
 
         <div className="min-w-0 space-y-6">
-          {/* Task 011: niente riga "Signed in as" (Esci resta nel menu dell'avatar). */}
-          <SettingsCard id="s-account" i18n={i18n}>
-            <div className="space-y-4" role="region" aria-labelledby="s-password">
-              <div className="space-y-1">
-                <h3 id="s-password" className="text-title-sm">
-                  {t("password.title")}
-                </h3>
-                <p className="text-body-sm text-ink-muted">{t("password.description")}</p>
-              </div>
-              <PasswordForm />
-            </div>
+          {/* Task 011: niente riga "Signed in as" (Esci resta nel menu dell'avatar). Task 013: account To:Tally. */}
+          <SettingsCard id="s-account" description={t("settings.accountTotally")} i18n={i18n}>
+            <p className="text-body-sm text-ink-muted" data-testid="account-email">
+              {user.email}
+            </p>
           </SettingsCard>
 
           <SettingsCard id="s-prefs" description={t("settings.prefsDescription")} i18n={i18n}>
             {prefs.ok ? <PreferencesForm value={prefs.value} /> : <ErrorState detail={prefs.error} />}
           </SettingsCard>
 
-          <SettingsCard
-            id="s-sync"
-            i18n={i18n}
-            description={t("settings.syncDescription")}
-          >
-            {sync.ok ? (
-              <div className="space-y-6">
-                <dl className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-3">
-                  <div className="bg-surface-100 px-4 py-3">
-                    <dt className={DT}>{t("settings.thisDevice")}</dt>
-                    <dd className={DD} data-testid="device-name">
-                      {sync.value.device.name}
-                    </dd>
-                  </div>
-                  <div className="bg-surface-100 px-4 py-3">
-                    <dt className={DT}>{t("settings.syncService")}</dt>
-                    <dd className={DD} data-testid="sync-server-status">
-                      {t("settings.port", { port: sync.value.device.port })}, {t(`settings.server.${sync.value.device.server.status}`)}
-                      {sync.value.device.server.error ? ` (${sync.value.device.server.error})` : ""}
-                    </dd>
-                  </div>
-                  <div className="bg-surface-100 px-4 py-3">
-                    <dt className={DT}>{t("settings.mdns")}</dt>
-                    <dd className={DD}>
-                      {t(`settings.mdns.${sync.value.device.mdns.status}`)}
-                      {sync.value.device.mdns.error ? ` (${sync.value.device.mdns.error})` : ""}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-title-sm">{t("settings.pairedDevices")}</h3>
-                    <form action={syncNowAction}>
-                      <Button type="submit" size="sm" variant="soft">
-                        <RefreshCw aria-hidden /> {t("settings.syncNow")}
-                      </Button>
-                    </form>
-                  </div>
-                  <PeerTable peers={sync.value.peers} />
-                </div>
-
-                <div className="space-y-4 border-t border-line pt-6">
-                  <div className="space-y-1">
-                    <h3 className="text-title-sm">{t("settings.pairNew")}</h3>
-                    <p className="text-body-sm text-ink-muted">{t("settings.pairHelp")}</p>
-                  </div>
-                  {sync.value.pairingCode ? (
-                    <div className="flex flex-wrap items-center gap-4 rounded-md border border-brand bg-brand-soft px-4 py-3">
-                      <span className="text-body-sm text-ink-muted">
-                        {t("settings.code")}{" "}
-                        <strong data-testid="pairing-code" className="text-title-lg tracking-[.12em] text-ink">
-                          {sync.value.pairingCode.code}
-                        </strong>
-                      </span>
-                      <span className="text-caption text-ink-muted">{t("settings.validUntil", { date: f.dateTime(sync.value.pairingCode.expiresAt) })}</span>
-                      <form action={cancelPairingCodeAction} className="ml-auto">
-                        <Button type="submit" size="sm" variant="ghost">
-                          {t("common.cancel")}
-                        </Button>
-                      </form>
-                    </div>
-                  ) : (
-                    <form action={generatePairingCodeAction}>
-                      <Button type="submit" variant="soft">
-                        {t("settings.showCode")}
-                      </Button>
-                    </form>
-                  )}
-                  <PairForm discovered={sync.value.discovered} />
-                </div>
-              </div>
-            ) : (
-              <ErrorState detail={sync.error} />
-            )}
-          </SettingsCard>
-
-          <SettingsCard id="s-backup" description={t("settings.backupDescription")} i18n={i18n}>
+          <SettingsCard id="s-totally" description={t("settings.totallyDescription")} i18n={i18n}>
             <Button asChild variant="soft" className="w-fit">
-              <a href="/api/account/export" download>
-                {t("settings.export")}
-              </a>
+              <Link href="/settings/totally">{t("mapping.title")}</Link>
             </Button>
-            <div className="border-t border-line pt-5">
-              <ImportForm />
-            </div>
           </SettingsCard>
 
           <SettingsCard id="s-providers" i18n={i18n}>

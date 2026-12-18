@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { watchHref } from "@/lib/links";
 
-export type BellItem = { id: string; anilistId: number; title: string; episodeNumber: number; airingAt: string; seen: boolean };
+export type BellItem = { id: string; anilistId: number | null; title: string; episodeNumber: number; airingAt: string; seen: boolean };
 
 /** Campanella dell'header (task 006, aspetto task 007): contatore non lette e pannello con le ultime notifiche. */
 export function NotificationBell({ unseen, items }: { unseen: number; items: BellItem[] }) {
@@ -58,7 +58,7 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
             {items.map((n) => (
               <li key={n.id} data-testid="bell-item">
                 <Link
-                  href={watchHref(n.anilistId, n.episodeNumber)}
+                  href={n.anilistId ? watchHref(n.anilistId, n.episodeNumber) : "/notifications"}
                   onClick={() => setOpen(false)}
                   className="flex items-start gap-3 rounded-md px-2.5 py-2.5 transition-colors duration-150 hover:bg-surface-200"
                 >

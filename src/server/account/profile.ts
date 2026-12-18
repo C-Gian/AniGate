@@ -1,27 +1,38 @@
 import { z } from "zod";
-import type { Db } from "../db/client";
-import { getUserSetting, setUserSetting } from "../user-settings";
+import { getProfile, setNickname } from "../totally/api";
+import { cachedRead, invalidateRead } from "../totally/read-cache";
+import { callerOf, updateSessionDisplayName, type User } from "./sessions";
 
 /**
- * Profilo (task 006). Il "nick" è un nome visualizzato sincronizzato in
- * `user_settings`; il nome utente del login non cambia (da lui dipende l'id
- * dell'account, SPEC §18.4). L'immagine profilo non passa mai di qui: sta solo
- * nel browser (IndexedDB).
+ * Profilo (task 013, blocco F): il nick è il `displayName` dell'account
+ * To:Tally (`GET/PATCH profile`). L'immagine profilo non passa mai di qui: sta
+ * solo nel browser (IndexedDB).
  */
-export const DISPLAY_NAME_KEY = "profile.displayName";
-
 export const DisplayNameSchema = z
   .string()
   .trim()
   .min(1, "Il nome visualizzato non può essere vuoto.")
   .max(40, "Il nome visualizzato può avere al massimo 40 caratteri.");
 
-/** Nome visualizzato; se non impostato, il nome utente. */
-export function getDisplayName(userId: string, username: string, db?: Db): string {
-  const parsed = DisplayNameSchema.safeParse(getUserSetting(userId, DISPLAY_NAME_KEY, db));
-  return parsed.success ? parsed.data : username;
+export type Profile = { displayName: string; joinedAt: string | null };
+
+export async function getProfileInfo(user: User): Promise<Profile> {
+  const p = await cachedRead(user, "profile", () => getProfile(callerOf(user)));
+  return { displayName: p.displayName?.trim() || p.nickname?.trim() || user.displayName, joinedAt: p.createdAtUtc ?? null };
 }
 
-export function setDisplayName(userId: string, name: string, db?: Db): boolean {
-  return setUserSetting(userId, DISPLAY_NAME_KEY, DisplayNameSchema.parse(name), db);
+/** Nome visualizzato; senza risposta da To:Tally quello salvato con la sessione. */
+export async function getDisplayName(user: User): Promise<string> {
+  try {
+    return (await getProfileInfo(user)).displayName;
+  } catch {
+    return user.displayName;
+  }
+}
+
+export async function setDisplayName(user: User, name: string): Promise<void> {
+  const value = DisplayNameSchema.parse(name);
+  await setNickname(callerOf(user), value);
+  updateSessionDisplayName(user.sessionId, value);
+  invalidateRead(user, "profile");
 }

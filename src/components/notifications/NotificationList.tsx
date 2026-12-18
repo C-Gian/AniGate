@@ -22,7 +22,7 @@ export async function NotificationList({ items }: { items: NotificationEntry[] }
           </span>
           <div className="min-w-0 flex-1">
             <Link
-              href={`/watch/${n.anilistId}/${n.episodeNumber}`}
+              href={n.anilistId ? `/watch/${n.anilistId}/${n.episodeNumber}` : "/notifications"}
               className={cn("line-clamp-1 text-body transition-colors hover:text-brand", n.seen ? "text-ink-muted" : "font-semibold text-ink")}
             >
               {n.title} — {t("bell.episode", { n: n.episodeNumber })}
