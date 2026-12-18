@@ -1,8 +1,9 @@
 import { callerOf, type User } from "./account/sessions";
 import { refreshMediaMeta } from "./anilist/api";
+import { kvDelete, kvGet, kvSet } from "./cache";
 import { continueHidden, isHiddenFromContinue } from "./continue-watching";
 import { getMediaByAnilistId } from "./media";
-import { nowIso } from "./time";
+import { DAY, nowIso } from "./time";
 import { getPlayback, getPlaybackFor } from "./totally/api";
 import { flushUser, pendingPlayback, queuePlayback } from "./totally/outbox";
 import { cachedRead, invalidateRead, peekRead, putRead } from "./totally/read-cache";
@@ -22,6 +23,14 @@ export const PROGRESS_SAVE_INTERVAL_MS = 5_000;
 
 /** Un episodio conta come visto oltre questa frazione della durata (task 006; 75% dal task 014). */
 export const WATCHED_FRACTION = 0.75;
+
+/**
+ * Task 015, punto 5: un episodio entra in Continue watching (e la posizione va
+ * a To:Tally) solo dopo almeno 60 s di riproduzione reale di quell'episodio,
+ * oppure con la posizione oltre i 3 minuti, oppure al 75% (visto).
+ */
+export const CONTINUE_MIN_PLAYED_SECONDS = 60;
+export const CONTINUE_MIN_POSITION_SECONDS = 180;
 
 /** Settimane dell'activity calendar del profilo (task 006). */
 export const ACTIVITY_WEEKS = 60;
@@ -77,7 +86,20 @@ export function rememberSentPlayback(user: { id: string }, items: PlaybackItem[]
 }
 
 /**
- * Salva la posizione (secondi interi). Con la durata l'episodio diventa "visto"
+ * Posizione sotto soglia (task 015): solo nella cache locale (`kv_cache`,
+ * chiave `local-playback:<utente>:<anilistId>:<episodio>`, 30 giorni), per
+ * riprendere su questo PC; con i secondi di riproduzione reale sommati.
+ */
+type LocalPosition = { positionSeconds: number; durationSeconds: number | null; playedSeconds: number; updatedAtUtc: string };
+const localKey = (user: { id: string }, anilistId: number, episode: number) => `local-playback:${user.id}:${anilistId}:${episode}`;
+const LOCAL_TTL_MS = 30 * DAY;
+
+/**
+ * Salva la posizione (secondi interi). Task 015: finché l'episodio non ha una
+ * posizione su To:Tally (o in coda), resta nella cache locale fino alla soglia
+ * (`CONTINUE_MIN_PLAYED_SECONDS` di riproduzione reale sommata, oppure
+ * posizione oltre `CONTINUE_MIN_POSITION_SECONDS`, oppure il 75%); da lì va a
+ * To:Tally ed entra in Continue watching. Gli episodi già su To:Tally restano come sono. Con la durata l'episodio diventa "visto"
  * la prima volta che la posizione **supera** il 75% (prima sotto, ora sopra):
  * aprire un episodio, anche ripreso oltre il 75%, non lo segna mai.
  * `watchedAtUtc` poi non cambia più: non scatta di nuovo né riguardandolo.
@@ -89,13 +111,26 @@ export async function saveProgress(
   episode: number,
   positionSeconds: number,
   durationSeconds: number | null = null,
+  playedSeconds = 0,
 ): Promise<boolean> {
   const before = (await positionsFor(user, anilistId)).get(episode);
+  const local = before ? undefined : kvGet<LocalPosition>(localKey(user, anilistId, episode));
   const position = Math.max(0, Math.floor(positionSeconds));
   const now = nowIso();
   const duration =
-    durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds > 0 ? Math.round(durationSeconds) : (before?.durationSeconds ?? null);
-  const crossed = duration !== null && position >= duration * WATCHED_FRACTION && (before?.positionSeconds ?? 0) < duration * WATCHED_FRACTION;
+    durationSeconds !== null && Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? Math.round(durationSeconds)
+      : (before?.durationSeconds ?? local?.durationSeconds ?? null);
+  const previous = before?.positionSeconds ?? local?.positionSeconds ?? 0;
+  const crossed = duration !== null && position >= duration * WATCHED_FRACTION && previous < duration * WATCHED_FRACTION;
+  if (!before) {
+    const played = (local?.playedSeconds ?? 0) + Math.max(0, Math.floor(playedSeconds));
+    if (!crossed && played < CONTINUE_MIN_PLAYED_SECONDS && position <= CONTINUE_MIN_POSITION_SECONDS) {
+      kvSet(localKey(user, anilistId, episode), { positionSeconds: position, durationSeconds: duration, playedSeconds: played, updatedAtUtc: now } satisfies LocalPosition, LOCAL_TTL_MS);
+      return false;
+    }
+    kvDelete(localKey(user, anilistId, episode));
+  }
   const watchedAt = before?.watchedAtUtc ?? (crossed ? now : null);
   queuePlayback(user, { anilistId, episode, positionSeconds: position, durationSeconds: duration, watchedAtUtc: watchedAt, updatedAtUtc: now });
   return !before?.watchedAtUtc && watchedAt !== null;
@@ -123,9 +158,10 @@ export async function flushProgress(user: User): Promise<void> {
   await flushUser(user);
 }
 
-/** Posizione da cui riprendere (0 se mai visto). */
+/** Posizione da cui riprendere (0 se mai visto): To:Tally, altrimenti quella sotto soglia di questo PC (task 015). */
 export async function getResumePosition(user: User, anilistId: number, episode: number): Promise<number> {
-  return Math.floor((await positionsFor(user, anilistId)).get(episode)?.positionSeconds ?? 0);
+  const remote = (await positionsFor(user, anilistId)).get(episode)?.positionSeconds;
+  return Math.floor(remote ?? kvGet<LocalPosition>(localKey(user, anilistId, episode))?.positionSeconds ?? 0);
 }
 
 /** Anime che non sono ancora nel catalogo locale: dati AniList in `media` (una richiesta ogni 50). */
