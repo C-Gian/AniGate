@@ -7,6 +7,11 @@ import { z } from "zod";
  * `TOTALLY_FAKE=1` (altrimenti 404), tutto in memoria, un solo account
  * (`e2e@anigate.local` / `password-e2e`). Copre solo le rotte che AniGate usa,
  * con le stesse forme del contratto; nessuna logica di To:Tally oltre il minimo.
+ * Task 014 (contratto v1.1): `GET /library` con status/query, pagine a
+ * cursore, `totalCount` solo nella prima pagina e 409 se la libreria cambia
+ * mentre si scorre; `POST /library/lookup`; stato `onHold`; la
+ * extra-watchlist rifiuta `onHold` (400). Copertine: `artworkUrl` null (lo
+ * smoke non deve scaricare immagini da host esterni).
  */
 
 export const dynamic = "force-dynamic";
@@ -15,12 +20,25 @@ const EMAIL = "e2e@anigate.local";
 const PASSWORD = "password-e2e";
 const USER = { id: "e2e-user", email: EMAIL, displayName: "e2e" };
 
-type Item = { id: string; mediaType: string; provider: string; externalId: string; status: string; lastActivityAtUtc: string };
+type Item = {
+  id: string;
+  mediaType: string;
+  provider: string;
+  externalId: string;
+  title: string;
+  artworkUrl: string | null;
+  status: string;
+  isFavorite: boolean;
+  lastActivityAtUtc: string;
+};
+const STATUSES = ["planned", "inProgress", "completed", "onHold", "dropped"];
 type FakeState = {
   refresh: Set<string>;
   access: Set<string>;
   nickname: string;
   library: Item[];
+  /** Cambia a ogni scrittura sulla libreria: un cursore vecchio dà 409. */
+  libraryVersion: number;
   watched: Map<string, Set<string>>;
   playback: Map<string, { anilistId: number; episode: number; positionSeconds: number; durationSeconds: number | null; watchedAtUtc: string | null; updatedAtUtc: string }>;
   settings: Map<string, { key: string; value: string; updatedAtUtc: string }>;
@@ -37,6 +55,7 @@ function db(): FakeState {
     access: new Set(),
     nickname: USER.displayName,
     library: [],
+    libraryVersion: 0,
     watched: new Map(),
     playback: new Map(),
     settings: new Map(),
@@ -126,8 +145,41 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   m = path.match(/^\/catalog\/anime\/tmdb\/tv:\d+\/seasons\/\d+$/);
   if (method === "GET" && m) return json({ episodes: [] });
 
-  // Libreria.
-  if (method === "GET" && path === "/library") return json({ items: s.library, page: 1, pageSize: s.library.length, hasNextPage: false, totalCount: s.library.length });
+  // Libreria (contratto v1.1, appendice).
+  if (method === "GET" && path === "/library") {
+    const status = url.searchParams.get("status");
+    if (status && !STATUSES.includes(status)) return problem(400, "Invalid status");
+    const query = (url.searchParams.get("query") ?? "").toLowerCase();
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const pageSize = Math.min(50, Math.max(1, Number(url.searchParams.get("pageSize") ?? 20)));
+    const cursor = url.searchParams.get("cursor");
+    if (page > 1 && !cursor) return problem(400, "Cursor required");
+    let offset = 0;
+    if (cursor) {
+      const [version, from] = cursor.split(":").map(Number);
+      if (version !== s.libraryVersion) return problem(409, "Library activity changed");
+      offset = from;
+    }
+    const all = s.library
+      .filter((i) => (!status || i.status === status) && (!query || i.title.toLowerCase().includes(query)))
+      .sort((a, b) => b.lastActivityAtUtc.localeCompare(a.lastActivityAtUtc));
+    const items = all.slice(offset, offset + pageSize);
+    const hasNextPage = offset + pageSize < all.length;
+    return json({
+      items,
+      page,
+      pageSize,
+      hasNextPage,
+      nextCursor: hasNextPage ? `${s.libraryVersion}:${offset + pageSize}` : null,
+      totalCount: cursor ? null : all.length,
+    });
+  }
+  if (method === "POST" && path === "/library/lookup") {
+    const items = z.array(z.object({ externalId: z.string() })).min(1).max(100).safeParse((await body(req)).items);
+    if (!items.success) return problem(400, "Invalid lookup");
+    const ids = new Set(items.data.map((i) => i.externalId));
+    return json(s.library.filter((i) => ids.has(i.externalId)).map((i) => ({ ...i, createdAtUtc: i.lastActivityAtUtc, updatedAtUtc: i.lastActivityAtUtc, isMetadataFallback: false })));
+  }
   if (method === "GET" && path === "/library/by-catalog") {
     const item = s.library.find((i) => i.externalId === url.searchParams.get("externalId"));
     return item ? json(item) : problem(404, "Not Found");
@@ -135,9 +187,22 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   if (method === "POST" && path === "/library") {
     const b = await body(req);
     const externalId = String(b.externalId ?? "");
+    const status = String(b.status ?? "planned");
+    if (!STATUSES.includes(status)) return problem(400, "Invalid status");
     if (s.library.some((i) => i.externalId === externalId)) return problem(409, "Conflict");
-    const item: Item = { id: randomUUID(), mediaType: "anime", provider: "tmdb", externalId, status: String(b.status ?? "planned"), lastActivityAtUtc: now() };
+    const item: Item = {
+      id: randomUUID(),
+      mediaType: "anime",
+      provider: "tmdb",
+      externalId,
+      title: `Title ${externalId}`,
+      artworkUrl: null,
+      status,
+      isFavorite: false,
+      lastActivityAtUtc: now(),
+    };
     s.library.push(item);
+    s.libraryVersion++;
     return json(item, 201);
   }
   m = path.match(/^\/library\/([^/]+)(\/status|\/episodes\/watched|\/episodes\/watched\/details)?$/);
@@ -149,11 +214,15 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
     if (method === "DELETE" && !m[2]) {
       s.library = s.library.filter((i) => i !== item);
       s.watched.delete(item.id);
+      s.libraryVersion++;
       return empty();
     }
     if (method === "PATCH" && m[2] === "/status") {
-      item.status = String((await body(req)).status ?? item.status);
+      const status = String((await body(req)).status ?? item.status);
+      if (!STATUSES.includes(status)) return problem(400, "Invalid status");
+      item.status = status;
       item.lastActivityAtUtc = now();
+      s.libraryVersion++;
       return empty();
     }
     if (method === "GET" && m[2] === "/episodes/watched") return json([...watched]);
@@ -164,6 +233,7 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       for (const id of ids) if (b.watched === false) watched.delete(id);
       else watched.add(id);
       item.lastActivityAtUtc = now();
+      s.libraryVersion++;
       return empty();
     }
   }
@@ -220,7 +290,10 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
     const id = Number(m[1]);
     if (method === "PUT") {
       const old = s.extra.get(id);
-      s.extra.set(id, { anilistId: id, state: String((await body(req)).state ?? "planning"), createdAtUtc: old?.createdAtUtc ?? now(), updatedAtUtc: now() });
+      const state = String((await body(req)).state ?? "planning");
+      // Contratto v1.1 §4: solo gli stati di AniGate, niente onHold.
+      if (!["watching", "completed", "dropped", "planning"].includes(state)) return problem(400, "Invalid state");
+      s.extra.set(id, { anilistId: id, state, createdAtUtc: old?.createdAtUtc ?? now(), updatedAtUtc: now() });
       return empty();
     }
     if (method === "DELETE") {
