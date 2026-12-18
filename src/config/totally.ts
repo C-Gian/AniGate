@@ -57,4 +57,8 @@ export const TOTALLY = {
   playbackBatch: 100,
   episodesBatch: 500,
   maxWatchSecondsPerEvent: 3_600,
+  /** Coda "lazy" del catalogo (task 014): al massimo tante richieste al minuto. */
+  lazyCatalogPerMinute: 30,
+  /** Pagine della libreria (Watchlist, Controlla traduzione) e riepilogo del profilo in cache (task 014). */
+  libraryPageTtlMs: 60_000,
 } as const;

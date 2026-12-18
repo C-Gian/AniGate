@@ -14,7 +14,12 @@ import { ProblemSchema, TokenResponseSchema, type TokenResponse } from "./schema
  * - Access token solo in memoria, per sessione; rinnovato 60 s prima della
  *   scadenza o dopo un 401 (una volta). Un solo refresh alla volta per sessione
  *   (ogni refresh consuma il token: usarlo due volte revoca la sessione).
- * - 429: si rispetta `Retry-After`. Catalogo: richieste in fila, una alla volta.
+ * - 429: si rispetta `Retry-After`. Catalogo: richieste in fila, una alla volta,
+ *   in due code (task 014): "user" (scritture, titolo aperto) passa sempre
+ *   davanti a "lazy" (calcoli a gruppi delle pagine a elenco), che fa al
+ *   massimo 30 richieste al minuto. Le altre rotte non passano da nessuna coda.
+ * - Task 014: una riga di log per ogni scrittura (metodo, percorso senza query,
+ *   esito HTTP, durata; per gli errori il `title` del ProblemDetails).
  * - Token, password e header `Authorization` mai in log né nei messaggi d'errore.
  */
 
@@ -24,13 +29,16 @@ export class TotallyError extends Error {
   readonly kind: TotallyErrorKind;
   readonly status?: number;
   readonly retryAfterMs?: number;
+  /** `title` del ProblemDetails, se c'era (per i log e i messaggi). */
+  readonly problemTitle?: string;
 
-  constructor(kind: TotallyErrorKind, message: string, status?: number, retryAfterMs?: number) {
+  constructor(kind: TotallyErrorKind, message: string, status?: number, retryAfterMs?: number, problemTitle?: string) {
     super(message);
     this.name = "TotallyError";
     this.kind = kind;
     this.status = status;
     this.retryAfterMs = retryAfterMs;
+    this.problemTitle = problemTitle;
   }
 }
 
@@ -60,17 +68,23 @@ export type SessionStore = {
 export type Caller = { sessionId: string; store: SessionStore };
 
 type AccessToken = { token: string; expiresAt: number };
+/** Coda del catalogo (task 014): una richiesta alla volta, "user" prima di "lazy". */
+export type CatalogPriority = "user" | "lazy";
+type CatalogJob = () => Promise<void>;
+type CatalogQueue = { busy: boolean; user: CatalogJob[]; lazy: CatalogJob[]; lazyStarts: number[]; timer: ReturnType<typeof setTimeout> | null };
 type ClientState = {
   access: Map<string, AccessToken>;
   refreshing: Map<string, Promise<string>>;
-  catalogTail: Promise<unknown>;
+  catalog: CatalogQueue;
 };
 type StateHolder = { __anigateTotally?: ClientState };
 
 /** Stato in memoria (sopravvive all'HMR di dev). */
 function state(): ClientState {
   const holder = globalThis as typeof globalThis & StateHolder;
-  holder.__anigateTotally ??= { access: new Map(), refreshing: new Map(), catalogTail: Promise.resolve() };
+  holder.__anigateTotally ??= { access: new Map(), refreshing: new Map(), catalog: { busy: false, user: [], lazy: [], lazyStarts: [], timer: null } };
+  // Stato creato prima del task 014 (HMR di dev): senza code.
+  holder.__anigateTotally.catalog ??= { busy: false, user: [], lazy: [], lazyStarts: [], timer: null };
   return holder.__anigateTotally;
 }
 
@@ -113,9 +127,13 @@ async function send(method: Method, path: string, body: unknown, token: string |
 
 async function statusError(response: Response, path: string): Promise<TotallyError> {
   let detail = "";
+  let title: string | undefined;
   try {
     const problem = ProblemSchema.safeParse(await response.json());
-    if (problem.success) detail = problem.data.detail || problem.data.title || "";
+    if (problem.success) {
+      detail = problem.data.detail || problem.data.title || "";
+      title = problem.data.title || undefined;
+    }
   } catch {
     // corpo vuoto o non JSON
   }
@@ -125,6 +143,7 @@ async function statusError(response: Response, path: string): Promise<TotallyErr
     `To:Tally ${route}: HTTP ${response.status}${detail ? ` (${detail.slice(0, 200)})` : ""}`,
     response.status,
     parseRetryAfter(response.headers.get("retry-after")),
+    title?.slice(0, 200),
   );
 }
 
@@ -215,15 +234,91 @@ export type CallOptions<T> = {
   schema?: z.ZodType<T>;
   /** Default: sì per GET/PUT/DELETE, no per POST/PATCH. */
   retry?: boolean;
-  /** "catalog": in fila con le altre richieste di catalogo, una alla volta. */
-  queue?: "catalog";
+  /** Richiesta di catalogo: in fila, una alla volta, nella coda indicata (task 014). */
+  catalog?: CatalogPriority;
 };
+
+/** Scritture: tutto tranne le letture (GET, `POST /library/lookup`) e l'autenticazione. */
+const isWrite = (method: Method, path: string) => method !== "GET" && !path.startsWith("/auth/") && path.split("?")[0] !== "/library/lookup";
+
+/** Cosa si scrive, in breve e senza dati sensibili: stato, lista o spunta degli episodi. */
+function logDetail(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const b = body as Record<string, unknown>;
+  if (typeof b.status === "string") return ` ${b.status}`;
+  if (typeof b.state === "string") return ` ${b.state}`;
+  if (typeof b.watched === "boolean") return ` watched=${b.watched}${Array.isArray(b.episodeIds) ? ` (${b.episodeIds.length})` : ""}`;
+  if (Array.isArray(b.items)) return ` (${b.items.length})`;
+  return "";
+}
+
+/** Una riga per scrittura: `[totally] PATCH /library/<id>/status inProgress → 200 (180 ms)`. */
+function logWrite(method: Method, path: string, body: unknown, started: number, outcome: string): void {
+  console.warn(`[totally] ${method} ${path.split("?")[0]}${logDetail(body)} → ${outcome} (${Date.now() - started} ms)`);
+}
+
+function outcomeOf(error: unknown): string {
+  if (error instanceof TotallyError) {
+    if (error.kind === "status") return `${error.status}${error.problemTitle ? ` "${error.problemTitle}"` : ""}`;
+    return error.kind === "timeout" ? "timeout" : error.kind === "invalid" ? "risposta non valida" : "errore di rete";
+  }
+  return error instanceof TotallySessionExpired ? "sessione scaduta" : "errore";
+}
+
+function pumpCatalog(): void {
+  const q = state().catalog;
+  if (q.busy) return;
+  let job = q.user.shift();
+  if (!job && q.lazy.length > 0) {
+    const now = Date.now();
+    q.lazyStarts = q.lazyStarts.filter((t) => now - t < 60_000);
+    if (q.lazyStarts.length >= TOTALLY.lazyCatalogPerMinute) {
+      // Limite della coda lazy: si riprova quando si libera un posto (le richieste "user" non aspettano il timer).
+      if (!q.timer) {
+        q.timer = setTimeout(() => {
+          q.timer = null;
+          pumpCatalog();
+        }, q.lazyStarts[0] + 60_000 - now + 10);
+        q.timer.unref?.();
+      }
+      return;
+    }
+    job = q.lazy.shift();
+    q.lazyStarts.push(now);
+  }
+  if (!job) return;
+  q.busy = true;
+  void job().finally(() => {
+    q.busy = false;
+    pumpCatalog();
+  });
+}
+
+function inCatalogQueue<T>(priority: CatalogPriority, run: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    state().catalog[priority].push(() => run().then(resolve, reject));
+    pumpCatalog();
+  });
+}
 
 /** Richiesta autenticata a To:Tally (`path` dopo `/api/v1`). */
 export async function totallyFetch<T = undefined>(caller: Caller, path: string, options: CallOptions<T> = {}): Promise<T> {
   const method = options.method ?? "GET";
   const retry = options.retry ?? (method === "GET" || method === "PUT" || method === "DELETE");
+  let lastStatus = 0;
   const run = async (): Promise<T> => {
+    if (!isWrite(method, path)) return attemptCall();
+    const started = Date.now();
+    try {
+      const result = await attemptCall();
+      logWrite(method, path, options.body, started, String(lastStatus));
+      return result;
+    } catch (error) {
+      logWrite(method, path, options.body, started, outcomeOf(error));
+      throw error;
+    }
+  };
+  const attemptCall = async (): Promise<T> => {
     let token = await accessToken(caller);
     let response = await send(method, path, options.body, token, retry);
     if (response.status === 401) {
@@ -239,12 +334,9 @@ export async function totallyFetch<T = undefined>(caller: Caller, path: string, 
         response = await send(method, path, options.body, token, retry);
       }
     }
+    lastStatus = response.status;
     if (!response.ok) throw await statusError(response, path);
     return parseBody(response, options.schema, path);
   };
-  if (options.queue !== "catalog") return run();
-  const s = state();
-  const result = s.catalogTail.then(run, run);
-  s.catalogTail = result.catch(() => undefined);
-  return result;
+  return options.catalog ? inCatalogQueue(options.catalog, run) : run();
 }
