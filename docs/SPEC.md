@@ -379,7 +379,12 @@ di Claude Design, export in `docs/design/`, fuori da git):
   pannello con le ultime e "Vedi tutte") e menu dell'avatar: avatar, nick e
   @nome utente sul pulsante; nel menu Profilo, Watchlist, Impostazioni,
   Esci (task 009: niente "Modifica profilo"; task 011: niente Cronologia).
-  Nessun link nella barra.
+  Nessun link nella barra. Task 012: icona e "AniGate" centrati in
+  verticale tra loro e con ricerca e avatar (il riquadro del testo è
+  tagliato all'altezza delle maiuscole). Sotto i 640 px: logo (solo
+  icona), icona della ricerca che apre la barra a tutta larghezza sopra
+  l'header (✕ o Esc chiudono; cambiando pagina si chiude), campanella e
+  avatar.
   Campo di ricerca (task 009): su `/search` mostra la `q` dell'URL (anche
   tornando indietro); uscendo da `/search` si svuota e il menu si chiude;
   aprendo un risultato dal menu istantaneo (clic o Invio) si svuota.
@@ -457,15 +462,17 @@ di Claude Design, export in `docs/design/`, fuori da git):
   mezzanotte UTC di due giorni fa); Settimana = somma dei trend degli ultimi
   7 giorni (finestra dalla mezzanotte UTC); Sempre = i più popolari di
   sempre.
-  Hero (task 011): solo titoli con un `bannerImage` largo almeno 1500 px
+  Hero (task 011; misure task 012): solo titoli con un `bannerImage` largo almeno 1500 px
   (dimensioni lette dal server, §8): AniList dà 24 candidati trending in
   uscita, il carousel ne tiene i primi 8 con un banner adatto; gli altri
   restano fuori. L'immagine riempie sempre tutta l'hero (`object-fit:
   cover`, centrata), con le sfumature scure per il testo; niente sfondi
-  sfocati né mezze immagini. Da 640 px il banner, con l'hero in proporzione
-  3:1 e altezza tra 520 px (560 da 1024 px) e 600 px, così il banner non
-  viene ingrandito troppo; sotto i 640 px `coverImage.extraLarge` con
-  ritaglio verso l'alto del viso/titolo, hero alto 600 px. `sizes="100vw"`,
+  sfocati né mezze immagini. Da bordo a bordo della finestra (task 012).
+  Da 640 px il banner, con l'hero alto 36vw tra 520 e 860 px; sotto i 640
+  px `coverImage.extraLarge` con ritaglio verso l'alto del viso/titolo in
+  una fascia corta in alto, testo sotto, pulsanti Play / Info / lista grandi
+  su una riga, niente frecce (swipe), indicatori con area di tocco di 40 px.
+  `sizes="100vw"`,
   qualità 85 (`images.qualities` = 75, 85), la prima slide caricata subito
   con priorità alta, mai ingrandite oltre la sorgente. Card e classifica
   usano `extraLarge` dove servono più pixel.
@@ -512,21 +519,26 @@ di Claude Design, export in `docs/design/`, fuori da git):
   visto), altrimenti il primo. Con `?info=1` (task 009) rimanda a
   `/watch/<anilistId>/<ep>?info=1#info`.
 - `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
-  Niente breadcrumb (task 009). In alto (task 007) il player a
-  sinistra e gli episodi a destra, alti uguali; sotto, a tutta larghezza,
-  la scheda (task 009): a sinistra la copertina con sotto le informazioni
-  (Uscita, Episodi, Punteggio, Preferiti, Studio, Durata; task 011: una
-  lista, una riga per voce con etichetta piccola e attenuata a sinistra e
-  valore a destra, separatori sottili, niente riquadri); a destra badge
-  formato e stato (etichette leggibili, niente episodio corrente: task 011),
-  titolo, generi, sinossi, poi i riquadri delle stagioni. Niente menu
-  watchlist né prossimo episodio nella scheda.
+  Niente breadcrumb (task 009). Da 1536 px (task 012) il player a
+  sinistra e gli episodi a destra, alti uguali, e sotto, a tutta larghezza,
+  la scheda; sotto i 1536 px (telefono, tablet, portatile piccolo) una
+  colonna: player a tutta larghezza, scheda, episodi (pannello alto al
+  massimo 36rem, numeri in colonne secondo la larghezza).
+  La scheda (task 012) in tre colonne da 1280 px: a sinistra solo la
+  copertina; al centro titolo, generi, sinossi e, staccati di 28 px, i
+  riquadri delle stagioni; a destra un pannello a parte con i badge di
+  formato e stato in alto (etichette leggibili, niente episodio corrente:
+  task 011) e sotto la lista Uscita, Episodi, Punteggio (evidenziato:
+  stella, valore grande, "/ 10"), Preferiti, Studio, Durata (una riga per
+  voce, etichetta attenuata a sinistra e valore a destra, separatori
+  sottili). Sotto i 1280 px una sotto l'altra: copertina e titolo
+  affiancati, pannello, sinossi, stagioni. Niente menu watchlist né
+  prossimo episodio nella scheda.
   Apertura veloce (task 009): la pagina aspetta solo il dettaglio AniList
   (una query); intestazione, scheda e layout arrivano subito, player,
   episodi e riquadri delle stagioni in streaming ognuno col suo skeleton.
   `?info=1` (pulsante Info del carousel): la card info in vista e niente
-  autoplay per quell'apertura. Sotto i 1024 px gli
-  episodi vanno sotto il player. Player: hls.js con controlli propri
+  autoplay per quell'apertura. Player: hls.js con controlli propri
   (play/pausa, volume, tempo, ±10 s, impostazioni con qualità / velocità /
   sottotitoli, PiP, schermo intero, scorciatoie da tastiera funzionanti ma
   non scritte), ripresa, salvataggio del progresso con la durata, prefetch
@@ -536,7 +548,9 @@ di Claude Design, export in `docs/design/`, fuori da git):
   intro/outro e Auto skip restano). Selettore di sorgente ("Episodio non funziona? Prova un'altra
   sorgente": la sorgente scelta, `?source=`, va provata per prima) dentro il
   player, in alto a sinistra; se il player non c'è (episodio non
-  riproducibile) sta sotto il messaggio. Controlli e sorgenti visibili in
+  riproducibile) sta sotto il messaggio. Aspetto (task 012): voci compatte
+  che vanno a capo senza mai uscire, la corrente piena; dentro il player
+  sotto i 640 px un menu a tendina nativo (`<details>`) con le stesse voci. Controlli e sorgenti visibili in
   pausa, col mouse sul video o usando la tastiera (anche con il focus da
   tastiera su un controllo); in riproduzione spariscono dopo 3 s senza mouse
   né tasti (dissolvenza 200 ms). Sotto il player una riga sottile: toggle
@@ -558,8 +572,10 @@ di Claude Design, export in `docs/design/`, fuori da git):
   anime collegati, in ordine cronologico, un riquadro per titolo con
   etichetta breve ("Season N" per gli anelli TV / TV corto / ONA della
   catena, altrimenti il formato: "Movie", "OVA"…) e anno, cliccabile,
-  l'attuale evidenziato; vanno a capo con uno scorrimento orizzontale.
-  Senza altri titoli non compare nulla. Sotto la scheda i consigliati.
+  l'attuale evidenziato; una riga che scorre in orizzontale dentro la
+  scheda (mai la pagina), riquadri con più spazio interno (task 012).
+  Senza altri titoli non compare nulla. Sotto la scheda i consigliati,
+  al massimo 7 (task 012).
   Auto skip: AniList non ha i tempi dell'opening. Fino al task 007 lo si
   imparava premendo "Salta 85 s" (`openingAt.<anilistId>`, sincronizzato).
   Dal task 008 il pulsante non c'è più: Auto skip usa solo gli `openingAt`
@@ -570,7 +586,8 @@ di Claude Design, export in `docs/design/`, fuori da git):
   visti; barra di distribuzione con legenda; watchlist a schede (le 4
   liste) con ricerca per titolo, ordinamento (data di aggiunta, titolo,
   punteggio, anno) crescente o decrescente, tabella (#, copertina, titolo,
-  punteggio AniList, tipo, episodi, anno) e, in ogni scheda, l'opzione
+  punteggio AniList, tipo, episodi, anno; su telefono scorre in
+  orizzontale dentro il suo riquadro, task 012) e, in ogni scheda, l'opzione
   "Ricevi notifiche per gli elementi di questa lista"; activity calendar
   delle ultime 60 settimane (7 righe). Task 011: minuti guardati per giorno.
   Il player conta il tempo di riproduzione reale (solo mentre il video va:
@@ -626,7 +643,25 @@ di Claude Design, export in `docs/design/`, fuori da git):
 Tema scuro (unico), stile catalogo, design system del task 007: token
 (colori, font, spazi, raggi, ombre) in `src/app/globals.css`, componenti
 shadcn/ui restilizzati in `src/components/ui/`; `cn` (`src/lib/utils.ts`)
-conosce la scala tipografica e i token del design. Animazioni ammesse, tutte
+conosce la scala tipografica e i token del design.
+Layout e misure (task 012, zoom 100%):
+- Nessun contenitore centrato con larghezza massima: le pagine usano tutta
+  la larghezza con un margine laterale unico, `--spacing-gutter` (classe
+  `px-gutter`, `CONTAINER` in `src/components/layout/container.ts`):
+  16 px su telefono, 24 px da 640 px (tablet, portatile piccolo), 48 px da
+  1536 px. L'hero della home va da bordo a bordo.
+- Scala tipografica e misure di layout sono token del tema, in rem, solo in
+  `globals.css` (niente `text-[Npx]` nei componenti). Scala
+  dell'interfaccia: `font-size` di `html` 16 px fino a 1599 px di finestra,
+  poi 18 px (da 1600), 20 px (da 1900), 22 px (da 2400); testi, spazi,
+  card, hero e player crescono insieme, i breakpoint restano quelli di
+  Tailwind.
+- Griglie di card a colonne automatiche (`auto-fill`, card larghe almeno
+  6.5rem su telefono, 9.5rem dopo): il numero di card segue la larghezza;
+  i consigliati al massimo 7 colonne. Righe orizzontali a scorrimento.
+- Nessuno scorrimento orizzontale della pagina a 2560×1440, 1920×1080,
+  1366×768 e 390×844: righe e tabelle scorrono dentro il loro riquadro.
+  Su telefono le aree di tocco sono di almeno 40 px. Animazioni ammesse, tutte
 spente con `prefers-reduced-motion`: hover, pressione, menu e schede
 150–200 ms; slide del carousel 400 ms; sheen degli skeleton 1,4 s;
 sollevamento delle card al passaggio. Stati di caricamento, vuoti, di errore e
