@@ -24,8 +24,9 @@ type Outcome = Awaited<ReturnType<typeof setWatchlistStateAction>>;
 /** Testo breve dell'esito di una scrittura (task 014, punto 6). */
 function outcomeText(o: Outcome, t: (key: MessageKey, vars?: Record<string, string | number>) => string): { text: string; error: boolean } | null {
   switch (o.result) {
-    case "saved":
-      return { text: t("list.saved"), error: false };
+    // Task 015: se va tutto bene nessun messaggio, cambia solo lo stato.
+    case "serverState":
+      return { text: t(o.state === "completed" ? "list.keptCompleted" : "list.keptState", { state: t(WATCHLIST_LABEL_KEYS[o.state]) }), error: false };
     case "localOnly":
       return { text: t("list.localOnly"), error: false };
     case "queued":
@@ -41,8 +42,8 @@ function outcomeText(o: Outcome, t: (key: MessageKey, vars?: Record<string, stri
 
 /**
  * "Aggiungi alla lista" con menu delle 5 liste di To:Tally (e "Rimuovi" se il
- * titolo è già in una lista). Task 014: sotto il menu l'esito della scrittura
- * ("Salvato su To:Tally", "Salvato solo su AniGate…", "in coda" o l'errore);
+ * titolo è già in una lista). Task 015: sotto il menu solo i messaggi utili
+ * ("Non collegato a To:Tally", "in coda", stato tenuto dal server o l'errore);
  * per i titoli solo su AniGate (`extraOnly`) "On hold" è disattivato. Aspetto (task 007): `soft` con chevron; in una lista mostra il
  * suo nome con la spunta su fondo accento tenue. `variant="hero"`: solo icona,
  * vetro, angoli `sm` da 46px (sopra il banner); il nome resta per i lettori di schermo.
@@ -82,6 +83,8 @@ export function AddToListMenu({
         if (window.confirm(t("totally.confirmRemove"))) choose(next, true);
         return;
       }
+      // Stato tenuto da To:Tally (task 015): il menu mostra quello vero.
+      if (result.result === "serverState") setCurrent(result.state);
       setMessage(outcomeText(result, t));
     });
   const text = current ? t(WATCHLIST_LABEL_KEYS[current]) : t("list.add");

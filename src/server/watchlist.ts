@@ -8,6 +8,7 @@ import { flushProgress, positionsFor, setWatchedPosition } from "./progress";
 import { nowIso } from "./time";
 import {
   addToLibrary,
+  clearEpisodesWatched,
   deleteExtraWatchlist,
   deleteLibraryItem,
   getExtraWatchlist,
@@ -20,7 +21,7 @@ import {
   watchedEpisodeIds,
 } from "./totally/api";
 import { isTransient, TotallyError, type Caller } from "./totally/client";
-import { cachedMapping, cachedReverse, getMapping, type Mapping } from "./totally/mapping";
+import { cachedMapping, cachedReverse, cachedUnmatched, EXTERNAL_ID, getMapping, lastAiredRegularEpisode, type Mapping } from "./totally/mapping";
 import { enqueue } from "./totally/outbox";
 import { cachedRead, invalidateRead, invalidateReadPrefix } from "./totally/read-cache";
 import type { LibraryItem, TotallyStatus } from "./totally/schemas";
@@ -62,6 +63,22 @@ export type TitleState = { state: WatchlistState | null; extraOnly: boolean };
 
 const noTmdb = (m: Mapping) => m.kind === "none" || !m.externalId;
 
+// --- Collegamento manuale (task 015, punto 2c) ----------------------------------------
+
+/** Impostazione AniGate (contratto §2) con il collegamento scelto a mano: `"tv:<id>"`/`"movie:<id>"`. */
+const tmdbLinkKey = (anilistId: number) => `tmdbLink.${anilistId}`;
+
+/** Collegamento manuale dell'utente, se c'è e ha una forma valida. */
+export async function manualLinkOf(user: User, anilistId: number): Promise<string | null> {
+  const value = await getUserSetting(user, tmdbLinkKey(anilistId)).catch(() => undefined);
+  return typeof value === "string" && EXTERNAL_ID.test(value) ? value : null;
+}
+
+/** Traduzione di un titolo per questo utente: tiene conto del collegamento manuale. */
+export async function mappingOf(user: User, anilistId: number, options: { refresh?: boolean; priority?: "user" | "lazy" } = {}): Promise<Mapping> {
+  return getMapping(callerOf(user), anilistId, { ...options, manual: await manualLinkOf(user, anilistId) });
+}
+
 // --- Letture (cache breve) -----------------------------------------------------------
 
 const entryKey = (externalId: string) => `entry:${externalId}`;
@@ -82,11 +99,12 @@ async function watchedOf(user: User, item: LibraryItem): Promise<Set<string>> {
  * `GET /library/by-catalog`. Senza TMDB: la extra-watchlist.
  */
 export async function getTitleState(user: User, anilistId: number): Promise<TitleState> {
-  const mapping = await getMapping(callerOf(user), anilistId);
-  if (noTmdb(mapping)) {
-    const extra = (await extraList(user)).find((e) => e.anilistId === anilistId);
-    return { state: extra && isWatchlistState(extra.state) ? extra.state : null, extraOnly: true };
-  }
+  const mapping = await mappingOf(user, anilistId);
+  const extra = (await extraList(user)).find((e) => e.anilistId === anilistId);
+  if (noTmdb(mapping)) return { state: extra && isWatchlistState(extra.state) ? extra.state : null, extraOnly: true };
+  if (extra) await moveExtraToLibrary(callerOf(user), user, anilistId, mapping.externalId as string, extra.state).catch((error: unknown) => {
+    console.warn(`[watchlist] ${anilistId}: spostamento nella libreria To:Tally non riuscito: ${error instanceof Error ? error.message : String(error)}`);
+  });
   const entry = await entryFor(user, mapping.externalId as string);
   return { state: entry ? STATUS_TO_STATE[entry.status] : null, extraOnly: false };
 }
@@ -279,12 +297,47 @@ export function isTransientWrite(error: unknown): boolean {
 }
 
 /**
- * Applica uno stato (o "none" = rimuovi) su To:Tally, così com'è. Usata anche
- * dalla coda di uscita. Titolo con ID TMDB: `POST /library` (409 →
- * `by-catalog`) o `PATCH status`; rimozione = `DELETE` della voce. Senza TMDB:
- * extra-watchlist. Ritorna dove è stato salvato.
+ * Spostamento automatico (task 015, punto 2b): un titolo della extra-watchlist
+ * che ora ha un collegamento passa nella libreria To:Tally con lo stesso stato
+ * (se la serie non c'è già: altrimenti vale lo stato della serie) e lascia la
+ * extra-watchlist. Una volta sola: dopo non è più nella extra-watchlist.
  */
-export async function applyWatchlistState(caller: Caller, user: { id: string }, anilistId: number, state: string): Promise<"library" | "extra"> {
+async function moveExtraToLibrary(caller: Caller, user: { id: string }, anilistId: number, externalId: string, state: string): Promise<void> {
+  if (isWatchlistState(state) && !(await libraryByCatalog(caller, externalId))) await addToLibrary(caller, externalId, STATE_TO_STATUS[state]);
+  await deleteExtraWatchlist(caller, anilistId);
+  console.warn(`[watchlist] ${anilistId} spostato dalla extra-watchlist alla libreria To:Tally (${externalId}, ${state})`);
+  invalidateUser(user, externalId);
+}
+
+/**
+ * Prima di lasciare Completed (task 015, punto 1): To:Tally rimette sempre
+ * `completed` quando tutti gli episodi regolari sono visti. Verso Watching,
+ * On hold o Dropped si toglie la spunta all'ultimo episodio regolare uscito
+ * (stagione più alta); verso Planned si tolgono tutte le spunte.
+ */
+async function leaveCompleted(caller: Caller, entry: LibraryItem, externalId: string, status: TotallyStatus): Promise<void> {
+  if (entry.status !== "completed" || status === "completed" || !externalId.startsWith("tv:")) return;
+  if (status === "planned") {
+    await clearEpisodesWatched(caller, entry.id);
+    return;
+  }
+  const last = await lastAiredRegularEpisode(caller, Number(externalId.slice(3)));
+  if (!last) return;
+  const watched = new Set(await watchedEpisodeIds(caller, entry.id));
+  if (watched.has(last)) await setEpisodesWatched(caller, entry.id, [last], false);
+}
+
+/** Dove è finita una scrittura e, se diverso da quello chiesto, lo stato che To:Tally ha tenuto. */
+export type Applied = { where: "library" | "extra"; actual?: WatchlistState };
+
+/**
+ * Applica uno stato (o "none" = rimuovi) su To:Tally. Usata anche dalla coda
+ * di uscita. Titolo con collegamento: `POST /library` (409 → `by-catalog`) o
+ * `PATCH status`, poi si rilegge la voce; rimozione = `DELETE` della voce.
+ * Senza collegamento: extra-watchlist. Se il titolo era nella extra-watchlist e
+ * ora è collegato, ne esce (punto 2b).
+ */
+export async function applyWatchlistState(caller: Caller, user: { id: string }, anilistId: number, state: string): Promise<Applied> {
   if (state !== "none" && !isWatchlistState(state)) throw new Error(`stato non valido: ${state}`);
   const mapping = await getMapping(caller, anilistId, { priority: "user" });
   if (noTmdb(mapping)) {
@@ -292,28 +345,41 @@ export async function applyWatchlistState(caller: Caller, user: { id: string }, 
     else if (!isExtraState(state)) throw new OnHoldNotAllowedError();
     else await putExtraWatchlist(caller, anilistId, state);
     invalidateUser(user);
-    return "extra";
+    return { where: "extra" };
   }
   const externalId = mapping.externalId as string;
+  const inExtra = (await getExtraWatchlist(caller)).some((e) => e.anilistId === anilistId);
   const entry = await libraryByCatalog(caller, externalId);
+  let actual: WatchlistState | undefined;
   if (state === "none") {
     if (entry) await deleteLibraryItem(caller, entry.id);
   } else {
     const status = STATE_TO_STATUS[state as WatchlistState];
-    if (!entry) {
+    let item = entry;
+    if (!item) {
       const added = await addToLibrary(caller, externalId, status);
-      if (!added.created && added.item.status !== status) await setLibraryStatus(caller, added.item.id, status);
-    } else if (entry.status !== status) {
-      await setLibraryStatus(caller, entry.id, status);
+      item = added.created ? null : added.item;
+    }
+    if (item && item.status !== status) {
+      await leaveCompleted(caller, item, externalId, status);
+      await setLibraryStatus(caller, item.id, status);
+      const after = await libraryByCatalog(caller, externalId);
+      if (after && after.status !== status) actual = STATUS_TO_STATE[after.status];
     }
   }
+  if (inExtra) {
+    await deleteExtraWatchlist(caller, anilistId);
+    console.warn(`[watchlist] ${anilistId} tolto dalla extra-watchlist: ora è collegato a ${externalId}`);
+  }
   invalidateUser(user, externalId);
-  return "library";
+  return { where: "library", actual };
 }
 
 /** Esito di una scrittura dell'utente, mostrato sotto il menu o sul controllo. */
 export type WriteOutcome =
   | { result: "saved" }
+  /** To:Tally ha tenuto un altro stato (es. Completed con tutti gli episodi visti). */
+  | { result: "serverState"; state: WatchlistState }
   | { result: "localOnly" }
   | { result: "queued" }
   | { result: "needsConfirm" }
@@ -332,7 +398,7 @@ function errorOutcome(error: unknown): WriteOutcome {
  * traduzione non si può calcolare ora, si chiede conferma comunque.
  */
 async function removalNeedsConfirm(user: User, anilistId: number): Promise<boolean> {
-  const mapping = await getMapping(callerOf(user), anilistId, { priority: "user" }).catch(() => null);
+  const mapping = await mappingOf(user, anilistId, { priority: "user" }).catch(() => null);
   return !mapping || !noTmdb(mapping);
 }
 
@@ -340,8 +406,13 @@ async function removalNeedsConfirm(user: User, anilistId: number): Promise<boole
 export async function setWatchlistState(user: User, anilistId: number, state: WatchlistState | "none", confirmed = false): Promise<WriteOutcome> {
   if (state === "none" && !confirmed && (await removalNeedsConfirm(user, anilistId))) return { result: "needsConfirm" };
   try {
-    const where = await applyWatchlistState(callerOf(user), user, anilistId, state);
-    return { result: where === "extra" ? "localOnly" : "saved" };
+    await mappingOf(user, anilistId, { priority: "user" });
+    const applied = await applyWatchlistState(callerOf(user), user, anilistId, state);
+    if (applied.actual) {
+      console.warn(`[watchlist] ${anilistId} → ${state}: To:Tally ha tenuto ${applied.actual}`);
+      return { result: "serverState", state: applied.actual };
+    }
+    return { result: applied.where === "extra" ? "localOnly" : "saved" };
   } catch (error) {
     if (!isTransientWrite(error)) {
       console.warn(`[watchlist] ${anilistId} → ${state} non salvato: ${error instanceof Error ? error.message : String(error)}`);
@@ -375,6 +446,7 @@ export async function markEpisodeWatched(caller: Caller, user: { id: string }, a
 /** Dal player, al 75%: tracking dell'episodio visto, subito; in coda se To:Tally non risponde. */
 export async function trackWatched(user: User, anilistId: number, episode: number): Promise<void> {
   try {
+    await mappingOf(user, anilistId, { priority: "user" });
     await markEpisodeWatched(callerOf(user), user, anilistId, episode, true);
   } catch (error) {
     if (isTransientWrite(error)) enqueue(user, "watched", { anilistId, episode, watched: true }, error);
@@ -411,6 +483,7 @@ async function setUnwatched(user: User, anilistId: number, episode: number, unwa
  */
 export async function setEpisodeWatched(user: User, anilistId: number, episode: number, watched: boolean): Promise<WriteOutcome> {
   try {
+    await mappingOf(user, anilistId, { priority: "user" });
     if (watched) await setWatchedPosition(user, anilistId, episode, nowIso());
     const tracked = await markEpisodeWatched(callerOf(user), user, anilistId, episode, watched).catch((error: unknown) => {
       if (!isTransientWrite(error)) throw error;
@@ -440,7 +513,7 @@ export async function watchedEpisodesFor(user: User, anilistId: number): Promise
   const positions = await positionsFor(user, anilistId);
   const unwatched = await unwatchedOf(user, anilistId).catch(() => new Set<number>());
   const byPosition = [...positions.values()].filter((p) => p.watchedAtUtc && !unwatched.has(p.episode)).map((p) => p.episode);
-  const mapping = await getMapping(callerOf(user), anilistId).catch(() => null);
+  const mapping = await mappingOf(user, anilistId).catch(() => null);
   if (!mapping || mapping.kind !== "tv" || noTmdb(mapping)) return new Set(byPosition);
   const entry = await entryFor(user, mapping.externalId as string);
   const watched = entry ? await watchedOf(user, entry) : new Set<string>();
@@ -449,4 +522,55 @@ export async function watchedEpisodesFor(user: User, anilistId: number): Promise
     ...mapping.episodes.filter((e) => watched.has(e.trackingId)).map((e) => e.anilist),
     ...byPosition.filter((n) => !translated.has(n)),
   ]);
+}
+
+// --- Collega a mano (task 015, punto 2c) ------------------------------------------------
+
+/**
+ * Salva (o con null toglie) il collegamento manuale `tmdbLink.<anilistId>`,
+ * ricalcola la traduzione e applica lo spostamento automatico (2b).
+ */
+export async function setManualLink(user: User, anilistId: number, externalId: string | null): Promise<WriteOutcome> {
+  if (externalId !== null && !EXTERNAL_ID.test(externalId)) return { result: "error", message: "collegamento non valido" };
+  try {
+    await setUserSetting(user, tmdbLinkKey(anilistId), externalId ?? undefined);
+    console.warn(`[watchlist] ${anilistId}: collegamento manuale ${externalId ?? "tolto"}`);
+    const mapping = await getMapping(callerOf(user), anilistId, { refresh: true, priority: "user", manual: externalId });
+    invalidateUser(user, mapping.externalId);
+    if (!noTmdb(mapping)) await getTitleState(user, anilistId);
+    return { result: noTmdb(mapping) ? "localOnly" : "saved" };
+  } catch (error) {
+    console.warn(`[watchlist] ${anilistId}: collegamento manuale non salvato: ${error instanceof Error ? error.message : String(error)}`);
+    return errorOutcome(error);
+  }
+}
+
+// --- Titoli da collegare (task 015, punto 4) -----------------------------------------------
+
+export type LinkProblem =
+  | { kind: "notLinked"; anilistId: number; title: string; coverUrl: string | null; state: string }
+  | { kind: "unmatched"; anilistId: number; title: string; coverUrl: string | null; mapping: Mapping };
+
+/**
+ * Titoli con un problema, senza calcoli nuovi: quelli della extra-watchlist
+ * (non collegati a To:Tally, una lettura in cache breve) e le traduzioni già in
+ * cache con episodi usciti non abbinati. Ordine: prima i non collegati, poi per titolo.
+ */
+export async function linkProblems(user: User): Promise<LinkProblem[]> {
+  const extra = (await extraList(user)).filter((e) => isWatchlistState(e.state));
+  await ensureMedia(extra.map((e) => e.anilistId));
+  const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title);
+  const notLinked: LinkProblem[] = extra
+    .map((e) => {
+      const m = getMediaByAnilistId(e.anilistId);
+      return { kind: "notLinked" as const, anilistId: e.anilistId, title: m?.title ?? `AniList #${e.anilistId}`, coverUrl: m?.coverUrl ?? null, state: e.state };
+    })
+    .sort(byTitle);
+  const unmatched: LinkProblem[] = cachedUnmatched()
+    .map((mapping) => {
+      const m = getMediaByAnilistId(mapping.anilistId);
+      return { kind: "unmatched" as const, anilistId: mapping.anilistId, title: m?.title ?? `AniList #${mapping.anilistId}`, coverUrl: m?.coverUrl ?? null, mapping };
+    })
+    .sort(byTitle);
+  return [...notLinked, ...unmatched];
 }
