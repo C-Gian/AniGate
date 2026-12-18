@@ -16,8 +16,8 @@ import { getMediaById } from "@/server/media";
 import { flushProgress, localDay, saveProgress } from "@/server/progress";
 import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time";
 import { setPreference } from "@/server/preferences";
-import { getMapping } from "@/server/totally/mapping";
-import { setWatchlistState, trackWatched, WATCHLIST_STATES } from "@/server/watchlist";
+import { EXTERNAL_ID, reverseAnilist, translateInBackground, translateLibraryEntry } from "@/server/totally/mapping";
+import { setEpisodeWatched, setWatchlistState, trackWatched, WATCHLIST_STATES, type WriteOutcome } from "@/server/watchlist";
 
 /**
  * Server action: unico punto d'ingresso delle mutazioni dalla UI. Input sempre
@@ -31,7 +31,8 @@ const Id = z.coerce.number().int().positive();
  * secondi di riproduzione reale dall'ultimo salvataggio, sommati al giorno di
  * oggi per l'activity calendar. Task 013: tutto nella coda di uscita verso
  * To:Tally (al massimo ogni 30 s); `flush` (pausa, fine, cambio episodio,
- * uscita) manda subito. Episodio appena visto (oltre l'80%): tracking To:Tally.
+ * uscita) manda subito. Episodio appena visto (task 014: al 75%): posizione e
+ * tracking To:Tally partono subito, non dopo 30 s.
  */
 export async function saveProgressAction(
   mediaId: number,
@@ -57,7 +58,7 @@ export async function saveProgressAction(
   const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds);
   addWatchSeconds(user, localDay(new Date()), input.watchedSeconds);
   if (nowWatched) await trackWatched(user, anilistId, input.episode);
-  if (input.flush) await flushProgress(user);
+  if (input.flush || nowWatched) await flushProgress(user);
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {
@@ -73,17 +74,33 @@ export async function prefetchNextAction(mediaId: number, episode: number): Prom
 }
 
 /**
- * Menu "Aggiungi alla lista": una delle 4 liste, oppure "none" per togliere il
- * titolo. Task 013: togliere una stagione che fa parte di una serie con altri
- * episodi visti rimuove tutta la serie da To:Tally: serve `confirmed`.
+ * Menu "Aggiungi alla lista": una delle 5 liste, oppure "none" per togliere il
+ * titolo. Task 014: togliere un titolo con ID TMDB rimuove la serie da
+ * To:Tally (anche dall'app, con gli episodi visti): serve `confirmed`.
+ * Restituisce l'esito, che il menu mostra sotto di sé.
  */
-export async function setWatchlistStateAction(mediaId: number, state: string, confirmed = false): Promise<{ needsConfirm: boolean }> {
+export async function setWatchlistStateAction(mediaId: number, state: string, confirmed = false): Promise<WriteOutcome> {
   const user = await requireUser();
   const input = z.object({ mediaId: Id, state: z.enum([...WATCHLIST_STATES, "none"]), confirmed: z.boolean() }).parse({ mediaId, state, confirmed });
   const anilistId = getMediaById(input.mediaId)?.anilistId;
   if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
   const result = await setWatchlistState(user, anilistId, input.state, input.confirmed);
-  if (!result.needsConfirm) revalidatePath("/", "layout");
+  if (result.result !== "needsConfirm") revalidatePath("/", "layout");
+  return result;
+}
+
+/**
+ * Controllo "Visto / Non visto" della lista episodi (task 014, punto 7):
+ * segna o toglie la spunta su To:Tally (o solo su AniGate per i titoli senza
+ * TMDB) e aggiorna la posizione.
+ */
+export async function setEpisodeWatchedAction(mediaId: number, episode: number, watched: boolean): Promise<WriteOutcome> {
+  const user = await requireUser();
+  const input = z.object({ mediaId: Id, episode: Id, watched: z.boolean() }).parse({ mediaId, episode, watched });
+  const anilistId = getMediaById(input.mediaId)?.anilistId;
+  if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
+  const result = await setEpisodeWatched(user, anilistId, input.episode, input.watched);
+  revalidatePath(`/watch/${anilistId}`, "layout");
   return result;
 }
 
@@ -153,9 +170,42 @@ export async function loadMoreScheduleAction(day: string, offset: number): Promi
   return scheduleBlock(input.day, input.offset, f);
 }
 
-/** "Controlla traduzione" (task 013, blocco H): ricalcola la traduzione di un titolo. Nessuna scrittura su To:Tally. */
-export async function recalcMappingAction(formData: FormData): Promise<void> {
+/**
+ * "Controlla traduzione" (task 014): "Calcola" / "Ricalcola" di una riga,
+ * subito (coda "user"). Nessuna scrittura su To:Tally.
+ */
+export async function computeMappingAction(formData: FormData): Promise<void> {
   const user = await requireUser();
-  await getMapping(callerOf(user), Id.parse(formData.get("anilistId")), { refresh: true });
+  const externalId = z.string().regex(EXTERNAL_ID).parse(formData.get("externalId"));
+  const refresh = formData.get("refresh") === "1";
+  try {
+    await translateLibraryEntry(callerOf(user), externalId, { refresh, priority: "user" });
+  } catch (error) {
+    console.warn(`[mapping] traduzione di ${externalId} non calcolata: ${error instanceof Error ? error.message : String(error)}`);
+  }
   revalidatePath("/settings/totally");
+}
+
+/** "Calcola questa pagina" (task 014): le righe non calcolate partono in background nella coda lazy. */
+export async function computeMappingPageAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const ids = z.array(z.string().regex(EXTERNAL_ID)).max(50).parse(formData.getAll("externalId"));
+  translateInBackground(callerOf(user), ids);
+  revalidatePath("/settings/totally");
+}
+
+/**
+ * Watchlist (task 014): anime AniList di una riga visibile della libreria,
+ * chiesto dal client una riga alla volta. Legge prima la cache; `undefined` se
+ * ora non si può sapere (AniZip non raggiungibile: la riga resta col link
+ * `/totally/open/…`).
+ */
+export async function resolveAnilistAction(externalId: string): Promise<number | null | undefined> {
+  await requireUser();
+  const id = z.string().regex(EXTERNAL_ID).parse(externalId);
+  try {
+    return await reverseAnilist(id);
+  } catch {
+    return undefined;
+  }
 }

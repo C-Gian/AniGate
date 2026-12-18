@@ -5,6 +5,7 @@ import { TOTALLY } from "@/config/totally";
 import { anySessionOf, callerOf, isLiveSession } from "../account/sessions";
 import { getDb } from "../db/client";
 import { outbox } from "../db/schema";
+import { UpstreamError } from "../http";
 import { isoIn, nowIso } from "../time";
 import { postWatchTime, putPlayback } from "./api";
 import { isTransient, TotallyError, totallyFetch, TotallySessionExpired, type Caller } from "./client";
@@ -30,7 +31,7 @@ type Who = { id: string; sessionId: string };
 const PlaybackPayload = z.object({ items: z.array(PlaybackItemSchema) });
 const WatchTimePayload = z.object({ day: z.string(), seconds: z.number().int().min(1), eventId: z.uuid().nullable() });
 const WatchlistPayload = z.object({ anilistId: z.number().int().positive(), state: z.string() });
-const WatchedPayload = z.object({ anilistId: z.number().int().positive(), episode: z.number().int().min(1) });
+const WatchedPayload = z.object({ anilistId: z.number().int().positive(), episode: z.number().int().min(1), watched: z.boolean().default(true) });
 const SettingPayload = z.object({ key: z.string(), value: z.string().nullable() });
 const RequestPayload = z.object({ method: z.enum(["PUT", "DELETE", "PATCH", "POST"]), path: z.string().startsWith("/"), body: z.unknown().optional() });
 
@@ -145,7 +146,7 @@ async function send(caller: Caller, user: Who, kind: string, raw: string, rowId:
     case "watched": {
       const p = WatchedPayload.parse(payload);
       const { markEpisodeWatched } = await import("../watchlist");
-      await markEpisodeWatched(caller, user, p.anilistId, p.episode);
+      await markEpisodeWatched(caller, user, p.anilistId, p.episode, p.watched);
       return;
     }
     case "setting": {
@@ -199,9 +200,14 @@ async function processFresh(row: typeof outbox.$inferSelect, preferredSession: s
     return;
   }
   const user = { id: row.userId, sessionId };
+  const attempt = row.attempts + 1;
+  const started = Date.now();
+  // Task 014: una riga per tentativo (n, esito, durata); le richieste HTTP hanno già la loro.
+  const log = (outcome: string) => console.warn(`[outbox] voce ${row.id} (${row.kind}) tentativo ${attempt} → ${outcome} (${Date.now() - started} ms)`);
   try {
     await send(callerOf(user), user, row.kind, row.payload, row.id);
     db.delete(outbox).where(eq(outbox.id, row.id)).run();
+    log("inviata");
     if (row.kind === "playback") {
       const { rememberSentPlayback } = await import("../progress");
       rememberSentPlayback(user, PlaybackPayload.parse(JSON.parse(row.payload)).items);
@@ -209,16 +215,18 @@ async function processFresh(row: typeof outbox.$inferSelect, preferredSession: s
     if (row.kind === "watch-time") invalidateReadPrefix(user, "watch-time:");
   } catch (error) {
     if (error instanceof TotallySessionExpired) {
+      log("sessione scaduta, si riprova tra 60 s");
       db.update(outbox).set({ nextAttemptAt: isoIn(60_000) }).where(eq(outbox.id, row.id)).run();
       return;
     }
-    if (isTransient(error)) {
-      const attempts = row.attempts + 1;
-      db.update(outbox).set({ attempts, nextAttemptAt: isoIn(retryDelay(attempts, error)) }).where(eq(outbox.id, row.id)).run();
+    if (isTransient(error) || (error instanceof UpstreamError && error.kind !== "invalid" && (error.status === undefined || error.status === 429 || error.status >= 500))) {
+      const delay = retryDelay(attempt, error);
+      log(`${error instanceof Error ? error.message : String(error)}, nuovo tentativo tra ${Math.round(delay / 1000)} s`);
+      db.update(outbox).set({ attempts: attempt, nextAttemptAt: isoIn(delay) }).where(eq(outbox.id, row.id)).run();
       return;
     }
     // 4xx (es. 400 per data futura o episodio non uscito): non si ritenta, si scarta e si registra.
-    console.warn(`[outbox] scartata la voce ${row.id} (${row.kind}): ${error instanceof Error ? error.message : String(error)}`);
+    log(`scartata: ${error instanceof Error ? error.message : String(error)}`);
     db.delete(outbox).where(eq(outbox.id, row.id)).run();
   }
 }
