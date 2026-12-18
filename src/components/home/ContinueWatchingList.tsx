@@ -33,6 +33,12 @@ function ProgressBar({ position, duration, label }: { position: number; duration
 export type ContinueCard = ProgressEntry & { bannerUrl: string | null };
 
 const ART_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+/**
+ * Il banner (circa 19:4) in una card 16:9 con `object-cover` viene mostrato
+ * largo circa 2,7 volte la card: `sizes` lo dice a next/image, altrimenti
+ * scaricherebbe una versione larga quanto la card e la ingrandirebbe (sgranata).
+ */
+const BANNER_SIZES = "(min-width: 1024px) 67vw, (min-width: 640px) 89vw, 134vw";
 
 /**
  * Immagine della card 16:9: il `bannerImage` (orizzontale) che riempie la
@@ -41,7 +47,7 @@ const ART_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
  * Mai le miniature degli episodi.
  */
 function CardArt({ item }: { item: ContinueCard }) {
-  if (item.bannerUrl) return <ArtImage src={item.bannerUrl} alt={item.title} sizes={ART_SIZES} />;
+  if (item.bannerUrl) return <ArtImage src={item.bannerUrl} alt={item.title} sizes={BANNER_SIZES} />;
   return (
     <>
       {item.coverUrl && (
