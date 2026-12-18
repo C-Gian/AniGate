@@ -7,6 +7,7 @@ import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/c
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Switch } from "@/components/ui/switch";
 import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
+import { LinkToTotally } from "@/components/watchlist/LinkToTotally";
 import { cn } from "@/lib/utils";
 import type { MessageKey } from "@/i18n";
 import type { WatchlistState } from "@/lib/watchlist-states";
@@ -42,6 +43,8 @@ type Props = {
   listState: WatchlistState | null;
   /** Titolo solo su AniGate (senza ID TMDB): niente "On hold" (task 014). */
   listExtraOnly: boolean;
+  /** Task 015: collegamento a To:Tally del titolo (query della ricerca = titolo; manuale se scelto a mano). */
+  link: { anilistId: number; query: string; manual: string | null };
   /** Uscita del prossimo episodio (ISO UTC), se AniList la conosce (task 009). */
   nextAiringAt: string | null;
   /** Aperta dal pulsante Info (task 009): niente autoplay solo per questa apertura, la preferenza resta com'è. */
@@ -84,7 +87,7 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
  * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
  * (stessa azione della watchlist, quindi sincronizzato).
  */
-export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, listExtraOnly, nextAiringAt, suppressAutoplay = false }: Props) {
+export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, listExtraOnly, link, nextAiringAt, suppressAutoplay = false }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
     autoplayNext: options.autoplayNext,
@@ -126,6 +129,7 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
               {t("player.nextEpisode", { date: f.slashDateTime(nextAiringAt) })}
             </p>
           )}
+          <LinkToTotally anilistId={link.anilistId} query={link.query} extraOnly={listExtraOnly} manual={link.manual} />
           <AddToListMenu mediaId={mediaId} state={listState} extraOnly={listExtraOnly} variant="compact" testId="player-list-state" />
         </div>
       </div>

@@ -25,7 +25,7 @@ import { getOpeningAt } from "@/server/opening";
 import { playbackSources, resolvePlayback } from "@/server/playback";
 import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
-import { getTitleState, watchedEpisodesFor } from "@/server/watchlist";
+import { getTitleState, manualLinkOf, watchedEpisodesFor } from "@/server/watchlist";
 
 type Props = {
   params: Promise<{ anilistId: string; episode: string }>;
@@ -155,6 +155,8 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
   const prefs = await getPreferences(user).catch(() => DEFAULT_PREFERENCES);
   // Task 014: lo stato di questo titolo solo (traduzione + `by-catalog`), mai la lista intera.
   const listState = await getTitleState(user, anilistId).catch(() => ({ state: null, extraOnly: false }));
+  // Task 015: "Non collegato a To:Tally" con "Collega a To:Tally", o "Scollega" se il collegamento è manuale.
+  const manual = await manualLinkOf(user, anilistId);
   return (
     <PlayerArea
       player={center.player}
@@ -170,6 +172,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       mediaId={mediaId}
       listState={listState.state}
       listExtraOnly={listState.extraOnly}
+      link={{ anilistId, query: detail.title, manual }}
       nextAiringAt={detail.nextEpisode?.airingAt ?? null}
       suppressAutoplay={info}
     />

@@ -7,6 +7,7 @@ import * as Q from "./queries";
 import {
   AiredDataSchema,
   ContinueArtDataSchema,
+  TitlesDataSchema,
   DetailDataSchema,
   DurationsDataSchema,
   GenresDataSchema,
@@ -469,6 +470,29 @@ export async function getContinueArt(anilistIds: number[], deps?: AniListDeps): 
     for (const m of data.Page.media) out.set(m.id, { bannerUrl: m.bannerImage, coverUrl: m.coverImage?.extraLarge ?? null });
   }
   return out;
+}
+
+export type AnimeTitles = { romaji: string | null; english: string | null; native: string | null; synonyms: string[]; year: number | null };
+
+/**
+ * Titoli (romaji, inglese, nativo, sinonimi) e anno di inizio di un anime
+ * (task 015: ricerca nel catalogo To:Tally). Cache e coda AniList come il
+ * dettaglio; `null` se AniList non lo conosce.
+ */
+export async function getAnimeTitles(anilistId: number, deps?: AniListDeps): Promise<AnimeTitles | null> {
+  const data = await anilistQuery(
+    { operation: "titles", query: Q.TITLES, variables: { id: anilistId }, kind: "detail", schema: TitlesDataSchema, isEmpty: (d) => d.Media === null },
+    deps,
+  );
+  const m = data.Media;
+  if (!m) return null;
+  return {
+    romaji: m.title?.romaji ?? null,
+    english: m.title?.english ?? null,
+    native: m.title?.native ?? null,
+    synonyms: m.synonyms ?? [],
+    year: m.startDate?.year ?? m.seasonYear ?? null,
+  };
 }
 
 /** Dettaglio anime; `null` se AniList non lo conosce. Fa anche l'upsert in `media`. */

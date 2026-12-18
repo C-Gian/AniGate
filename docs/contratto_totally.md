@@ -100,6 +100,17 @@ artworkUrl, isMetadataFallback, isFavorite, lastActivityAtUtc }`. 0 o più di 10
 `GET /api/v1/library/{libraryEntryId}/episodes/watched/details` → 200
 `{ items: [{ trackingId, watchedAtUtc|null }] }`.
 
+### Ricerca catalogo
+`GET /api/v1/catalog/search?mediaType=anime&provider=tmdb&query=<titolo>` → 200
+`{ provider, items: [CatalogSearchItem], pagination }`.
+`CatalogSearchItem = { provider, externalId, mediaType, title, alternativeTitle|null,
+originalTitle|null, startDate: { year, month, day } | null, ... }` (campi in più tollerati).
+Forma presa dal codice di To:Tally (task 015), non ancora verificata su una risposta vera.
+Uso in AniGate (task 015): coda del catalogo "user"; collegamento automatico solo con
+**esattamente un** risultato con anno di inizio uguale (±1) a quello AniList e titolo
+uguale dopo normalizzazione (minuscole, senza punteggiatura e spazi) a un titolo AniList;
+"Collega a To:Tally" mostra i risultati e l'utente sceglie (`tmdbLink.<anilistId>`, §2).
+
 ### Limiti
 `/api/v1/anigate/*`: policy `AniGateMutation`, 120 scritture/min per utente. Libreria e
 tracking: 60/min per utente, condivisi con l'app. Catalogo: 90/min.

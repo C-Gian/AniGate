@@ -3,6 +3,7 @@ import { TOTALLY } from "@/config/totally";
 import { TotallyError, totallyFetch, type Caller, type CatalogPriority } from "./client";
 import {
   CatalogDetailSchema,
+  CatalogSearchSchema,
   CatalogSeasonSchema,
   ExtraWatchlistSchema,
   LibraryItemSchema,
@@ -16,6 +17,7 @@ import {
   WatchedDetailsSchema,
   WatchedIdsSchema,
   WatchTimeListSchema,
+  type CatalogSearchItem,
   type LibraryItem,
   type PlaybackItem,
   type Profile,
@@ -91,8 +93,14 @@ export async function addToLibrary(caller: Caller, externalId: string, status: T
   }
 }
 
-export function setLibraryStatus(caller: Caller, id: string, status: TotallyStatus): Promise<undefined> {
-  return totallyFetch(caller, `/library/${encodeURIComponent(id)}/status`, { method: "PATCH", body: { status } });
+/** Risposta 200 con la voce (lo stato può essere quello deciso dal server: task 015), o 204 senza corpo. */
+export function setLibraryStatus(caller: Caller, id: string, status: TotallyStatus): Promise<LibraryItem | undefined> {
+  return totallyFetch(caller, `/library/${encodeURIComponent(id)}/status`, { method: "PATCH", body: { status }, schema: LibraryItemSchema });
+}
+
+/** Toglie tutte le spunte della voce (`DELETE …/episodes/watched/all`, task 015: Completed → Planned). */
+export function clearEpisodesWatched(caller: Caller, id: string): Promise<undefined> {
+  return totallyFetch(caller, `/library/${encodeURIComponent(id)}/episodes/watched/all`, { method: "DELETE" });
 }
 
 export function deleteLibraryItem(caller: Caller, id: string): Promise<undefined> {
@@ -122,6 +130,15 @@ export async function setEpisodesWatched(caller: Caller, id: string, trackingIds
 export async function catalogSeasons(caller: Caller, tvId: number, priority: CatalogPriority) {
   const res = await totallyFetch(caller, `/catalog/anime/tmdb/tv:${tvId}`, { schema: CatalogDetailSchema, catalog: priority });
   return res.typeSpecific?.seasons ?? [];
+}
+
+/** Ricerca nel catalogo anime di To:Tally per titolo (task 015), dalla coda del catalogo. */
+export async function searchCatalog(caller: Caller, query: string, priority: CatalogPriority): Promise<CatalogSearchItem[]> {
+  const res = await totallyFetch(caller, `/catalog/search?${q({ mediaType: ANIME, provider: TMDB, query: query.trim().slice(0, 100) })}`, {
+    schema: CatalogSearchSchema,
+    catalog: priority,
+  });
+  return res.items.filter((i) => !i.provider || i.provider === TMDB);
 }
 
 export async function catalogSeason(caller: Caller, tvId: number, season: number, priority: CatalogPriority) {

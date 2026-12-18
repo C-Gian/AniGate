@@ -1,6 +1,7 @@
 import { Bookmark } from "lucide-react";
 import { getI18n } from "@/i18n/server";
 import { CoverImage } from "@/components/media/CoverImage";
+import { LinkToTotally } from "@/components/watchlist/LinkToTotally";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { WATCHLIST_LABEL_KEYS, type WatchlistState } from "@/lib/watchlist-states";
@@ -46,7 +47,11 @@ export async function WatchlistTable({ rows }: { rows: WatchlistRow[] }) {
               </TableCell>
               <TableCell>
                 <LazyAnimeLink externalId={e.externalId} anilistId={e.anilistId} title={e.title} />
-                {e.extraOnly && <span className="ml-2 text-caption text-ink-subtle">{t("totally.onlyAniGate")}</span>}
+                {e.extraOnly && e.anilistId && (
+                  <span className="ml-2">
+                    <LinkToTotally anilistId={e.anilistId} query={e.title} extraOnly manual={null} testId={`totally-link-${e.anilistId}`} />
+                  </span>
+                )}
               </TableCell>
               <TableCell>
                 <Badge variant="outline" className="text-ink">

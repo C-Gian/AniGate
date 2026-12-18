@@ -162,6 +162,13 @@ export const CONTINUE_ART = /* GraphQL */ `
   }
 `;
 
+/** Titoli in tutte le forme e anno di inizio (task 015: ricerca nel catalogo To:Tally). */
+export const TITLES = /* GraphQL */ `
+  query Titles($id: Int) {
+    Media(id: $id, type: ANIME) { id title { romaji english native } synonyms startDate { year } seasonYear }
+  }
+`;
+
 export const DETAIL = /* GraphQL */ `
   query Detail($id: Int) {
     Media(id: $id, type: ANIME) {

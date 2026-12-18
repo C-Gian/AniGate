@@ -54,6 +54,23 @@ export const LibraryPageSchema = z.object({
 
 export const WatchedIdsSchema = z.array(IdSchema);
 
+/**
+ * `GET /catalog/search` (task 015; forma in docs/contratto_totally.md,
+ * "Ricerca catalogo"). Campi in più tollerati.
+ */
+export const CatalogSearchItemSchema = z.object({
+  provider: z.string().nullish(),
+  externalId: z.string(),
+  mediaType: z.string().nullish(),
+  title: z.string().nullish(),
+  alternativeTitle: z.string().nullish(),
+  originalTitle: z.string().nullish(),
+  artworkUrl: z.string().nullish(),
+  startDate: z.object({ year: z.number().int().nullish(), month: z.number().int().nullish(), day: z.number().int().nullish() }).nullish(),
+});
+export type CatalogSearchItem = z.infer<typeof CatalogSearchItemSchema>;
+export const CatalogSearchSchema = z.object({ provider: z.string().nullish(), items: z.array(CatalogSearchItemSchema) });
+
 export const CatalogDetailSchema = z.object({
   typeSpecific: z
     .object({

@@ -54,6 +54,18 @@ export const DurationsDataSchema = z.object({
   Page: z.object({ media: z.array(z.object({ id: z.number().int(), duration: nullableInt })) }),
 });
 
+export const TitlesDataSchema = z.object({
+  Media: z
+    .object({
+      id: z.number().int(),
+      title: z.object({ romaji: nullableString, english: nullableString, native: nullableString }).nullable().optional(),
+      synonyms: z.array(z.string()).nullable().optional(),
+      startDate: z.object({ year: z.number().int().nullable().optional() }).nullable().optional(),
+      seasonYear: z.number().int().nullable().optional(),
+    })
+    .nullable(),
+});
+
 export const ContinueArtDataSchema = z.object({
   Page: z.object({
     media: z.array(

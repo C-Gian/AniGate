@@ -16,8 +16,9 @@ import { getMediaById } from "@/server/media";
 import { flushProgress, localDay, saveProgress } from "@/server/progress";
 import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time";
 import { setPreference } from "@/server/preferences";
-import { EXTERNAL_ID, reverseAnilist, translateInBackground, translateLibraryEntry } from "@/server/totally/mapping";
-import { setEpisodeWatched, setWatchlistState, trackWatched, WATCHLIST_STATES, type WriteOutcome } from "@/server/watchlist";
+import { searchCatalog } from "@/server/totally/api";
+import { EXTERNAL_ID, reverseAnilist } from "@/server/totally/mapping";
+import { mappingOf, setEpisodeWatched, setManualLink, setWatchlistState, trackWatched, WATCHLIST_STATES, type WriteOutcome } from "@/server/watchlist";
 
 /**
  * Server action: unico punto d'ingresso delle mutazioni dalla UI. Input sempre
@@ -55,7 +56,8 @@ export async function saveProgressAction(
     .parse({ mediaId, episode, positionSeconds, durationSeconds, watchedSeconds, flush });
   const anilistId = getMediaById(input.mediaId)?.anilistId;
   if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
-  const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds);
+  // Task 015: i secondi reali contano anche per la soglia di Continue watching; al calendario vanno comunque.
+  const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds, input.watchedSeconds);
   addWatchSeconds(user, localDay(new Date()), input.watchedSeconds);
   if (nowWatched) await trackWatched(user, anilistId, input.episode);
   if (input.flush || nowWatched) await flushProgress(user);
@@ -171,27 +173,55 @@ export async function loadMoreScheduleAction(day: string, offset: number): Promi
 }
 
 /**
- * "Controlla traduzione" (task 014): "Calcola" / "Ricalcola" di una riga,
- * subito (coda "user"). Nessuna scrittura su To:Tally.
+ * "Titoli da collegare" (task 015, punto 4): "Ricalcola" di un titolo con
+ * episodi non abbinati, subito (coda "user"). Nessuna scrittura su To:Tally.
  */
-export async function computeMappingAction(formData: FormData): Promise<void> {
+export async function recomputeMappingAction(formData: FormData): Promise<void> {
   const user = await requireUser();
-  const externalId = z.string().regex(EXTERNAL_ID).parse(formData.get("externalId"));
-  const refresh = formData.get("refresh") === "1";
+  const anilistId = Id.parse(Number(formData.get("anilistId")));
   try {
-    await translateLibraryEntry(callerOf(user), externalId, { refresh, priority: "user" });
+    await mappingOf(user, anilistId, { refresh: true, priority: "user" });
   } catch (error) {
-    console.warn(`[mapping] traduzione di ${externalId} non calcolata: ${error instanceof Error ? error.message : String(error)}`);
+    console.warn(`[mapping] traduzione di ${anilistId} non ricalcolata: ${error instanceof Error ? error.message : String(error)}`);
   }
-  revalidatePath("/settings/totally");
+  revalidatePath("/settings", "layout");
 }
 
-/** "Calcola questa pagina" (task 014): le righe non calcolate partono in background nella coda lazy. */
-export async function computeMappingPageAction(formData: FormData): Promise<void> {
+/** Risultato della ricerca "Collega a To:Tally": copertina solo da image.tmdb.org (già consentito), altrimenti nessuna. */
+export type CatalogChoice = { externalId: string; title: string; year: number | null; artworkUrl: string | null };
+
+/**
+ * "Collega a To:Tally" (task 015, punto 2c): ricerca nel catalogo To:Tally
+ * (`GET /catalog/search`, coda "user") con la query dell'utente.
+ */
+export async function searchCatalogAction(query: string): Promise<{ items: CatalogChoice[] } | { error: string }> {
   const user = await requireUser();
-  const ids = z.array(z.string().regex(EXTERNAL_ID)).max(50).parse(formData.getAll("externalId"));
-  translateInBackground(callerOf(user), ids);
-  revalidatePath("/settings/totally");
+  const q = z.string().trim().min(1).max(100).parse(query);
+  try {
+    const items = await searchCatalog(callerOf(user), q, "user");
+    return {
+      items: items
+        .filter((i) => EXTERNAL_ID.test(i.externalId))
+        .slice(0, 20)
+        .map((i) => ({
+          externalId: i.externalId,
+          title: i.title ?? i.originalTitle ?? i.externalId,
+          year: i.startDate?.year ?? null,
+          artworkUrl: i.artworkUrl?.startsWith("https://image.tmdb.org/") ? i.artworkUrl : null,
+        })),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Salva (o con null toglie, "Scollega") il collegamento manuale `tmdbLink.<anilistId>` (task 015, punto 2c). */
+export async function setManualLinkAction(anilistId: number, externalId: string | null): Promise<WriteOutcome> {
+  const user = await requireUser();
+  const input = z.object({ anilistId: Id, externalId: z.string().regex(EXTERNAL_ID).nullable() }).parse({ anilistId, externalId });
+  const result = await setManualLink(user, input.anilistId, input.externalId);
+  revalidatePath("/", "layout");
+  return result;
 }
 
 /**
