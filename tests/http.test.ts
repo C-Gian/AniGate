@@ -1,14 +1,6 @@
 import { Response, type RequestInit } from "undici";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
-import {
-  backoffDelay,
-  buildHeaders,
-  fetchJson,
-  fetchWithRetry,
-  UpstreamError,
-  type FetchLike,
-} from "@/server/http";
+import { backoffDelay, fetchWithRetry, type FetchLike } from "@/server/http";
 import { setTestEnv } from "./setup-env";
 
 const noSleep = () => Promise.resolve();
@@ -102,57 +94,5 @@ describe("retry", () => {
     await expect(
       fetchWithRetry("https://a.test/", {}, { fetchImpl: hang, timeoutMs: 20, retries: 0 }),
     ).rejects.toMatchObject({ kind: "timeout" });
-  });
-});
-
-describe("buildHeaders", () => {
-  it("usa OUTBOUND_UA e rifiuta protocolli non http(s)", () => {
-    expect(buildHeaders("https://a.test/x")).toEqual({ "User-Agent": "AniGateTest/1.0" });
-    expect(() => buildHeaders("file:///etc/passwd")).toThrow(UpstreamError);
-  });
-});
-
-describe("Zod su risposte esterne", () => {
-  const Schema = z.array(z.object({ number: z.number().int(), id: z.string() }));
-
-  it("forma valida → dati tipizzati", async () => {
-    const f = sequence(() => Response.json([{ number: 1, id: "a" }]));
-    await expect(fetchJson("https://a.test/eps", Schema, { fetchImpl: f })).resolves.toEqual([
-      { number: 1, id: "a" },
-    ]);
-  });
-
-  it("forma non valida → errore gestito, non crash", async () => {
-    const f = sequence(() => Response.json([{ number: "uno", id: 5 }]));
-    await expect(fetchJson("https://a.test/eps", Schema, { fetchImpl: f })).rejects.toMatchObject({
-      name: "UpstreamError",
-      kind: "invalid",
-    });
-  });
-
-  it("body non JSON → errore gestito", async () => {
-    const f = sequence(() => new Response("<html>", { status: 200 }));
-    await expect(fetchJson("https://a.test/eps", Schema, { fetchImpl: f })).rejects.toMatchObject({
-      kind: "invalid",
-    });
-  });
-
-  it("onResponse vede gli header anche sulle risposte di errore", async () => {
-    const f = sequence(() => new Response("", { status: 429, headers: { "retry-after": "7" } }));
-    const seen: string[] = [];
-    await expect(
-      fetchJson("https://a.test/eps", Schema, { fetchImpl: f, retryOn429: false }, {
-        onResponse: (r) => seen.push(r.headers.get("retry-after") ?? ""),
-      }),
-    ).rejects.toMatchObject({ status: 429 });
-    expect(seen).toEqual(["7"]);
-  });
-
-  it("status non 2xx → errore con status", async () => {
-    const f = sequence(() => new Response("", { status: 403 }));
-    await expect(fetchJson("https://a.test/eps", Schema, { fetchImpl: f })).rejects.toMatchObject({
-      kind: "status",
-      status: 403,
-    });
   });
 });

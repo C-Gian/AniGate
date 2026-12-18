@@ -167,8 +167,8 @@ Chiavi e vincoli:
 - File del DB: `data/anigate.db`, oppure il percorso in `DATABASE_PATH`
   (relativo alla cartella del progetto). Un DB col nome di prima viene
   spostato su questo una volta sola (§19). I test usano un DB proprio: Vitest
-  un file temporaneo per worker (e due DB per il test a due istanze),
-  Playwright `data/e2e.db` e `data/e2e-b.db` ricreati a ogni run.
+  un file temporaneo per worker, Playwright `data/e2e.db` ricreato a ogni
+  run.
   Migrazioni SQL in `drizzle/`, generate con `pnpm db:generate`, applicate
   all'avvio da `instrumentation.ts`, da `scripts/migrate.mjs` (avvio a un
   comando, §17) e con `pnpm db:migrate`.
@@ -294,18 +294,6 @@ interface Adapter {
 - Valori in `src/config/anilist.ts` (endpoint, limiti, host immagini).
   L'endpoint AniList non è un provider: vive lì e mai nel client.
 
-### 8.2 Fixture AniList
-
-- Con `ANILIST_FIXTURES=1` AniList viene letto solo da
-  `fixtures/anilist/<operazione>-<hash>.json`: nessuna rete, nessuna cache.
-  Fixture mancante = errore gestito. Le immagini AniList diventano
-  `/cover-placeholder.svg` (locale).
-- L'hash del nome file usa query + variabili stabili; le variabili che
-  dipendono dall'ora (stagione corrente, finestre di airingSchedule) ne sono
-  escluse.
-- Le fixture si generano con `pnpm fixtures:record`, che esegue gli smoke
-  test contro AniList reale con `ANILIST_RECORD=1` (cache saltata, risposte
-  scritte su disco), e si committano.
 ## 9. Non tracciabilità
 
 - Nessuna chiamata di rete dal browser se non verso localhost.
@@ -637,87 +625,35 @@ applica anche le migrazioni del DB (§5).
 
 ## 12. Test
 
-- Unit (Vitest, cartella `tests/`), minimo obbligatorio:
-  - firma proxy (valida, URL alterato, firma alterata, segreto diverso);
-  - riscrittura playlist (master, media, `URI="..."`, `data:` invariati);
-  - retry (5xx/429 sì, 4xx no, massimo 2, backoff con jitter, timeout);
-  - Zod su risposte malformate (forma errata, body non JSON, status non 2xx);
-  - route `/api/proxy` (403 senza firma, redirect massimo 5, status del
-    provider inoltrato, `Range` sì e cookie no, srt→vtt);
-  - CSP dev/prod come da tabella §9.1;
-  - `src/proxy.ts`: nonce da 16 byte, diverso a ogni richiesta, presente
-    sulla response e sulla request, matcher che esclude `/api` e gli asset;
-  - client AniList: chiave di cache, TTL pieno / 10 minuti, errori mai in
-    cache, stale-while-revalidate e richieste uguali unite (task 008),
-    coda (intervallo, adattamento, reset, 429), fixture, Zod;
-  - cache `kv_cache`, episodi (`ensureEpisodes`, unavailable 24h, riprova),
-    `resolve` (priorità, fallback, cache, refresh), prefetch singolo,
-    health check, watchlist, progresso, notifiche, warm-up all'avvio (task 008);
-  - account: scrypt, registrazione e login, sessioni (hash, scadenza,
-    logout), dati per account, dati legacy al primo account, preferenze;
-  - sync: indirizzi privati, UUIDv5, regola dei conflitti, Zod delle righe,
-    HMAC, AES-GCM, X25519 + HKDF, codice di associazione;
-  - **due istanze** (task 003): due DB e due server di sync veri su due
-    porte; associazione (codice giusto, sbagliato, scaduto, max tentativi),
-    richieste non firmate, alterate o ripetute, solo API di sync; una
-    modifica su A compare su B (account, watchlist, progresso, cronologia,
-    continua a guardare, notifiche lette, preferenze) e viceversa;
-    tombstone; paginazione; conflitti (watchlist: ultima modifica;
-    progresso: timestamp più recente; notifiche senza doppioni e "letta"
-    che resta letta); offline e ripresa; DB dell'altro ricreato; backup.
-  - task 006: 4 liste e migrazione di `paused` (anche da sync, backup e
-    dispositivi vecchi), notifiche per lista, visto all'80% e activity
-    calendar, dati AniList della home (trend, schedule), ricerca (totale
-    aperto, studio, catalogo locale), "Stagioni e correlati", cambio
-    password, nick, Auto skip, sorgente scelta, mock con N episodi;
-  - task 009: "Stagioni e correlati" a blocchi con la cache `franchise:`,
-    etichette dei riquadri, X di "Continua a guardare" (solo da lì, dato
-    sincronizzato con l'ora, ricompare riguardando), schedule per
-    popolarità a blocchi di 10, formati di data e numeri per lingua;
-  - I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
-    `data/anigate.db`.
+Dieta dei test (decisione del 2026-12-18, definitiva): solo questi, e
+nessun test nuovo senza una richiesta esplicita.
+
+- Unit (Vitest, cartella `tests/`):
+  - retry e backoff di `src/server/http.ts` (5xx/429 sì, 4xx no, massimo 2,
+    full jitter, timeout);
+  - adapter con fetch mockato;
+  - `ensureEpisodes` (tutti gli adapter, dati freschi 24h, unavailable 24h,
+    riprova);
+  - riscrittura delle playlist m3u8;
+  - firma del proxy (valida, URL alterato, firma alterata, segreto diverso);
+  - cache `kv_cache` con scadenza (TTL).
+  I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
+  `data/anigate.db`.
 - Bundle client: `pnpm build && pnpm check:bundle` fallisce se il codice
   inviato al browser contiene un dominio di `providers.ts` o l'endpoint
   AniList.
-- Smoke (Playwright, `pnpm test:e2e`) sulla build di produzione
-  (`pnpm build` + `pnpm start` sulla porta 3100), con `ANIGATE_MOCK=1`
-  e `ANILIST_FIXTURES=1`: i test non toccano mai la rete. Coprono home,
-  ricerca con filtri, scheda + watchlist, player (riproduzione, qualità,
-  progresso salvato e ripreso, cronologia, continua a guardare), notifiche e
-  impostazioni, account (login obbligatorio, cookie httpOnly di sessione,
-  uscita, preferenze, backup) e la **sync con due istanze** dell'app
-  (A su 3100 con `data/e2e.db` e sync 3290, B su 3101 con `data/e2e-b.db` e
-  sync 3291, mDNS spento): associazione per IP da `/pair`, login su B con
-  l'account creato su A, watchlist, "continua a guardare" e preferenze
-  uguali entro pochi secondi in entrambi i versi, poi nick e nuova password
-  validi anche su B. Task 006 (`e2e/task006.spec.ts`): home (sezioni,
-  ordine, dati, "Vedi tutti", niente footer dal task 009, niente community), ricerca (tasto
-  "/", filtri, chip, studio, lettera, paginazione nell'URL), scheda/player
-  con molti episodi (One Piece: player ed episodi affiancati e scheda sotto
-  (task 007), griglia a blocchi, ricerca per
-  numero, riquadri delle stagioni nella scheda), profilo (contatori, liste, opzione notifiche,
-  activity, nick, password, immagine profilo che non lascia mai il browser:
-  nessuna richiesta ne contiene i byte), campanella. Task 008
-  (`e2e/task008.spec.ts`): ricerca istantanea (2 caratteri, una richiesta
-  dopo il debounce, frecce, Invio su un risultato, Esc, Invio senza
-  selezione → `/search`), player senza "85 s" né screenshot, sorgenti nel
-  player, controlli a scomparsa, riga opzioni con lo stato in lista,
-  "Continua a guardare" aggiornato tornando alla home dal logo. Task 009
-  (`e2e/task009.spec.ts`, e gli altri spec aggiornati: testi in inglese,
-  profilo unico, scheda, carousel, schedule): X di "Continua a guardare"
-  (al passaggio, sempre visibile in touch, ricompare riguardando; nella
-  sync arriva anche all'altra istanza), Info del carousel senza autoplay,
-  campo di ricerca che segue l'URL, cambio lingua, "Load more" dello
-  schedule. Ogni test fallisce se il
-  browser chiama un host diverso da localhost o se la console mostra una
-  violazione CSP.
-- Browser degli smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
+- Un solo smoke e2e (Playwright, `pnpm test:e2e`, `e2e/smoke.spec.ts`)
+  sulla build di produzione (`pnpm build` + `pnpm start` sulla porta 3100,
+  DB `data/e2e.db`) con `ANIGATE_MOCK=1`: home, ricerca, scheda, player
+  che parte, e nessuna richiesta del browser verso host diversi da
+  localhost. AniList è quello reale, contattato solo dal server: lo smoke
+  richiede la rete. DoH e proxy in uscita restano quelli del `.env`.
+- Browser dello smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
   es. `chrome`), perché il Chromium di Playwright non ha i codec H.264/AAC.
 
 ## 13. CI
 
-lint, typecheck, test, build su ogni push. Nessun deploy. La CI imposta
-sempre `ANILIST_FIXTURES=1`.
+lint, typecheck, test, build su ogni push. Nessun deploy.
 
 ## 14. Fuori scope
 
@@ -735,8 +671,8 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   (servizio di sync), `src/config/anilist.ts`. Avvio: `start.cmd`,
   `start.ps1`, `start.sh`, `scripts/bootstrap.mjs` (§17). Pagine in `src/app/`, componenti in
   `src/components/` (shadcn in `src/components/ui/`). Test unit in
-  `tests/`, smoke in `e2e/`, fixture in `fixtures/` (`hls/` e
-  `anilist/`, escluse da TypeScript ed ESLint), migrazioni in `drizzle/`,
+  `tests/`, smoke in `e2e/`, stream mock in `fixtures/hls/` (escluso da
+  TypeScript ed ESLint), migrazioni in `drizzle/`,
   DB in `data/`.
 - Stack: Next.js 16 (App Router, Turbopack), TypeScript strict, Tailwind 4,
   ESLint, better-sqlite3 + Drizzle, Zod, undici, Vitest, hls.js (player),
@@ -772,10 +708,10 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
 - Variabili `.env` (modello in `.env.example`): `PROXY_SIGNING_SECRET`
   (almeno 32 caratteri), `OUTBOUND_UA`, `DOH_URL` (riservata, non letta),
   `OUTBOUND_PROXY`, `ANIGATE_MOCK`, `ANILIST_TOKEN` (opzionale, solo
-  server), `ANILIST_FIXTURES`, `NTFY_URL` (opzionale), `DATABASE_PATH`
+  server), `NTFY_URL` (opzionale), `DATABASE_PATH`
   (opzionale), `NEXT_TELEMETRY_DISABLED=1`, `SYNC_PORT` (default 3210),
   `SYNC_MDNS` (default 1), `SYNC_DEVICE_NAME` (default nome del computer).
-  `ANILIST_RECORD` la imposta solo `pnpm fixtures:record`. Validate con Zod
+  Validate con Zod
   al primo uso, lato server.
 
 ## 16. Questioni aperte
@@ -786,8 +722,7 @@ spostato nella sezione giusta.
 1. **`Referer`/`Origin` e DoH (§7, §9).** Rimandati a un task successivo
    (decisione del 2026-12-15).
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
-   `.github/workflows/`). Da creare in un task dedicato, con
-   `ANILIST_FIXTURES=1`.
+   `.github/workflows/`). Da creare in un task dedicato.
 
 Risolte nel task 010 (2026-12-17):
 
@@ -1081,7 +1016,5 @@ dato si perde; ogni migrazione è automatica e si fa una volta sola:
   non vengono rinominate dall'app; se si rinominano, va aggiornato solo il
   remote di git.
 
-Test: `tests/rename-010.test.ts` (file del DB, `migrate.mjs`, `.env`,
-variabile del mock, backup, sync nei due versi) ed e2e `task010`
-(immagine profilo dal DB IndexedDB di prima, icone e loader senza blocchi
-della CSP).
+Test: nessuno dedicato (dieta dei test del 2026-12-18, §12). Le migrazioni
+sono state verificate dai test del task 010 prima che venissero tolti.

@@ -105,5 +105,9 @@ pnpm check:bundle
 pnpm test:e2e
 ```
 
-`pnpm test:e2e` avvia due istanze (3100 e 3101) per provare la sync; usa
-Edge (`PW_CHANNEL=chrome` per Chrome).
+`pnpm test` esegue i soli test unit essenziali (retry/backoff, ensureEpisodes,
+riscrittura m3u8, firma del proxy, cache con scadenza). `pnpm test:e2e` è un
+solo smoke sulla build di produzione (porta 3100, provider mock, AniList
+reale lato server: serve la rete): home, ricerca, scheda, player che parte e
+nessuna richiesta del browser fuori da localhost. Usa Edge
+(`PW_CHANNEL=chrome` per Chrome).

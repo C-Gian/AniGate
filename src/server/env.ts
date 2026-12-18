@@ -17,8 +17,6 @@ const EnvSchema = z.object({
   DOH_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   ANIGATE_MOCK: flag,
   ANILIST_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
-  ANILIST_FIXTURES: flag,
-  ANILIST_RECORD: flag,
   NTFY_URL: z.preprocess(emptyToUndefined, z.url().optional()),
 });
 
@@ -43,16 +41,6 @@ export function getEnv(): Env {
 export function isMockMode(): boolean {
   // Task 010: un .env non ancora aggiornato dal bootstrap ha la chiave col vecchio nome.
   return (process.env.ANIGATE_MOCK || process.env[LEGACY.mockEnv]) === "1";
-}
-
-/** AniList servito da fixture su disco: nessuna chiamata di rete (test e CI). */
-export function isAniListFixtureMode(): boolean {
-  return process.env.ANILIST_FIXTURES === "1";
-}
-
-/** Registra su disco le risposte AniList reali come fixture (`pnpm fixtures:record`). */
-export function isAniListRecordMode(): boolean {
-  return process.env.ANILIST_RECORD === "1" && !isAniListFixtureMode();
 }
 
 const SyncEnvSchema = z.object({

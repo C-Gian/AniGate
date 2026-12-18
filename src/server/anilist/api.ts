@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { kvGet, kvSet } from "../cache";
 import { searchLocalCatalog } from "../catalog";
-import { isAniListFixtureMode, isAniListRecordMode } from "../env";
 import { upsertMany, upsertMedia } from "../media";
 import { DAY, HOUR, isoIn, nowIso } from "../time";
 import * as Q from "./queries";
@@ -571,11 +570,10 @@ function refreshFranchise(anilistId: number, deps?: AniListDeps): Promise<Stored
  * Richieste: una ogni due passi della catena (relazioni annidate), con tutti i
  * titoli ancora da esplorare insieme. Cache: il risultato vale 7 giorni per
  * ogni titolo della catena, poi altri 7 come dato scaduto (restituito subito,
- * aggiornato in background). Con le fixture niente cache (SPEC §8.2).
+ * aggiornato in background).
  */
 export async function getFranchise(anilistId: number, deps?: AniListDeps): Promise<FranchiseItem[]> {
   const mark = (items: StoredItem[]) => items.map((i) => ({ ...i, current: i.anilistId === anilistId }));
-  if (isAniListFixtureMode() || isAniListRecordMode()) return mark(await computeFranchise(anilistId, deps));
   const cached = StoredSchema.safeParse(kvGet<unknown>(franchiseKey(anilistId)));
   if (cached.success && cached.data.items.some((i) => i.anilistId === anilistId)) {
     if (cached.data.freshUntil <= nowIso()) {

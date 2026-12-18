@@ -1,4 +1,4 @@
-/** Query GraphQL AniList. Cambiare il testo di una query invalida cache e fixture. */
+/** Query GraphQL AniList. Cambiare il testo di una query invalida la cache. */
 
 const CARD = /* GraphQL */ `
   fragment Card on Media {

@@ -28,6 +28,17 @@ Regole per l'agente.
   "nodejs") return;`, poi guardia su `globalThis` contro i duplicati HMR.
 - Non inventare dipendenze. Se serve una nuova, chiedi prima.
 
+## Test
+
+Solo questi (decisione definitiva, SPEC §12). Non aggiungere test nuovi
+se non vengono chiesti.
+
+- Unit: retry/backoff, adapter con fetch mockato, `ensureEpisodes`,
+  riscrittura m3u8, firma del proxy, cache TTL.
+- E2e: un solo smoke in modalità mock (home, ricerca, scheda, player che
+  parte, tutte le richieste del browser verso localhost).
+- Niente fixture AniList: lo smoke usa AniList reale lato server.
+
 ## Stile
 
 - Si lavora sempre direttamente su `main` (niente branch di feature né PR),

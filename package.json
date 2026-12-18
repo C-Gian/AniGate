@@ -15,7 +15,6 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "fixtures:record": "node scripts/record-fixtures.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "check:bundle": "node scripts/check-client-bundle.mjs",

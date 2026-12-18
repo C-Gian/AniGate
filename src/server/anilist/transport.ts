@@ -1,17 +1,14 @@
 import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import type { z } from "zod";
 import {
   ANILIST_DEFAULT_LIMIT_PER_MIN,
   ANILIST_DEFAULT_RETRY_AFTER_MS,
   ANILIST_ENDPOINT,
-  ANILIST_IMAGE_HOST,
   ANILIST_INTERVAL_MARGIN_MS,
   ANILIST_MAX_RETRY_AFTER_MS,
 } from "@/config/anilist";
 import { kvGet, kvSet } from "../cache";
-import { getEnv, isAniListFixtureMode, isAniListRecordMode } from "../env";
+import { getEnv } from "../env";
 import { fetchJson, UpstreamError } from "../http";
 import { DAY, HOUR, isoIn, MINUTE, nowIso } from "../time";
 import { GraphQLEnvelope } from "./schemas";
@@ -38,9 +35,6 @@ export const EMPTY_TTL = 10 * MINUTE;
 export const STALE_KEEP_MS = 7 * DAY;
 
 export type AniListKind = keyof typeof ANILIST_TTL;
-
-export const FIXTURE_DIR = path.join(process.cwd(), "fixtures", "anilist");
-export const FIXTURE_COVER = "/cover-placeholder.svg";
 
 export class AniListError extends Error {
   readonly notFound: boolean;
@@ -71,28 +65,6 @@ function stableStringify(value: unknown): string {
 export function cacheKeyFor(query: string, variables: Vars): string {
   const hash = createHash("sha256").update(query).update("\n").update(stableStringify(variables));
   return `anilist:${hash.digest("hex")}`;
-}
-
-export function fixtureFileFor(operation: string, query: string, stableVariables: Vars): string {
-  const hash = createHash("sha256")
-    .update(query)
-    .update("\n")
-    .update(stableStringify(stableVariables))
-    .digest("hex")
-    .slice(0, 16);
-  return path.join(FIXTURE_DIR, `${operation}-${hash}.json`);
-}
-
-/** In modalità fixture le immagini AniList diventano un segnaposto locale: niente rete. */
-export function replaceImageUrls(value: unknown): unknown {
-  if (typeof value === "string") {
-    return value.startsWith(`https://${ANILIST_IMAGE_HOST}/`) ? FIXTURE_COVER : value;
-  }
-  if (Array.isArray(value)) return value.map(replaceImageUrls);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replaceImageUrls(v)]));
-  }
-  return value;
 }
 
 /** 429 da AniList: la coda si ferma per `retryAfterMs` e ritenta una volta. */
@@ -227,11 +199,11 @@ export const networkTransport: AniListTransport = async (query, variables) => {
 };
 
 export type AniListRequest<T> = {
-  /** Nome breve dell'operazione, usato nel nome del file di fixture. */
+  /** Nome breve dell'operazione, usato nei messaggi di errore. */
   operation: string;
   query: string;
   variables?: Vars;
-  /** Variabili che dipendono dall'ora: fanno parte della chiave di cache, non della fixture. */
+  /** Variabili che dipendono dall'ora: fanno parte della chiave esatta, non di quella "ultima risposta". */
   timeVariables?: Vars;
   kind: AniListKind;
   schema: z.ZodType<T>;
@@ -249,19 +221,6 @@ type Cached<T> = { ok: true; data: T; freshUntil?: string };
 type LegacyError = { ok: false };
 
 export type AniListDeps = { transport?: AniListTransport; enqueue?: <R>(task: () => Promise<R>) => Promise<R> };
-
-function readFixture(file: string): unknown {
-  if (!fs.existsSync(file)) {
-    throw new AniListError(`fixture mancante: ${path.relative(process.cwd(), file)} (esegui pnpm fixtures:record)`);
-  }
-  const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { data?: unknown };
-  return replaceImageUrls(parsed.data ?? null);
-}
-
-function writeFixture(file: string, operation: string, variables: Vars, data: unknown): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify({ operation, variables, data }, null, 2)}\n`);
-}
 
 /** Richieste in corso per chiave di cache: chi chiede lo stesso dato aspetta la stessa richiesta. */
 type InflightHolder = { __anigateAniListInflight?: Map<string, Promise<unknown>> };
@@ -288,7 +247,7 @@ export function latestKeyFor(query: string, stableVariables: Vars): string {
 }
 
 /** Va in rete passando dalla coda, valida con Zod e salva. Un errore non entra mai in cache. */
-function fetchAndStore<T>(req: AniListRequest<T>, keys: Keys, allVars: Vars, stableVars: Vars, deps: AniListDeps): Promise<T> {
+function fetchAndStore<T>(req: AniListRequest<T>, keys: Keys, allVars: Vars, deps: AniListDeps): Promise<T> {
   const running = inflight().get(keys.exact);
   if (running) return running as Promise<T>;
   const transport = deps.transport ?? networkTransport;
@@ -304,9 +263,6 @@ function fetchAndStore<T>(req: AniListRequest<T>, keys: Keys, allVars: Vars, sta
             .map((i) => i.path.join("."))
             .join(", ")}`,
         );
-      }
-      if (isAniListRecordMode()) {
-        writeFixture(fixtureFileFor(req.operation, req.query, stableVars), req.operation, stableVars, raw);
       }
       const freshMs = req.isEmpty(parsed.data) ? EMPTY_TTL : ANILIST_TTL[req.kind];
       const entry: Cached<T> = { ok: true, data: parsed.data, freshUntil: isoIn(freshMs) };
@@ -335,8 +291,7 @@ function readCached<T>(key: string, schema: z.ZodType<T>): { data: T; fresh: boo
 /**
  * Esegue una query AniList passando da: cache kv_cache (hash query+variabili,
  * stale-while-revalidate), coda seriale adattiva al rate limit di AniList e
- * validazione Zod. Con ANILIST_FIXTURES=1 legge solo da `fixtures/anilist/` e
- * non usa la rete.
+ * validazione Zod.
  *
  * - dato fresco in cache: subito;
  * - dato scaduto (fino a 7 giorni), o l'ultima risposta di una query con
@@ -349,32 +304,23 @@ export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps 
   const timeVars = cleanVariables(req.timeVariables ?? {});
   const allVars = { ...stableVars, ...timeVars };
 
-  if (isAniListFixtureMode()) {
-    const parsed = req.schema.safeParse(readFixture(fixtureFileFor(req.operation, req.query, stableVars)));
-    if (!parsed.success) throw new AniListError(`fixture non valida: ${req.operation}`);
-    return parsed.data;
-  }
-
   const keys: Keys = {
     exact: cacheKeyFor(req.query, allVars),
     latest: Object.keys(timeVars).length > 0 ? latestKeyFor(req.query, stableVars) : undefined,
   };
-  // In registrazione si salta la cache: ogni query deve arrivare dalla rete e finire su disco.
-  if (isAniListRecordMode()) return fetchAndStore(req, keys, allVars, stableVars, deps);
-
   const swr = req.staleWhileRevalidate !== false;
   const exact = readCached(keys.exact, req.schema);
   if (exact?.fresh) return exact.data;
   const stale = exact ?? (swr && keys.latest ? readCached(keys.latest, req.schema) : undefined);
-  if (!stale) return fetchAndStore(req, keys, allVars, stableVars, deps);
+  if (!stale) return fetchAndStore(req, keys, allVars, deps);
   if (swr) {
-    fetchAndStore(req, keys, allVars, stableVars, deps).catch((error: unknown) => {
+    fetchAndStore(req, keys, allVars, deps).catch((error: unknown) => {
       console.warn(`[anilist] aggiornamento in background non riuscito (${req.operation}): ${toAniListError(error).message}`);
     });
     return stale.data;
   }
   try {
-    return await fetchAndStore(req, keys, allVars, stableVars, deps);
+    return await fetchAndStore(req, keys, allVars, deps);
   } catch {
     return stale.data;
   }
