@@ -12,6 +12,12 @@ import { z } from "zod";
  * mentre si scorre; `POST /library/lookup`; stato `onHold`; la
  * extra-watchlist rifiuta `onHold` (400). Copertine: `artworkUrl` null (lo
  * smoke non deve scaricare immagini da host esterni).
+ * Task 015: ogni serie ha una stagione 1 finta di 3 episodi (date del 2000:
+ * non si abbinano mai per data); come To:Tally, Completed segna visti tutti
+ * gli episodi e con tutti gli episodi visti lo stato torna sempre
+ * `completed` (`PATCH status` risponde 200 con lo stato vero);
+ * `DELETE …/episodes/watched/all`; `GET /catalog/search` con un solo
+ * risultato senza `startDate` (mai valido per il collegamento automatico).
  */
 
 export const dynamic = "force-dynamic";
@@ -32,6 +38,21 @@ type Item = {
   lastActivityAtUtc: string;
 };
 const STATUSES = ["planned", "inProgress", "completed", "onHold", "dropped"];
+const FAKE_EPISODES = 3;
+const fakeTracking = (externalId: string, n: number) => `${externalId}:s1e${n}`;
+const fakeEpisodes = (externalId: string) =>
+  Array.from({ length: FAKE_EPISODES }, (_, i) => ({
+    seasonNumber: 1,
+    episodeNumber: i + 1,
+    trackingId: fakeTracking(externalId, i + 1),
+    isSpecial: false,
+    airDate: { year: 2000, month: 1, day: 1 + i * 7 },
+  }));
+
+/** Come To:Tally (`SynchronizeStatus`): con tutti gli episodi regolari visti lo stato è sempre `completed`. */
+function syncStatus(item: Item, watched: Set<string>): void {
+  if (Array.from({ length: FAKE_EPISODES }, (_, i) => fakeTracking(item.externalId, i + 1)).every((id) => watched.has(id))) item.status = "completed";
+}
 type FakeState = {
   refresh: Set<string>;
   access: Set<string>;
@@ -139,11 +160,18 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   if (method === "GET" && path === "/notifications/unread-count") return json({ unreadCount: 0 });
   if (method === "POST" && path.startsWith("/notifications/")) return empty();
 
-  // Catalogo: nessuna stagione (i titoli restano non tradotti, nella extra-watchlist).
-  let m = path.match(/^\/catalog\/anime\/tmdb\/tv:\d+$/);
-  if (method === "GET" && m) return json({ typeSpecific: { seasons: [] } });
-  m = path.match(/^\/catalog\/anime\/tmdb\/tv:\d+\/seasons\/\d+$/);
-  if (method === "GET" && m) return json({ episodes: [] });
+  // Catalogo: una stagione 1 finta di 3 episodi per serie, con date che non si abbinano mai.
+  let m = path.match(/^\/catalog\/anime\/tmdb\/(tv:\d+)$/);
+  if (method === "GET" && m) return json({ typeSpecific: { seasons: [{ number: 1, episodeCount: FAKE_EPISODES, isSpecial: false }] } });
+  m = path.match(/^\/catalog\/anime\/tmdb\/(tv:\d+)\/seasons\/(\d+)$/);
+  if (method === "GET" && m) return json({ episodes: m[2] === "1" ? fakeEpisodes(m[1]) : [] });
+  if (method === "GET" && path === "/catalog/search") {
+    const query = (url.searchParams.get("query") ?? "").trim();
+    const items = query
+      ? [{ provider: "tmdb", externalId: "tv:900001", mediaType: "anime", title: query, alternativeTitle: null, originalTitle: null, artworkUrl: null, startDate: null }]
+      : [];
+    return json({ provider: "tmdb", items, pagination: { page: 1, pageSize: 20, hasNextPage: false } });
+  }
 
   // Libreria (contratto v1.1, appendice).
   if (method === "GET" && path === "/library") {
@@ -202,10 +230,12 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       lastActivityAtUtc: now(),
     };
     s.library.push(item);
+    // Come To:Tally: aggiungere come Completed segna visti tutti gli episodi.
+    if (status === "completed") s.watched.set(item.id, new Set(Array.from({ length: FAKE_EPISODES }, (_, i) => fakeTracking(externalId, i + 1))));
     s.libraryVersion++;
     return json(item, 201);
   }
-  m = path.match(/^\/library\/([^/]+)(\/status|\/episodes\/watched|\/episodes\/watched\/details)?$/);
+  m = path.match(/^\/library\/([^/]+)(\/status|\/episodes\/watched|\/episodes\/watched\/details|\/episodes\/watched\/all)?$/);
   if (m) {
     const item = s.library.find((i) => i.id === m?.[1]);
     if (!item) return problem(404, "Not Found");
@@ -221,6 +251,15 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       const status = String((await body(req)).status ?? item.status);
       if (!STATUSES.includes(status)) return problem(400, "Invalid status");
       item.status = status;
+      // Completed segna visti tutti gli episodi; con tutti visti si torna a completed.
+      if (status === "completed") for (let n = 1; n <= FAKE_EPISODES; n++) watched.add(fakeTracking(item.externalId, n));
+      syncStatus(item, watched);
+      item.lastActivityAtUtc = now();
+      s.libraryVersion++;
+      return json(item);
+    }
+    if (method === "DELETE" && m[2] === "/episodes/watched/all") {
+      watched.clear();
       item.lastActivityAtUtc = now();
       s.libraryVersion++;
       return empty();
@@ -232,6 +271,7 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       const ids = z.array(z.string()).catch([]).parse(b.episodeIds);
       for (const id of ids) if (b.watched === false) watched.delete(id);
       else watched.add(id);
+      syncStatus(item, watched);
       item.lastActivityAtUtc = now();
       s.libraryVersion++;
       return empty();
