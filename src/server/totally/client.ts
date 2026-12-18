@@ -257,6 +257,18 @@ function logWrite(method: Method, path: string, body: unknown, started: number, 
   console.warn(`[totally] ${method} ${path.split("?")[0]}${logDetail(body)} → ${outcome} (${Date.now() - started} ms)`);
 }
 
+/**
+ * Stato nella risposta di una scrittura (task 015, punto 6): ` status=completed`,
+ * con "(riportato dal server)" se diverso da quello chiesto.
+ */
+function responseDetail(body: unknown, result: unknown): string {
+  if (!result || typeof result !== "object") return "";
+  const got = (result as Record<string, unknown>).status;
+  if (typeof got !== "string") return "";
+  const asked = body && typeof body === "object" ? (body as Record<string, unknown>).status : undefined;
+  return ` status=${got}${typeof asked === "string" && asked !== got ? " (riportato dal server)" : ""}`;
+}
+
 function outcomeOf(error: unknown): string {
   if (error instanceof TotallyError) {
     if (error.kind === "status") return `${error.status}${error.problemTitle ? ` "${error.problemTitle}"` : ""}`;
@@ -311,7 +323,7 @@ export async function totallyFetch<T = undefined>(caller: Caller, path: string, 
     const started = Date.now();
     try {
       const result = await attemptCall();
-      logWrite(method, path, options.body, started, String(lastStatus));
+      logWrite(method, path, options.body, started, `${lastStatus}${responseDetail(options.body, result)}`);
       return result;
     } catch (error) {
       logWrite(method, path, options.body, started, outcomeOf(error));
