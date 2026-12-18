@@ -11,6 +11,7 @@ import {
 import type { z } from "zod";
 import { getEnv } from "./env";
 import { createDohLookup } from "./doh";
+import { isPrivateAddress } from "./sync/net";
 
 /** SPEC §6: timeout 8s, retry max 2, backoff esponenziale con jitter. */
 export const DEFAULT_TIMEOUT_MS = 8_000;
@@ -34,7 +35,7 @@ export class UpstreamError extends Error {
 
 /**
  * Header in uscita per una richiesta verso `url`.
- * Implementazione minima: solo User-Agent fisso da `OUTBOUND_UA`.
+ * User-Agent fisso da `OUTBOUND_UA`; niente Accept-Language (né dal browser né fisso).
  */
 export function buildHeaders(url: string | URL): Record<string, string> {
   const target = typeof url === "string" ? new URL(url) : url;
@@ -42,12 +43,11 @@ export function buildHeaders(url: string | URL): Record<string, string> {
     throw new UpstreamError("invalid", `protocollo non supportato: ${target.protocol}`);
   }
   const origin = target.origin;
-	return {
-		"User-Agent": getEnv().OUTBOUND_UA,
-		"Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
-		Referer: `${origin}/`,
-		Origin: origin,
-	  };
+  return {
+    "User-Agent": getEnv().OUTBOUND_UA,
+    Referer: `${origin}/`,
+    Origin: origin,
+  };
 }
 
 export type DispatcherOptions = {
@@ -64,9 +64,31 @@ export function createDispatcher(options: DispatcherOptions = {}): Dispatcher {
   return new Agent({ connect: { lookup: options.lookup ?? dns.lookup } });
 }
 
-type DispatcherHolder = { __anigateDispatcher?: Dispatcher };
+/**
+ * localhost, loopback e rete privata (IP letterali): mai DoH né `OUTBOUND_PROXY`,
+ * qualunque sia il .env. Un resolver DoH pubblico non conosce "localhost" e un
+ * proxy esterno non raggiunge la rete di casa.
+ */
+export function isLocalTarget(url: string | URL): boolean {
+  let host: string;
+  try {
+    host = (typeof url === "string" ? new URL(url) : url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return host === "localhost" || host.endsWith(".localhost") || isPrivateAddress(host);
+}
 
-/** Dispatcher condiviso, costruito da `OUTBOUND_PROXY` al primo uso. */
+type DispatcherHolder = { __anigateDispatcher?: Dispatcher; __anigateLocalDispatcher?: Dispatcher };
+
+/** Dispatcher diretto col resolver di sistema, per le destinazioni locali. */
+export function getLocalDispatcher(): Dispatcher {
+  const holder = globalThis as typeof globalThis & DispatcherHolder;
+  holder.__anigateLocalDispatcher ??= createDispatcher();
+  return holder.__anigateLocalDispatcher;
+}
+
+/** Dispatcher condiviso per le destinazioni esterne, costruito da `OUTBOUND_PROXY` / `DOH_URL` al primo uso. */
 export function getDispatcher(): Dispatcher {
   const holder = globalThis as typeof globalThis & DispatcherHolder;
   if (!holder.__anigateDispatcher) {
@@ -127,7 +149,11 @@ export async function fetchWithRetry(
   const sleep = options.sleep ?? defaultSleep;
   const doFetch: FetchLike =
     options.fetchImpl ??
-    ((u, i) => undiciFetch(u, { ...i, dispatcher: options.dispatcher ?? getDispatcher() }));
+    ((u, i) =>
+      undiciFetch(u, {
+        ...i,
+        dispatcher: options.dispatcher ?? (isLocalTarget(u) ? getLocalDispatcher() : getDispatcher()),
+      }));
 
   let lastError: UpstreamError = new UpstreamError("network", "nessun tentativo eseguito");
 
