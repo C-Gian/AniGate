@@ -14,13 +14,12 @@ test("smoke: home, ricerca, scheda, player; il browser chiama solo localhost", a
     }
   });
 
-  // Tutte le pagine richiedono un account (SPEC §18): DB e2e nuovo a ogni run.
-  await page.goto("/register");
-  await page.getByLabel("Username").fill("e2e");
-  await page.getByLabel("Password", { exact: true }).fill("password-e2e");
-  await page.getByLabel("Repeat the password").fill("password-e2e");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByTestId("current-user")).toHaveText("e2e");
+  // Tutte le pagine richiedono l'accesso (SPEC §18). Task 013: account del finto To:Tally (TOTALLY_FAKE=1).
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("e2e@anigate.local");
+  await page.getByLabel("Password").fill("password-e2e");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByTestId("current-user")).toHaveText("e2e@anigate.local");
 
   // Home.
   await page.goto("/");

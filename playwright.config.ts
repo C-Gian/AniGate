@@ -6,6 +6,7 @@ import { defineConfig } from "@playwright/test";
  * mock. AniList è quello vero, contattato solo dal server: il browser parla
  * solo con localhost. DoH e proxy in uscita restano quelli del .env: le
  * richieste verso localhost non passano mai da lì (src/server/http.ts).
+ * Task 013: To:Tally finto in memoria sullo stesso server (TOTALLY_FAKE=1).
  */
 const PORT = 3100;
 
@@ -32,13 +33,12 @@ export default defineConfig({
     env: {
       ANIGATE_MOCK: "1",
       NEXT_TELEMETRY_DISABLED: "1",
-      NTFY_URL: "",
-      SYNC_MDNS: "0",
       OUTBOUND_UA: "AniGate-e2e/1.0",
       PORT: String(PORT),
       DATABASE_PATH: "data/e2e.db",
-      SYNC_PORT: "3290",
-      SYNC_DEVICE_NAME: "e2e",
+      // Task 013: finto To:Tally in memoria (src/app/api/fake-totally), sullo stesso server.
+      TOTALLY_FAKE: "1",
+      TOTALLY_API_URL: `http://localhost:${PORT}/api/fake-totally`,
       PROXY_SIGNING_SECRET: randomBytes(32).toString("hex"),
     },
   },

@@ -12,7 +12,12 @@ const DEFAULT_TOTALLY_API_URL = "https://totally-api.duckdns.org";
  */
 export function totallyBaseUrl(): string {
   const fromEnv = process.env.TOTALLY_API_URL?.trim();
-  return (fromEnv || DEFAULT_TOTALLY_API_URL).replace(/\/+$/, "");
+  const base = (fromEnv || DEFAULT_TOTALLY_API_URL).replace(/\/+$/, "");
+  // Solo HTTPS; l'unica eccezione è il finto To:Tally dello smoke e2e (TOTALLY_FAKE=1, localhost).
+  const url = new URL(base);
+  const fake = process.env.TOTALLY_FAKE === "1" && url.hostname === "localhost";
+  if (url.protocol !== "https:" && !fake) throw new Error("TOTALLY_API_URL deve usare https");
+  return base;
 }
 
 /** Prefisso delle rotte di To:Tally. */
