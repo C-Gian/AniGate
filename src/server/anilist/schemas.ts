@@ -50,6 +50,10 @@ export const StudioMediaDataSchema = z.object({
 
 export const ListDataSchema = z.object({ Page: z.object({ media: z.array(CardSchema) }) });
 
+export const DurationsDataSchema = z.object({
+  Page: z.object({ media: z.array(z.object({ id: z.number().int(), duration: nullableInt })) }),
+});
+
 export const HeroDataSchema = z.object({
   Page: z.object({
     media: z.array(CardSchema.extend({ bannerImage: nullableString, description: nullableString })),

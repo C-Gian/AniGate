@@ -7,6 +7,7 @@ import * as Q from "./queries";
 import {
   AiredDataSchema,
   DetailDataSchema,
+  DurationsDataSchema,
   GenresDataSchema,
   HomeDataSchema,
   ListDataSchema,
@@ -61,7 +62,15 @@ export function toCard(raw: CardRaw): MediaCardData {
   };
 }
 
-/** Testo semplice da una descrizione AniList (che può contenere HTML). */
+/**
+ * Note di fonte nella sinossi (task 011): "(Source: Crunchyroll)",
+ * "[Written by MAL Rewrite]", "(Sources: …)", "(Written by …)" e simili, tra
+ * parentesi tonde o quadre, oppure su una riga a sé ("Source: …").
+ */
+const SOURCE_NOTE = /[([]\s*(?:sources?\s*:|written by|taken from|fonte\s*:)[^)\]\n]*[)\]]/gi;
+const SOURCE_LINE = /^\s*(?:sources?|written by|fonte)\s*:.*$/gim;
+
+/** Testo semplice da una descrizione AniList (che può contenere HTML), senza le note di fonte. */
 export function plainText(html: string | null): string {
   if (!html) return "";
   return html
@@ -72,6 +81,9 @@ export function plainText(html: string | null): string {
     .replace(/&#039;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(SOURCE_NOTE, "")
+    .replace(SOURCE_LINE, "")
+    .replace(/[ \t]+$/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -404,6 +416,31 @@ export async function refreshMediaMeta(anilistIds: number[], deps?: AniListDeps)
     updated += items.length;
   }
   return updated;
+}
+
+/**
+ * Durata degli episodi in minuti (AniList `duration`) per più anime, una
+ * richiesta ogni 50 (cache come il dettaglio, 24 h). Gli anime senza durata
+ * non sono nella mappa.
+ */
+export async function getEpisodeDurations(anilistIds: number[], deps?: AniListDeps): Promise<Map<number, number>> {
+  const ids = [...new Set(anilistIds)].sort((a, b) => a - b);
+  const out = new Map<number, number>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const data = await anilistQuery(
+      {
+        operation: "durations",
+        query: Q.DURATIONS,
+        variables: { ids: ids.slice(i, i + 50) },
+        kind: "detail",
+        schema: DurationsDataSchema,
+        isEmpty: (d) => d.Page.media.length === 0,
+      },
+      deps,
+    );
+    for (const m of data.Page.media) if (m.duration && m.duration > 0) out.set(m.id, m.duration);
+  }
+  return out;
 }
 
 /** Dettaglio anime; `null` se AniList non lo conosce. Fa anche l'upsert in `media`. */
