@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Forme delle risposte di To:Tally (task 013) e del modulo AniGate
- * (contratto in task/current_task.md, appendice). Zod tollerante ai campi in
+ * (contratto v1.1 in docs/contratto_totally.md, task 014). Zod tollerante ai campi in
  * più (vengono scartati); forma non valida = errore gestito, mai crash.
  */
 
@@ -39,6 +39,9 @@ export const LibraryItemSchema = z.object({
   lastActivityAtUtc: z.string().nullish(),
 });
 export type LibraryItem = z.infer<typeof LibraryItemSchema>;
+
+/** `POST /library/lookup` (contratto v1.1): array delle sole voci presenti. */
+export const LibraryLookupSchema = z.array(LibraryItemSchema);
 
 export const LibraryPageSchema = z.object({
   items: z.array(LibraryItemSchema),

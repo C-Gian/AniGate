@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { TOTALLY } from "@/config/totally";
-import { TotallyError, totallyFetch, type Caller } from "./client";
+import { TotallyError, totallyFetch, type Caller, type CatalogPriority } from "./client";
 import {
   CatalogDetailSchema,
   CatalogSeasonSchema,
   ExtraWatchlistSchema,
   LibraryItemSchema,
+  LibraryLookupSchema,
   LibraryPageSchema,
   NotificationPageSchema,
   PlaybackListSchema,
@@ -30,15 +31,37 @@ const q = (params: Record<string, string | number | boolean | undefined>) =>
 
 // --- Libreria ------------------------------------------------------------------
 
-/** Tutta la libreria anime, pagina per pagina (≤ 50 per pagina). */
-export async function listLibrary(caller: Caller): Promise<LibraryItem[]> {
-  const out: LibraryItem[] = [];
-  for (let page = 1; page <= 200; page++) {
-    const res = await totallyFetch(caller, `/library?${q({ mediaType: ANIME, page, pageSize: TOTALLY.pageSize })}`, { schema: LibraryPageSchema });
-    out.push(...res.items);
-    if (!res.hasNextPage || res.items.length === 0) break;
-  }
-  return out;
+export type LibraryQuery = { status?: TotallyStatus; query?: string; page?: number; cursor?: string; pageSize?: number };
+
+/**
+ * Una pagina della libreria anime (task 014, contratto v1.1, appendice):
+ * filtri combinati, `totalCount` solo nella prima pagina; dalla seconda
+ * servono `page` e il `nextCursor` ricevuto. 409 = la libreria è cambiata
+ * mentre si scorreva: si riparte dalla pagina 1 (lo gestisce chi chiama).
+ * Mai tutta la libreria in una volta.
+ */
+export function libraryPage(caller: Caller, filter: LibraryQuery) {
+  const page = filter.cursor ? Math.max(2, filter.page ?? 2) : undefined;
+  return totallyFetch(
+    caller,
+    `/library?${q({ mediaType: ANIME, status: filter.status, query: filter.query?.slice(0, 100) || undefined, page, pageSize: filter.pageSize ?? TOTALLY.pageSize, cursor: filter.cursor })}`,
+    { schema: LibraryPageSchema },
+  );
+}
+
+/**
+ * Stato di più titoli in una chiamata (`POST /library/lookup`, 1–100): solo
+ * quelli presenti in libreria. È una lettura: si può ritentare.
+ */
+export async function lookupLibrary(caller: Caller, externalIds: string[]): Promise<LibraryItem[]> {
+  const ids = [...new Set(externalIds)].slice(0, 100);
+  if (ids.length === 0) return [];
+  return totallyFetch(caller, "/library/lookup", {
+    method: "POST",
+    body: { items: ids.map((externalId) => ({ mediaType: ANIME, provider: TMDB, externalId })) },
+    schema: LibraryLookupSchema,
+    retry: true,
+  });
 }
 
 /** Voce della libreria per un titolo TMDB, o null (404). */
@@ -94,15 +117,15 @@ export async function setEpisodesWatched(caller: Caller, id: string, trackingIds
   }
 }
 
-// --- Catalogo (in fila, una richiesta alla volta) ---------------------------------
+// --- Catalogo (in fila, una richiesta alla volta, coda "user" o "lazy") ------------
 
-export async function catalogSeasons(caller: Caller, tvId: number) {
-  const res = await totallyFetch(caller, `/catalog/anime/tmdb/tv:${tvId}`, { schema: CatalogDetailSchema, queue: "catalog" });
+export async function catalogSeasons(caller: Caller, tvId: number, priority: CatalogPriority) {
+  const res = await totallyFetch(caller, `/catalog/anime/tmdb/tv:${tvId}`, { schema: CatalogDetailSchema, catalog: priority });
   return res.typeSpecific?.seasons ?? [];
 }
 
-export async function catalogSeason(caller: Caller, tvId: number, season: number) {
-  const res = await totallyFetch(caller, `/catalog/anime/tmdb/tv:${tvId}/seasons/${season}`, { schema: CatalogSeasonSchema, queue: "catalog" });
+export async function catalogSeason(caller: Caller, tvId: number, season: number, priority: CatalogPriority) {
+  const res = await totallyFetch(caller, `/catalog/anime/tmdb/tv:${tvId}/seasons/${season}`, { schema: CatalogSeasonSchema, catalog: priority });
   return res.episodes;
 }
 

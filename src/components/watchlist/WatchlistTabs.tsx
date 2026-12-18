@@ -1,28 +1,30 @@
 import Link from "next/link";
 import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
-import { WATCHLIST_LABELS, WATCHLIST_STATES, type WatchlistState } from "@/server/watchlist";
+import { WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import { watchlistHref } from "./WatchlistPager";
 
-/** Filtro per stato (aspetto task 007: pillola segmentata, attivo bianco). */
-export async function WatchlistTabs({ current, counts }: { current: WatchlistState | null; counts: Record<string, number> }) {
+/**
+ * Schede per stato (aspetto task 007: pillola segmentata, attivo bianco).
+ * Task 014: le 5 liste di To:Tally; i numeri vengono dal riepilogo (`totalCount`).
+ */
+export async function WatchlistTabs({ current, counts, query }: { current: WatchlistState; counts: Record<string, number> | null; query: string }) {
   const { t } = await getI18n();
-  const tabs: { key: WatchlistState | null; label: string }[] = [
-    { key: null, label: t("search.any") },
-    ...WATCHLIST_STATES.map((s) => ({ key: s, label: WATCHLIST_LABELS[s] })),
-  ];
   return (
     <nav aria-label={t("watchlist.states")} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface-100 p-1 scrollbar-none">
-      {tabs.map((tab) => (
+      {WATCHLIST_STATES.map((s) => (
         <Link
-          key={tab.key ?? "all"}
-          href={tab.key ? `/watchlist?state=${tab.key}` : "/watchlist"}
-          aria-current={tab.key === current ? "page" : undefined}
+          key={s}
+          href={watchlistHref({ state: s, q: query })}
+          aria-current={s === current ? "page" : undefined}
+          data-testid={`watchlist-tab-${s}`}
           className={cn(
             "inline-flex h-9 shrink-0 items-center rounded-full px-4 text-body-sm font-semibold transition-colors duration-150",
-            tab.key === current ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink",
+            s === current ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink",
           )}
         >
-          {tab.label} ({tab.key ? (counts[tab.key] ?? 0) : Object.values(counts).reduce((a, b) => a + b, 0)})
+          {t(WATCHLIST_LABEL_KEYS[s])}
+          {counts && ` (${counts[s] ?? 0})`}
         </Link>
       ))}
     </nav>

@@ -25,7 +25,7 @@ import { getOpeningAt } from "@/server/opening";
 import { playbackSources, resolvePlayback } from "@/server/playback";
 import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
-import { getWatchlistState, watchedEpisodesFor } from "@/server/watchlist";
+import { getTitleState, watchedEpisodesFor } from "@/server/watchlist";
 
 type Props = {
   params: Promise<{ anilistId: string; episode: string }>;
@@ -153,6 +153,8 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
   const sourceLinks = center.sources;
   // Task 013: dati da To:Tally; se non risponde il player parte comunque con i default.
   const prefs = await getPreferences(user).catch(() => DEFAULT_PREFERENCES);
+  // Task 014: lo stato di questo titolo solo (traduzione + `by-catalog`), mai la lista intera.
+  const listState = await getTitleState(user, anilistId).catch(() => ({ state: null, extraOnly: false }));
   return (
     <PlayerArea
       player={center.player}
@@ -166,7 +168,8 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       }}
       sources={sourceLinks}
       mediaId={mediaId}
-      listState={await getWatchlistState(user, anilistId).catch(() => null)}
+      listState={listState.state}
+      listExtraOnly={listState.extraOnly}
       nextAiringAt={detail.nextEpisode?.airingAt ?? null}
       suppressAutoplay={info}
     />
@@ -191,7 +194,7 @@ async function EpisodesSection({ user, anilistId, mediaId, episode, detail }: Ct
     title: detail.episodeTitles[e.number] ?? null,
     watched: watched.has(e.number),
   }));
-  return <EpisodePanel key={`${anilistId}-${episode}`} anilistId={anilistId} episodes={panelEpisodes} current={episode} />;
+  return <EpisodePanel key={`${anilistId}-${episode}`} anilistId={anilistId} mediaId={mediaId} episodes={panelEpisodes} current={episode} />;
 }
 
 /**

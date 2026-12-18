@@ -16,7 +16,7 @@ import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { getMediaByAnilistId } from "@/server/media";
 import { listContinueWatching, localDay, nextEpisodeFor } from "@/server/progress";
-import { listWatchlist } from "@/server/watchlist";
+import { slideStates } from "@/server/watchlist";
 import { staleSince } from "@/server/totally/read-cache";
 import { TotallyStaleNotice } from "@/components/states/TotallyStaleNotice";
 import { SCHEDULE_BLOCK, SCHEDULE_DAYS, toScheduleItem, weekSchedule } from "@/server/schedule";
@@ -51,8 +51,9 @@ export async function HeroSection() {
     );
   // Task 011: solo i titoli con un banner abbastanza largo da riempire l'hero nitido.
   const wide = await withWideBanner(r.value, HERO_SIZE);
-  // Task 013: posizioni e watchlist da To:Tally; senza risposta si parte dall'episodio 1, fuori lista.
-  const states = await attempt(() => listWatchlist(user));
+  // Task 014: stato in lista con una sola `POST /library/lookup` sulle traduzioni già in cache
+  // (mai la libreria intera); senza risposta le slide restano senza stato e si parte dall'episodio 1.
+  const states = await attempt(() => slideStates(user, wide.map((h) => h.anilistId)));
   const slides: HeroSlide[] = (
     await Promise.all(
       wide.map(async (h) => {
@@ -79,7 +80,8 @@ export async function HeroSection() {
         bannerUrl: h.bannerUrl,
         coverUrl: h.coverUrl,
         episode: next.episode,
-        state: states.ok ? (states.value.find((e) => e.anilistId === h.anilistId)?.state ?? null) : null,
+        state: states.ok ? (states.value.get(h.anilistId)?.state ?? null) : null,
+        extraOnly: states.ok ? (states.value.get(h.anilistId)?.extraOnly ?? false) : false,
       },
     ];
   });

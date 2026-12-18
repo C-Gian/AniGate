@@ -16,7 +16,11 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ["better-sqlite3", "bonjour-service"],
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "s4.anilist.co" }],
+    // Task 014: anche le copertine TMDB della libreria To:Tally (pagina Watchlist), scaricate dal server.
+    remotePatterns: [
+      { protocol: "https", hostname: "s4.anilist.co" },
+      { protocol: "https", hostname: "image.tmdb.org" },
+    ],
     // 85 per l'hero (task 009), 75 il resto.
     qualities: [75, 85],
   },
