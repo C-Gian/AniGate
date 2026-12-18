@@ -4,10 +4,20 @@ import type { Adapter, EpisodeRef, Skip, SourceRef, Sub } from "./types";
 
 const Loose = z.record(z.string(), z.unknown());
 const ANILIST_URL = "https://graphql.anilist.co";
-const COUNT_QUERY = "query ($id: Int) { Media(id: $id) { episodes } }";
+const COUNT_QUERY =
+  "query ($id: Int) { Media(id: $id) { episodes nextAiringEpisode { episode } } }";
 const CountSchema = z.object({
-  data: z.object({ Media: z.object({ episodes: z.number().nullable() }).nullable() }),
+  data: z.object({
+    Media: z
+      .object({
+        episodes: z.number().nullable(),
+        nextAiringEpisode: z.object({ episode: z.number() }).nullable().optional(),
+      })
+      .nullable(),
+  }),
 });
+/** Tetto di sicurezza: nessuna serie reale lo supera. */
+const MAX_EPISODES = 3_000;
 
 const SEP = ":";
 
@@ -88,9 +98,14 @@ export function createGenericAdapter(name: string, base: string): Adapter {
         { timeoutMs: 12_000 },
         { method: "POST", body: { query: COUNT_QUERY, variables: { id: anilistId } } },
       );
-      const count = data.data.Media?.episodes ?? 0;
+      const media = data.data.Media;
+      // `episodes` è null per le serie in onda: in quel caso il prossimo episodio
+      // dice quanti ne sono già usciti (uno in meno).
+      const count =
+        media?.episodes ?? (media?.nextAiringEpisode ? media.nextAiringEpisode.episode - 1 : 0);
       if (count <= 0) return [];
-      return Array.from({ length: count }, (_, i) => ({
+      const total = Math.min(count, MAX_EPISODES);
+      return Array.from({ length: total }, (_, i) => ({
         number: i + 1,
         id: `${anilistId}${SEP}${i + 1}`,
       }));

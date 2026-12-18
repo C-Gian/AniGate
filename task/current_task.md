@@ -1,145 +1,136 @@
-# Task 014: correzioni al collegamento To:Tally (watchlist = libreria To:Tally, scritture reali, niente blocchi)
+# Task 015: correzioni dopo la prova reale (stato che torna indietro, "solo AniGate", episodi non abbinati, Continue watching)
 
-Correzioni al task 013, sullo stesso branch `poc/totally`. Requisiti SPEC e AGENTS validi
-alla lettera (la SPEC sul branch è già quella del 013). Niente nuove dipendenze. Il
-browser parla solo con localhost. Il modulo AniGate di To:Tally (contratto v1.1) è
-**online**: le chiamate vere ora funzionano.
+Stesso branch `poc/totally`. Requisiti SPEC e AGENTS validi alla lettera; il contratto è
+`docs/contratto_totally.md`. Niente nuove dipendenze. Il browser parla solo con localhost.
 
 ## REGOLA 0: branch
-1. `git status`: modifiche non committate = di Gian, **fermati e chiedi**.
+1. `git status`: modifiche non committate = di Gian, **fermati e chiedi** (tranne
+   `task/current_task.md`, che è questo file: lascialo com'è).
 2. `git switch poc/totally`, `git pull --ff-only`. Mai `main`, mai merge.
-3. Commit dei soli file tuoi, uno per punto. Alla fine `git push`.
+3. Un commit per punto, solo file tuoi. SPEC (§10, §20) allineata in un commit a parte.
+   Alla fine `git push`.
 
-## REGOLA 1: tocca solo quello che serve
+## REGOLA 1
 Non toccare mock, `/api/mock/*`, provider e `src/config/providers.ts`, adapter, proxy, `.env`.
 Niente refactor fuori dai punti.
 
-## Cosa non va oggi (diagnosi fatta sul codice del branch)
-Gian ha 832 voci nella libreria To:Tally (molte importate da TV Time).
-1. `listWatchlist()` per **ogni** voce: chiama AniZip (`?themoviedb_id=`) una alla volta,
-   avvia in background la catena AniList e le traduzioni, e per le serie con più stagioni
-   scarica le stagioni dal catalogo. Viene chiamata da home, watchlist, profilo,
-   `/settings/totally` e pagina watch (`getWatchlistState` legge tutta la lista per un
-   titolo solo). Risultato: carousel della home che non arriva, `/settings/totally` che
-   carica all'infinito, pagine lente.
-2. Le chiamate al catalogo To:Tally passano da **una sola coda seriale**: centinaia di
-   calcoli in background ci finiscono dentro, e la traduzione che serve a una scrittura
-   dell'utente (cambio stato, episodio visto) aspetta dietro di loro. Per questo
-   "Watching" non arriva su To:Tally.
-3. Se la traduzione degli episodi è rossa, `applyWatchlistState` manda il titolo nella
-   extra-watchlist (privata di AniGate) anche quando l'ID TMDB c'è: il titolo non compare
-   nell'app, senza nessun avviso.
-4. I 404 di AniZip (`indice inverso di tv:328010 non calcolato: HTTP 404`): AniZip non
-   conosce quell'ID TMDB. Gli errori non vanno in cache, quindi si ripetono a ogni
-   caricamento.
+---
 
-## Principio
-Ogni pagina chiede a To:Tally solo quello che mostra, e tutto ciò che si può riusare
-va in cache. Le 832 voci si caricano solo, a pagine, nella pagina Watchlist.
+## 1. Completed → Watching "non funziona": è la regola di To:Tally, va spiegata e risolta
+**Causa (verificata sul codice di To:Tally, `LibraryTrackingConsistency.SynchronizeStatus`):**
+quando tutti gli episodi regolari di una serie sono visti, To:Tally rimette **sempre**
+`completed`, qualunque stato si mandi. Mettere Completed segna visti tutti gli episodi;
+dopo, un `PATCH status = inProgress` risponde 200 ma con `status: "completed"`. AniGate
+scrive davvero, ma il server lo riporta indietro (l'app invece toglie prima le spunte).
 
-## 1. Stessi stati di To:Tally (5)
-Le liste di AniGate diventano **le stesse 5 di To:Tally**, con gli stessi nomi dell'app:
-Watching (`inProgress`), Planned (`planned`), Completed (`completed`), On hold (`onHold`),
-Dropped (`dropped`). Aggiungi `onHold` a `src/lib/watchlist-states.ts` (codice
-`onhold`, etichetta "On hold" / "In pausa"), alle schede della watchlist, al menu
-"Aggiungi alla lista", ai conteggi del profilo e alle traduzioni. Corrispondenza 1 a 1
-in lettura e scrittura; togli l'etichetta "In pausa su To:Tally".
+Correzione (Gian: nell'app passare da Completed a Watching toglie le spunte; caso raro,
+niente dialoghi):
+- Completed → Watching, On hold o Dropped con tutti gli episodi visti: AniGate toglie da
+  solo la spunta all'**ultimo** episodio regolare uscito (`PUT episodes/watched`
+  `watched: false`, trackingId dal catalogo, stagione più alta), poi `PATCH status`, poi
+  rilegge. Completed → Planned: toglie tutte le spunte
+  (`DELETE /library/{id}/episodes/watched/all`), poi `PATCH planned`.
+- Se dopo la scrittura lo stato della risposta è ancora diverso da quello chiesto,
+  mostra lo stato vero e un messaggio breve con il motivo.
+- **Togli l'etichetta "Saved on To:Tally" / "Salvato su To:Tally"**: quando va tutto bene
+  non si mostra nessun messaggio, cambia solo lo stato. Restano solo i messaggi utili:
+  errore, "in coda, To:Tally non raggiungibile", "Non collegato a To:Tally", stato
+  riportato dal server.
 
-## 2. Lo stato è quello della serie, come nell'app
-Niente più stato calcolato per stagione AniList. Lo stato di un anime in AniGate è lo
-stato della sua voce nella libreria To:Tally (serie TMDB), identico a quello dell'app.
-Tutte le stagioni AniList della stessa serie mostrano lo stesso stato.
-- **Scrittura**: qualsiasi lista scelta in AniGate = `POST /library` (409 → `by-catalog`)
-  o `PATCH status` con lo stato corrispondente, così com'è. Anche "Completed" (To:Tally
-  segna visti gli episodi regolari: è lo stesso comportamento dell'app) e "Planned".
-  Togli le eccezioni "Completed su una stagione" e "Planned non si scrive".
-- **Rimozione**: `DELETE` della voce, sempre con conferma ("rimuove la serie da To:Tally,
-  anche dall'app, con gli episodi visti").
-- **Extra-watchlist solo senza ID TMDB** (`kind: "none"`). Un titolo con ID TMDB ma
-  episodi non abbinati (giallo/rosso) va comunque in libreria: lo stato non dipende dagli
-  episodi.
+## 2. "Only on AniGate": troppi titoli senza collegamento. Collegamento migliore + a mano
+**Causa:** un titolo finisce nella extra-watchlist (privata di AniGate, mai visibile
+nell'app) quando AniZip non dà un ID TMDB. AniZip non ha l'ID per diversi titoli.
+Correzione, in quest'ordine (il primo che trova vince, risultato in cache come oggi):
+1. **Collegamento manuale** dell'utente, se c'è (punto 2c).
+2. `src/config/totally-overrides.ts`, come oggi.
+3. AniZip, come oggi.
+4. **Ripiego sulla prima stagione (IMPORTANTE, nuovo).** Caso frequente: AniList divide in
+   più voci (stagioni, parti, cour) quello che TMDB tiene in una sola serie, e AniZip ha
+   l'ID TMDB solo per la prima voce. Allora: risali la catena dei **prequel** AniList
+   (relazioni `PREQUEL`, solo formati TV/TV_SHORT/ONA, la stessa catena che AniGate già usa
+   per "Seasons & related") fino alla prima stagione, e per ogni voce incontrata (dalla più
+   vicina alla prima) chiedi ad AniZip l'ID TMDB: il primo trovato è la serie. Gli episodi
+   si abbinano poi **per data su tutte le stagioni regolari** di quella serie (come già fa
+   l'abbinamento: la stagione TVDB è solo il primo tentativo). Se nessun episodio si
+   abbina per data, il ripiego non vale (evita serie sbagliate). Vale anche al contrario
+   (una voce AniList che TMDB divide in più stagioni): l'abbinamento su tutte le stagioni
+   lo copre già. Log della fonte: `ripiego prequel <anilistId della prima stagione>`.
+5. **Ricerca nel catalogo To:Tally** (nuovo): `GET /api/v1/catalog/search?mediaType=anime&provider=tmdb&query=<titolo>`
+   (coda utente). Si prova con il titolo romaji, poi inglese, poi nativo. Un risultato vale
+   solo se **l'anno di inizio coincide** (±1) con quello AniList **e** il titolo coincide
+   dopo normalizzazione (minuscole, senza punteggiatura/spazi) con uno dei titoli AniList
+   (anche `alternativeTitle`/`originalTitle` della risposta). Se resta **esattamente un**
+   risultato valido, è il collegamento (`externalId` della risposta). Altrimenti nessuno.
+   Prima di scrivere lo schema Zod, controlla la forma della risposta su
+   `docs/contratto_totally.md`; se lì manca, usa questa (dal codice di To:Tally):
+   `{ provider, items: [{ provider, externalId, mediaType, title, alternativeTitle,
+   originalTitle, startDate: { year, month, day } | null, ... }], pagination }`.
+   Aggiungi la sezione "Ricerca catalogo" a `docs/contratto_totally.md`.
 
-## 3. Regola d'oro: la libreria intera si carica SOLO nella pagina Watchlist
-Nessun'altra pagina, azione o job legge la libreria To:Tally per intero, e all'avvio non
-si legge niente. Ogni pagina chiede solo quello che mostra:
-- **Home**: niente lettura della libreria. Oggi il carousel (`src/app/_sections/home.tsx`)
-  chiama `listWatchlist` solo per sapere se i titoli delle slide sono in lista: è questo
-  che lo blocca. Al suo posto: una sola `POST /library/lookup` con le slide (pochi titoli,
-  `{ items: [{ mediaType, provider, externalId }] }`), usando solo le traduzioni già in
-  cache; le slide senza traduzione in cache si mostrano senza stato. Continue watching
-  viene dalle posizioni del modulo AniGate (`GET /anigate/playback`), come già fa.
-- **Scheda anime e pagina watch**: lo stato di **quel** titolo = traduzione di quel titolo
-  (`getMapping`, in cache) + una sola `GET /library/by-catalog`. Mai la lista intera.
-- **Profilo**: solo il riepilogo per stato, cioè quanti titoli per ognuno dei 5 stati, con
-  5 chiamate `GET /library?mediaType=anime&status=<stato>&pageSize=1` lette dal campo
-  `totalCount` (più il numero della extra-watchlist). Cache 60 s. Nessuna lista di titoli:
-  un link "Apri la watchlist" porta alla pagina Watchlist.
-- **Pagina Watchlist** (`/watchlist`): l'unica che mostra i titoli, **a pagine**:
-  - una pagina = una chiamata `GET /library?mediaType=anime&status=<scheda>&pageSize=50`
-    (con `cursor`/`page` per "Carica altri" o paginazione), più la extra-watchlist nella
-    scheda giusta; ricerca per titolo col parametro `query` della libreria;
-  - ogni riga usa solo i dati della libreria (`title`, `artworkUrl`, `status`,
-    `lastActivityAtUtc`); copertine via server (aggiungi `image.tmdb.org` ai
-    `remotePatterns` di `next/image`, unica modifica a quella lista);
-  - il collegamento all'anime AniList si risolve **solo per le righe visibili**, dopo che
-    la pagina è già mostrata (lazy, dal client verso una rotta/azione locale, una alla
-    volta), leggendo prima la cache; il link della riga funziona anche prima: va a
-    `/totally/open/<externalId>`, che risolve al momento e reindirizza (o mostra "Titolo non
-    trovato su AniList" con titolo e stato);
-  - cache delle pagine 60 s, invalidata da ogni scrittura dell'utente.
-- Elimina `listWatchlist()` come funzione "tutto in una volta" e gli usi che restano.
+2b. **Spostamento automatico**: quando un titolo della extra-watchlist ottiene un
+   collegamento (da 2.1, 2.3, 2.4 o 2.5), alla prossima scrittura o apertura del titolo viene
+   spostato nella libreria To:Tally con lo stesso stato e tolto dalla extra-watchlist.
+   Una volta sola, con log.
 
-## 4. Cache persistente delle traduzioni, anche negative
-- Traduzione AniList → TMDB (`totally:map:<id>`) e inversa TMDB → AniList
-  (`totally:rev:<externalId>`) in `kv_cache`, che è nel file SQLite e sopravvive ai
-  riavvii.
-- **Anche i risultati negativi** vanno in cache: 404 di AniZip o "nessun AniList" =
-  negativo valido 7 giorni. Gli errori di rete/5xx/429 no.
-- Nessun calcolo di massa: niente job che percorre la libreria, niente indice inverso
-  calcolato al caricamento di una pagina. Si traduce solo quando un titolo viene aperto,
-  mostrato nella pagina Watchlist, o scritto.
+2c. **"Collega a mano"**: sulla riga "Only on AniGate" (watchlist e scheda anime) un
+   pulsante "Collega a To:Tally" apre una piccola ricerca (stessa `catalog/search`, query
+   precompilata col titolo) con i risultati (titolo, anno, copertina); scegliendone uno si
+   salva `tmdbLink.<anilistId> = "<externalId>"` nelle impostazioni AniGate (contratto
+   §2) e si applica 2b. Un pulsante "Scollega" lo toglie.
 
-## 5. Le scritture non aspettano mai le letture
-Le scritture (libreria, tracking, modulo AniGate) partono subito, fuori da qualsiasi coda
-di lettura. Se una scrittura ha bisogno della traduzione del titolo e non è in cache, la
-calcola con priorità sulle letture lazy della pagina Watchlist (due code: **utente**
-prima, **lazy** dopo, quest'ultima al massimo 30 richieste al minuto al catalogo).
+2d. Testi: sostituisci "Only on AniGate" con **"Non collegato a To:Tally"** e un tooltip:
+   "Questo titolo non ha una corrispondenza su To:Tally, quindi è salvato solo per
+   AniGate e non compare nell'app. Usa Collega a To:Tally per sceglierla."
 
-## 6. Scritture visibili e log chiari
-- L'azione "Aggiungi alla lista" restituisce l'esito e la UI lo mostra con un messaggio
-  breve sotto il menu: "Salvato su To:Tally", "Salvato solo su AniGate: titolo senza ID
-  TMDB", "To:Tally non raggiungibile: in coda, verrà inviato", oppure l'errore.
-- Log server per ogni scrittura verso To:Tally, una riga: metodo, percorso (senza query
-  sensibili), esito HTTP e durata, es.
-  `[totally] PATCH /library/<id>/status inProgress → 200 (180 ms)`. Per gli errori anche
-  il `title` del ProblemDetails. Mai token, password o header.
-- Stesso log per il tracking degli episodi e per la coda di uscita (tentativo n, esito).
+## 3. Episodi non abbinati per data (es. Hunter x Hunter ep. 26)
+**Causa:** l'episodio 26 su AniList e su TMDB ha date che differiscono di più di 1 giorno
+(messa in onda spostata), mentre 25 e 27 sono abbinati.
+Correzione nell'abbinamento (funzione pura, nel test esistente aggiungi questo caso):
+- Dopo l'abbinamento per data, **riempi i buchi tra due ancore**: se gli episodi AniList
+  da `a+1` a `b-1` non sono abbinati, `a` e `b` sono abbinati nella **stessa stagione**
+  TMDB a `e` ed `f`, e gli episodi TMDB tra `e+1` e `f-1` sono liberi e **sono lo stesso
+  numero** (`b-a == f-e`), allora si abbinano in ordine.
+- Lo stesso in coda: se gli ultimi episodi AniList non sono abbinati ma l'ultimo
+  abbinato è `a → e` e la stagione TMDB ha episodi liberi `e+1…` in numero sufficiente,
+  si abbinano in ordine **solo se** la loro data è entro 7 giorni.
+- I buchi che non rispettano queste regole restano non abbinati.
 
-## 7. Episodio "visto": 75%, una volta, correggibile a mano
-- Soglia **75%** della durata (prima 80%): `WATCHED_FRACTION = 0.75`, SPEC aggiornata.
-- Scatta da sola la prima volta che la posizione supera il 75%: posizione con
-  `watchedAtUtc` + `PUT episodes/watched` su To:Tally (subito, non ogni 30 s). Non scatta
-  di nuovo sullo stesso episodio, né riguardandolo.
-- Aprire un episodio **non** lo segna mai visto. Aprirne uno già visto non cambia nulla.
-- Nella lista episodi della pagina watch, su ogni episodio un controllo "Visto / Non
-  visto" che segna o toglie la spunta su To:Tally (`PUT episodes/watched` con
-  `watched: true|false`) e aggiorna la posizione (togliere: `watchedAtUtc` resta nella
-  cronologia di AniGate ma il pallino segue To:Tally). Serve per correggere aperture o
-  segnature sbagliate. Per gli anime senza ID TMDB il controllo agisce solo sulle
-  posizioni di AniGate.
+## 4. "Check translation" → "Titoli da collegare"
+La pagina `/settings/totally` oggi elenca tutto ed è incomprensibile per l'utente.
+Diventa **"Titoli da collegare"**: mostra solo i titoli con un problema, a pagine come oggi:
+- "Non collegato a To:Tally" (extra-watchlist) con "Collega a To:Tally" (2c);
+- "Episodi non abbinati: 26" (gialli) con il dettaglio a scomparsa e "Ricalcola".
+Se non ci sono problemi: "Tutti i titoli sono collegati a To:Tally." Il link nelle
+Impostazioni si chiama "Titoli da collegare (N)" e compare solo se N > 0 tra quelli già
+calcolati (nessun calcolo nuovo per mostrare il numero).
 
-## 8. "Controlla traduzione" che finisce
-`/settings/totally` usa la stessa paginazione della pagina Watchlist (50 per pagina, una
-chiamata alla libreria per pagina): per ogni riga la traduzione in cache se c'è,
-altrimenti "non calcolata" con il pulsante "Calcola" (per riga) e "Calcola questa pagina"
-(in coda lazy). La pagina si apre sempre subito.
+## 5. Continue watching solo se l'hai guardato almeno un minuto
+Oggi basta aprire un episodio per pochi secondi perché compaia in Continue watching.
+- Un episodio entra in Continue watching (e la sua posizione viene mandata a To:Tally)
+  quando succede **una** di queste cose: almeno **60 secondi di riproduzione reale** di
+  quell'episodio (i secondi che il player già conta per il calendario, sommati per
+  episodio), **oppure** posizione nel player oltre i **3 minuti**, oppure supera il 75%
+  (visto). Costanti in un punto solo (`CONTINUE_MIN_PLAYED_SECONDS = 60`,
+  `CONTINUE_MIN_POSITION_SECONDS = 180`).
+- Prima della soglia la posizione resta solo nella cache locale (serve a riprendere su
+  questo PC), non va a To:Tally e non compare in Continue watching.
+- Gli episodi già in Continue watching sotto soglia restano come sono (niente migrazione).
+- I secondi guardati vanno comunque al calendario come oggi.
+
+## 6. Log
+Per ogni cambio di stato, una riga: richiesto → risposta (es.
+`[totally] PATCH /library/<id>/status inProgress → 200 status=completed (riportato dal server)`).
+Per il collegamento: fonte usata (manuale, override, AniZip, ricerca) o "nessuna".
 
 ## Test (al minimo)
-Nessun test nuovo oltre ad aggiornare quelli esistenti che si rompono (soglia 75%, stati).
-Alla fine una volta: lint, typecheck, test, build, e2e smoke (aggiorna il finto To:Tally
-dove serve, es. `onHold` e le copertine).
+Solo il caso nuovo del punto 3 nel test di abbinamento esistente. Alla fine una volta:
+lint, typecheck, test, build, e2e smoke (aggiorna il finto To:Tally: stato riportato a
+completed quando tutti gli episodi sono visti; `catalog/search`).
 
 ## Esito
-Cosa hai fatto punto per punto, file toccati, dubbi e i comandi PowerShell (uno per riga)
-per provare: cambio stato da AniGate e verifica nell'app; riepilogo nel profilo e pagina Watchlist
-a pagine; episodio segnato al 75% e tolto a mano; `/settings/totally`.
+Cosa hai fatto punto per punto, file toccati, dubbi, e i comandi PowerShell (uno per riga)
+per provare sul To:Tally vero: Frieren da Completed a Watching (senza messaggi se va bene); un seguito
+(es. seconda parte) che si collega tramite la prima stagione; un titolo "Non collegato"
+che si collega da solo o con "Collega a To:Tally" e poi compare nell'app; Hunter x Hunter
+ricalcolato; un episodio aperto per 30 secondi che non entra in Continue watching e uno
+guardato per più di un minuto che entra.
