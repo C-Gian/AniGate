@@ -52,6 +52,8 @@ export const STUDIO_MEDIA = /* GraphQL */ `
 export const ROW_SIZE = 20;
 export const GRID_SIZE = 18;
 export const HERO_SIZE = 8;
+/** Candidati dell'hero (task 011): restano solo quelli con un banner abbastanza largo, fino a HERO_SIZE. */
+export const HERO_CANDIDATES = 24;
 
 /** Una riga di `mediaTrends` (Top anime Oggi / Settimana): un anime in un giorno. */
 const TREND_ROW = /* GraphQL */ `
@@ -73,7 +75,7 @@ const TREND_ROW = /* GraphQL */ `
  */
 export const HOME = /* GraphQL */ `
   query Home($season: MediaSeason, $seasonYear: Int, $dayFrom: Int, $weekFrom: Int) {
-    hero: Page(page: 1, perPage: ${HERO_SIZE}) {
+    hero: Page(page: 1, perPage: ${HERO_CANDIDATES}) {
       media(type: ANIME, isAdult: false, status: RELEASING, sort: [TRENDING_DESC]) {
         ...Card
         bannerImage
@@ -137,6 +139,15 @@ export const MEDIA_BY_IDS = /* GraphQL */ `
     }
   }
   ${CARD}
+`;
+
+/** Durata degli episodi (minuti) di più anime: stima dei minuti nell'activity calendar (task 011). */
+export const DURATIONS = /* GraphQL */ `
+  query Durations($ids: [Int]) {
+    Page(page: 1, perPage: 50) {
+      media(id_in: $ids, type: ANIME) { id duration }
+    }
+  }
 `;
 
 export const DETAIL = /* GraphQL */ `

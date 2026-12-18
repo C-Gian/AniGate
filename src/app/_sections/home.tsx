@@ -9,6 +9,8 @@ import { MediaRow } from "@/components/media/MediaRow";
 import { ErrorState } from "@/components/states/StateBlocks";
 import { cache } from "react";
 import { currentSeason, getHomeLists, type HomeLists } from "@/server/anilist/api";
+import { HERO_SIZE } from "@/server/anilist/queries";
+import { withWideBanner } from "@/server/banner";
 import type { MediaCardData } from "@/server/anilist/types";
 import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
@@ -45,7 +47,9 @@ export async function HeroSection() {
         <ErrorState text={t("home.heroError")} detail={r.error} className="w-full max-w-lg" />
       </HeroFrame>
     );
-  const slides: HeroSlide[] = r.value.flatMap((h) => {
+  // Task 011: solo i titoli con un banner abbastanza largo da riempire l'hero nitido.
+  const wide = await withWideBanner(r.value, HERO_SIZE);
+  const slides: HeroSlide[] = wide.flatMap((h) => {
     const row = getMediaByAnilistId(h.anilistId);
     if (!row) return [];
     const next = nextEpisodeFor(user.id, row.id);
@@ -106,7 +110,7 @@ export async function DiscoverSection() {
   );
 }
 
-/** 4b. Top anime 1-10: Oggi / Settimana / Sempre (approssimazioni in rankTrends). */
+/** 4b. Top anime 1-10: Sempre / Settimana / Oggi, aperta su Settimana (task 011; approssimazioni in rankTrends). */
 export async function TopAnimeSection() {
   const load = async (period: "day" | "week" | "all") => {
     const r = await attempt(async () => (await homeLists()).top[period]);
@@ -115,10 +119,11 @@ export async function TopAnimeSection() {
   const [day, week, all] = await Promise.all([load("day"), load("week"), load("all")]);
   return (
     <TopAnimeTabs
+      defaultTab="week"
       tabs={[
-        { value: "day", label: "top.today", result: day },
-        { value: "week", label: "top.week", result: week },
         { value: "all", label: "top.allTime", result: all },
+        { value: "week", label: "top.week", result: week },
+        { value: "day", label: "top.today", result: day },
       ]}
     />
   );

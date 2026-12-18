@@ -100,14 +100,15 @@ function Ranking({ items }: { items: MediaCardData[] }) {
 }
 
 /**
- * Top anime (task 006, aspetto task 007): schede segmentate Oggi / Settimana /
- * Sempre. Task 009: schede e classifica in un unico riquadro sotto il titolo
- * della sezione, così titolo, schede e lista si leggono come un blocco.
+ * Top anime (task 006, aspetto task 007): schede segmentate. Task 009: schede
+ * e classifica in un unico riquadro sotto il titolo della sezione, così
+ * titolo, schede e lista si leggono come un blocco. Task 011: ordine e scheda
+ * aperta li decide chi la usa (Sempre / Settimana / Oggi, aperta su Settimana).
  */
-export function TopAnimeTabs({ tabs }: { tabs: Tab[] }) {
+export function TopAnimeTabs({ tabs, defaultTab }: { tabs: Tab[]; defaultTab?: string }) {
   const { t } = useI18n();
   return (
-    <Tabs defaultValue={tabs[0]?.value} className="gap-3 rounded-lg border border-line bg-surface-100/50 p-2.5" data-testid="top-anime">
+    <Tabs defaultValue={defaultTab ?? tabs[0]?.value}className="gap-3 rounded-lg border border-line bg-surface-100/50 p-2.5" data-testid="top-anime">
       <TabsList aria-label={t("top.period")} className="w-full max-w-none">
         {tabs.map((tab) => (
           <TabsTrigger key={tab.value} value={tab.value} className="flex-1">
