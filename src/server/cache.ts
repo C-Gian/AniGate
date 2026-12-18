@@ -43,6 +43,21 @@ export function kvDeletePrefix(prefix: string): number {
     .run().changes;
 }
 
+/** Entry valide (non scadute) con un prefisso: chiave e valore letto dal JSON. Solo letture locali. */
+export function kvEntries<T>(prefix: string): { key: string; value: T }[] {
+  const now = nowIso();
+  const out: { key: string; value: T }[] = [];
+  for (const row of getDb().select().from(kvCache).where(sql`substr(${kvCache.key}, 1, ${prefix.length}) = ${prefix}`).all()) {
+    if (row.expiresAt <= now) continue;
+    try {
+      out.push({ key: row.key, value: JSON.parse(row.value) as T });
+    } catch {
+      // valore illeggibile: lo ignora (kvGet lo cancellerà alla prossima lettura)
+    }
+  }
+  return out;
+}
+
 /** Svuota tutta la cache. Restituisce quante entry sono state rimosse. */
 export function kvClear(): number {
   return getDb().delete(kvCache).run().changes;

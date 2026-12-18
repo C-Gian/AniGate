@@ -11,6 +11,7 @@ import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { getPreferences } from "@/server/preferences";
 import { listProviderStatus } from "@/server/settings";
+import { linkProblems } from "@/server/watchlist";
 import { clearCacheAction, runHealthCheckAction } from "../_actions";
 
 /** Sezioni della pagina, nell'ordine: indice a sinistra e una scheda ciascuna (task 007). */
@@ -43,6 +44,8 @@ export default async function SettingsPage() {
   const user = await requireUser();
   const r = await attempt(() => listProviderStatus());
   const prefs = await attempt(() => getPreferences(user));
+  // Task 015: solo i problemi già noti (extra-watchlist e traduzioni in cache), nessun calcolo nuovo.
+  const problems = await attempt(() => linkProblems(user));
   const i18n = await getI18n();
   const { t } = i18n;
   return (
@@ -78,9 +81,18 @@ export default async function SettingsPage() {
           </SettingsCard>
 
           <SettingsCard id="s-totally" description={t("settings.totallyDescription")} i18n={i18n}>
-            <Button asChild variant="soft" className="w-fit">
-              <Link href="/settings/totally">{t("mapping.title")}</Link>
-            </Button>
+            {problems.ok && problems.value.length === 0 ? (
+              <p className="text-body-sm text-ink-muted">{t("mapping.allLinked")}</p>
+            ) : (
+              problems.ok && (
+                <Button asChild variant="soft" className="w-fit">
+                  <Link href="/settings/totally" data-testid="link-problems">
+                    {t("mapping.titleCount", { count: problems.value.length })}
+                  </Link>
+                </Button>
+              )
+            )}
+            {!problems.ok && <ErrorState detail={problems.error} />}
           </SettingsCard>
 
           <SettingsCard id="s-providers" i18n={i18n}>
