@@ -5,21 +5,34 @@ import type { MediaCardData } from "@/server/anilist/types";
 import { EmptyState } from "../states/StateBlocks";
 import { MediaCard } from "./MediaCard";
 
-/** Griglia di poster (task 007): 6 colonne su desktop (7 nella ricerca), 5 / 4 su tablet, 3 su mobile. */
+/**
+ * Griglia di poster. Task 012: il numero di colonne segue la larghezza
+ * (`auto-fill`, card larghe almeno 6.5rem su telefono, cioè 3 colonne, e
+ * 9.5rem dopo; i rem crescono con la scala dell'interfaccia), così a 2560 px
+ * non restano spazi vuoti. `columns="7"` (consigliati, al massimo 7 titoli):
+ * mai più di 7 colonne, che allargandosi riempiono la riga.
+ */
 export function MediaGrid({
   items,
   emptyText = <T k="media.empty" />,
-  columns = "6",
+  columns = "fill",
   align = "center",
 }: {
   items: MediaCardData[];
   emptyText?: React.ReactNode;
-  columns?: "6" | "7";
+  columns?: "fill" | "7";
   align?: "center" | "left";
 }) {
   if (items.length === 0) return <EmptyState icon={Film} text={emptyText} />;
   return (
-    <div className={cn("grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-5", columns === "7" ? "xl:grid-cols-7" : "xl:grid-cols-6")}>
+    <div
+      className={cn(
+        "grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-6 sm:gap-x-4",
+        columns === "7"
+          ? "sm:grid-cols-[repeat(auto-fill,minmax(max(9.5rem,calc((100%_-_6rem)/7)),1fr))]"
+          : "sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]",
+      )}
+    >
       {items.map((m) => (
         <MediaCard key={m.anilistId} media={m} align={align} />
       ))}

@@ -15,7 +15,7 @@ export function MediaRow({ items, badge, emptyText = <T k="media.empty" /> }: { 
       <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-none py-1">
         {items.map((m) => (
           <li key={m.anilistId} className="w-poster-sm shrink-0 snap-start sm:w-poster">
-            <MediaCard media={m} badge={badge} sizes="(min-width: 640px) 164px, 124px" />
+            <MediaCard media={m} badge={badge} sizes="(min-width: 640px) 230px, 124px" />
           </li>
         ))}
       </ul>

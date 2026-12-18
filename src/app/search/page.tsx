@@ -112,7 +112,7 @@ export default async function SearchPage({ searchParams }: Props) {
       {result.ok ? (
         <div className="space-y-5">
           <ModeNotice result={result.value} i18n={i18n} />
-          <MediaGrid items={result.value.items} columns="7" align="left" emptyText={t("search.noResults")} />
+          <MediaGrid items={result.value.items} align="left" emptyText={t("search.noResults")} />
           <Pagination page={result.value.page} hasNextPage={result.value.hasNextPage} lastPage={result.value.lastPage} hrefFor={hrefFor} />
         </div>
       ) : (

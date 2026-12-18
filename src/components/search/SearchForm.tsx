@@ -84,13 +84,13 @@ export async function SearchForm({
           options={SORTS.map((s) => ({ value: s, label: code("sort", s) }))}
         />
       </div>
-      <fieldset className="space-y-2">
+      <fieldset className="min-w-0 space-y-2">
         <legend className="mb-2 text-caption font-semibold text-ink-muted">{t("search.genres")}</legend>
-        <div className="flex gap-2 overflow-x-auto scrollbar-none sm:flex-wrap">
+        <div className="relative flex gap-2 overflow-x-auto scrollbar-none sm:flex-wrap">
           {genres.map((g) => (
             <label
               key={g}
-              className="group inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface-200 px-3.5 text-body-sm font-semibold text-ink-muted transition-colors duration-150 select-none hover:bg-surface-300 hover:text-ink has-checked:border-brand has-checked:bg-brand-soft has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+              className="group inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface-200 px-3.5 text-body-sm font-semibold text-ink-muted transition-colors duration-150 select-none hover:bg-surface-300 hover:text-ink has-checked:border-brand has-checked:bg-brand-soft has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand sm:h-8"
             >
               <input type="checkbox" name="genre" value={g} defaultChecked={selected.has(g)} className="peer sr-only" />
               <Check aria-hidden className="hidden size-3.5 text-brand peer-checked:block" />
