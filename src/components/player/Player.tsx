@@ -82,6 +82,8 @@ function preferredLevel(levels: { height?: number }[], preferred: PlayerOptions[
 
 const SAVE_EVERY_MS = 5_000;
 const PREFETCH_AT = 0.8;
+/** Avanzamento massimo (s) tra due `timeupdate` contato come riproduzione: oltre è un salto (task 011). */
+const MAX_PLAY_STEP = 3;
 const SEEK_STEP = 10;
 /** Auto skip: durata dell'opening saltata a partire da `openingAt`. */
 const SKIP_OPENING = 85;
@@ -258,17 +260,32 @@ function isTyping(target: EventTarget | null): boolean {
   }, [subtitle]);
 
   // Salvataggio posizione (con durata) ogni 5 s mentre il video avanza, più a pausa e fine; prefetch; auto next.
+  // Task 011: con ogni salvataggio anche i secondi di riproduzione reale (activity calendar a minuti).
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     let lastSent = -1;
     let prefetched = false;
+    // Tempo reale di riproduzione non ancora inviato: solo mentre il video va, niente pausa, buffering né salti.
+    let watched = 0;
+    let lastPos = video.currentTime;
+    const onTick = () => {
+      const pos = video.currentTime;
+      const step = pos - lastPos;
+      lastPos = pos;
+      if (!video.paused && !video.seeking && step > 0 && step < MAX_PLAY_STEP) watched += step / (video.playbackRate || 1);
+    };
+    const onJump = () => {
+      lastPos = video.currentTime;
+    };
     const save = () => {
       const pos = Math.floor(video.currentTime);
       if (pos <= 0 || pos === lastSent) return;
       lastSent = pos;
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
-      void saveProgressAction(mediaId, episode, pos, total).then(() => {
+      const seconds = Math.floor(watched);
+      watched -= seconds;
+      void saveProgressAction(mediaId, episode, pos, total, seconds).then(() => {
         setLastSaved(pos);
         markProgressSaved();
       });
@@ -284,10 +301,16 @@ function isTyping(target: EventTarget | null): boolean {
       save();
       if (nextHref && autoplayNext) router.push(nextHref);
     };
+    video.addEventListener("timeupdate", onTick);
+    video.addEventListener("seeking", onJump);
+    video.addEventListener("seeked", onJump);
     video.addEventListener("pause", save);
     video.addEventListener("ended", onEnded);
     return () => {
       clearInterval(timer);
+      video.removeEventListener("timeupdate", onTick);
+      video.removeEventListener("seeking", onJump);
+      video.removeEventListener("seeked", onJump);
       video.removeEventListener("pause", save);
       video.removeEventListener("ended", onEnded);
     };
@@ -324,10 +347,6 @@ function isTyping(target: EventTarget | null): boolean {
     if (!v) return;
     if (v.paused) v.play().catch(() => undefined);
     else v.pause();
-  }, []);
-const skipTo = useCallback((range: { start: number; end: number }) => {
-    const v = videoRef.current;
-    if (v) v.currentTime = range.end;
   }, []);
   const seekBy = useCallback((delta: number) => {
     const v = videoRef.current;
@@ -529,16 +548,6 @@ const skipTo = useCallback((range: { start: number; end: number }) => {
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(SEEK_STEP)} aria-label={t("player.forward10")}>
               <Redo2 aria-hidden />
             </Button>
-			{intro && (
-              <Button variant="ghost" size="sm" className={CTL} onClick={() => skipTo(intro)} aria-label="Skip intro" data-testid="skip-intro">
-                Intro
-              </Button>
-            )}
-            {outro && (
-              <Button variant="ghost" size="sm" className={CTL} onClick={() => skipTo(outro)} aria-label="Skip outro" data-testid="skip-outro">
-                Outro
-              </Button>
-            )}
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? t("player.unmute") : t("player.mute")}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
