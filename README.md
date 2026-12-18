@@ -37,62 +37,28 @@ porta), `--no-start` dopo lo script (prepara senza avviare),
 `nodejs.org/dist`; il file viene comunque verificato con lo
 `SHASUMS256.txt` del mirror).
 
-Al primo accesso crea un account (Registrati). Gli account sono locali e
-privati.
+## Accesso: account To:Tally
 
-## Più PC in casa: account e sync
+Si entra con email e password dell'account **To:Tally** (l'app mobile):
+watchlist, episodi visti, posizioni, impostazioni, profilo e notifiche
+stanno lì, quindi li ritrovi su ogni PC entrando con lo stesso account.
+L'account si crea dall'app To:Tally (qui non c'è registrazione). Solo il
+server di AniGate parla con To:Tally (in HTTPS); il browser parla solo con
+localhost. Niente più sync tra PC, porte aperte o firewall da configurare.
 
-Con lo stesso account ritrovi watchlist, "continua a guardare", progresso,
-cronologia, notifiche e preferenze su tutti i PC della stessa rete.
+Se To:Tally non risponde le pagine mostrano gli ultimi dati letti (con
+l'avviso "To:Tally non raggiungibile, dati di HH:MM") e le modifiche partono
+appena torna raggiungibile.
 
-1. Sul PC dove hai l'account: **Impostazioni → Sincronizzazione → Mostra
-   codice di associazione**.
-2. Sul nuovo PC: avvia AniGate, nella pagina di accesso scegli **Associa
-   questo dispositivo** (oppure Impostazioni, se hai già un account), scegli
-   il PC trovato in rete o scrivi il suo IP (es. `192.168.1.20`), inserisci
-   il codice.
-3. Entra con lo stesso account. Da lì la sync è automatica (all'avvio, al
-   login, ogni 30 s e subito dopo ogni modifica). Offline funziona tutto:
-   le modifiche partono quando l'altro PC torna raggiungibile.
-
-Solo il **servizio di sync** parla con la rete locale: porta `3210`
-(`SYNC_PORT`), solo le API di sync, solo indirizzi privati, richieste
-firmate e cifrate. L'app web resta su localhost.
-
-### Firewall
-
-- **Windows**: la prima volta che AniGate si avvia, Windows Defender
-  Firewall chiede se consentire a "Node.js JavaScript Runtime" di comunicare
-  (con il Node portabile il programma è `.runtime\node\node.exe`).
-  Spunta **Reti private** (non serve "Reti pubbliche") e conferma. Windows
-  può chiedere la password di un amministratore. Se hai chiuso la finestra
-  senza consentire: Pannello di controllo → Windows Defender Firewall →
-  Consenti app → Node.js → Privata. La rete di casa deve essere impostata
-  come **privata** in Windows (Impostazioni → Rete e Internet → proprietà
-  della connessione → Rete privata).
-- **macOS**: alla prima apertura della porta macOS chiede se consentire a
-  `node` di accettare connessioni in entrata: scegli Consenti.
-- **Linux**: se usi un firewall (ufw, firewalld), apri la porta 3210/tcp
-  solo per la rete locale, es. `sudo ufw allow from 192.168.0.0/16 to any port 3210 proto tcp`.
-- La scoperta automatica usa mDNS (UDP 5353). Se non trova l'altro PC,
-  scrivi l'IP a mano: funziona lo stesso.
-
-Senza il permesso del firewall l'app funziona normalmente, ma gli altri PC
-non riescono a raggiungere questo.
-
-### Backup
-
-Impostazioni → Backup → **Esporta JSON** / **Importa**. Il file contiene i
-dati dell'account (niente password né chiavi di sync).
+**Impostazioni → To:Tally → Controlla traduzione** mostra come ogni titolo
+della watchlist corrisponde a stagioni ed episodi su To:Tally.
 
 ### Aggiornare dal nome di prima (task 010)
 
 L'app ora si chiama AniGate. Basta aggiornare e riavviare come sempre
 (`git pull`, poi `start.cmd`): DB, chiavi del `.env` e immagine profilo
 passano al nome nuovo da soli, una volta. Si rientra una volta per browser
-(il cookie di sessione ha cambiato nome). Un PC già aggiornato e uno non
-ancora aggiornato continuano a sincronizzarsi; i backup esportati prima si
-importano ancora.
+(il cookie di sessione ha cambiato nome).
 
 ## Sviluppo
 
@@ -106,8 +72,9 @@ pnpm test:e2e
 ```
 
 `pnpm test` esegue i soli test unit essenziali (retry/backoff, ensureEpisodes,
-riscrittura m3u8, firma del proxy, cache con scadenza). `pnpm test:e2e` è un
+riscrittura m3u8, firma del proxy, cache con scadenza, abbinamento per data
+AniList ↔ TMDB). `pnpm test:e2e` è un
 solo smoke sulla build di produzione (porta 3100, provider mock, AniList
-reale lato server: serve la rete): home, ricerca, scheda, player che parte e
+reale lato server: serve la rete; login sul finto To:Tally in memoria): home, ricerca, scheda, player che parte e
 nessuna richiesta del browser fuori da localhost. Usa Edge
 (`PW_CHANNEL=chrome` per Chrome).

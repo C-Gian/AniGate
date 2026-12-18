@@ -8,9 +8,11 @@ conflitto con questo file, il task si ferma e si corregge la SPEC.
 Applicazione web che gira solo su localhost, non deployata, non pubblica.
 Permette di cercare titoli, tenerne traccia (watchlist, progresso al
 secondo, "continua a guardare"), ricevere notifiche di nuovi episodi e
-riprodurre gli episodi in un player HLS interno. I dati personali sono
-legati ad account locali e privati e si sincronizzano tra i PC della stessa
-rete di casa (§18).
+riprodurre gli episodi in un player HLS interno. Task 013: AniGate è un
+client di To:Tally (il backend dell'app mobile di Gian): si entra con
+l'account To:Tally e i dati dell'utente (watchlist, episodi visti,
+posizioni, impostazioni, profilo, notifiche) stanno su To:Tally (§18, §20).
+Il DB locale resta solo come cache.
 
 I metadati arrivano da AniList (GraphQL pubblico). I flussi video arrivano
 da provider esterni, contattati **solo lato server**. Il browser parla
@@ -21,12 +23,15 @@ esclusivamente con localhost.
 - Solo `localhost`. Nessun deploy, nessun dominio, nessuna CDN. Il server
   dell'app ascolta solo su localhost (`next dev -H localhost`,
   `next start -H localhost`).
-- **Eccezione LAN (approvata dal prof, task 003):** solo il servizio di sync
-  (§18) ascolta sulla rete locale, su una porta dedicata, espone solo le API
-  di sync, accetta e contatta solo indirizzi privati. L'app web e il browser
-  restano su localhost.
-- Account locali e privati (§18), senza funzioni community: niente
-  commenti, niente condivisione, niente profili pubblici, niente voti.
+- **Eccezione To:Tally (approvata dal prof, task 013)**, al posto
+  dell'eccezione LAN del task 003, che non c'è più: solo il server di
+  AniGate contatta in HTTPS `totally-api.duckdns.org` (dati dell'utente) e
+  `api.ani.zip` (traduzione degli ID AniList ↔ TMDB), entrambi solo in
+  `src/config/totally.ts`. Token solo sul server (il refresh token cifrato
+  nel DB, l'access token in memoria), mai nel browser né nei log. Nessuna
+  porta in ascolto oltre localhost. Il browser parla solo con localhost.
+- Account To:Tally (§18), senza funzioni community: niente commenti,
+  niente condivisione, niente profili pubblici, niente voti.
 - I provider si leggono **solo** da `src/config/providers.ts`. Nessun
   dominio hardcoded altrove, mai nel client.
 - Nessuna richiesta di rete dal browser verso host esterni.
@@ -54,9 +59,9 @@ esclusivamente con localhost.
 7. **Progresso** → posizione in secondi (`position_seconds`) salvata ogni
    5s in `progress`, ripresa automatica.
 
-Tutte le pagine richiedono un account (§18), tranne `/login`, `/register`
-e `/pair`. Watchlist, progresso, cronologia, notifiche e preferenze sono
-dell'account; catalogo, episodi, cache e stato dei provider sono
+Tutte le pagine richiedono l'accesso con l'account To:Tally (§18), tranne
+`/login`. Watchlist, progresso, notifiche e preferenze sono dell'account e
+stanno su To:Tally (§20); catalogo, episodi, cache e stato dei provider sono
 dell'installazione.
 
 ## 4. Provider e adapter
@@ -106,70 +111,39 @@ export const PROVIDERS: ProviderConfig[] = [
 - `provider_state`: provider, enabled, consecutive_failures, latency_ms,
   last_checked_at
 
-Dati utente (sincronizzati, §18). Ogni riga ha anche le colonne di sync
-`updated_at`, `device_id`, `deleted_at` (tombstone) e `rev` (contatore
-locale, non viaggia in rete):
+Task 013: SQLite è solo **cache + sessioni + coda di uscita**. I dati
+dell'utente stanno su To:Tally (§20); le tabelle `users`, `progress`,
+`watchlist`, `notifications`, `user_settings`, `local_device`,
+`sync_meta`, `sync_peers` e `legacy_*` sono eliminate (migrazione 0003).
 
-- `users`: id (UUIDv5 del nome utente), username UNIQUE (minuscolo),
-  password_hash (scrypt), created_at
-- `progress`: id, user_id, media_id, episode_number, position_seconds,
-  duration_seconds (durata dell'episodio, se nota), watched_at (prima volta
-  oltre l'80% della durata: l'episodio è "visto"; un secondo passaggio non
-  conta di nuovo). UNIQUE(user_id, media_id, episode_number). Il progresso
-  salvato prima del task 006 non ha durata: non risulta visto.
-- `watchlist`: id, user_id, media_id, state, created_at.
-  UNIQUE(user_id, media_id). 4 liste (task 006): `watching` (Watching),
-  `completed` (Completed), `dropped` (Dropped), `planning` (Planned);
-  l'elenco vive nel codice (`src/lib/watchlist-states.ts`), la colonna
-  resta testo. Il vecchio `paused` (in pausa) diventa `watching`: dalla
-  migrazione 0002, e anche quando arriva da sync o backup di un dispositivo
-  non aggiornato.
-- `notifications`: id, user_id, media_id, episode_number, airing_at, seen.
-  UNIQUE(user_id, media_id, episode_number): al più una notifica per
-  account, anime ed episodio.
-- `user_settings`: id, user_id, key, value (JSON). UNIQUE(user_id, key).
-  Chiavi: le preferenze (`src/server/preferences.ts`, comprese
-  `autoplay`, `autoplayNext`, `autoSkip` del player e
-  `notifyWatching` / `notifyCompleted` / `notifyDropped` /
-  `notifyPlanning`, l'opzione notifiche di ogni lista: predefinite attive
-  per Watching e Planned, spente per Completed e Dropped, e `language`,
-  lingua dell'interfaccia `en` / `it`, predefinita `en`, task 009),
-  `profile.displayName` (nick, §10), `openingAt.<anilistId>` (Auto
-  skip, §10), `continueHidden.<anilistId>` (task 009: ora ISO 8601 UTC in
-  cui il titolo è stato tolto da "Continua a guardare", §10) e
-  `watchMinutes.<YYYY-MM-DD>` (task 011: `{ "seconds": n }`, secondi di
-  riproduzione reale nel giorno locale del PC, per l'activity calendar,
-  §10; stesso giorno su due PC: vince l'ultimo salvataggio, come per ogni
-  riga).
-
-Stato locale, mai sincronizzato:
-
-- `sessions`: id (SHA-256 del token), user_id, created_at, expires_at
-- `local_device`: id (UUIDv4 di questa installazione), created_at
-- `sync_meta`: key, value (`rev`, `remote_version`)
-- `sync_peers`: device_id, name, host, port, shared_key, paired_at,
-  last_sync_at, last_attempt_at, last_error, pull_cursor, push_cursor
-- `legacy_watchlist`, `legacy_progress`, `legacy_notifications`: dati di
-  prima degli account, spostati qui dalla migrazione 0001 e assegnati al
-  primo account registrato (poi svuotate).
+- `sessions`: id (SHA-256 del token del cookie), totally_user_id, email,
+  display_name, refresh_token_enc (refresh token di To:Tally cifrato
+  AES-256-GCM con la chiave in `data/totally.key`, creata alla prima
+  sessione), refresh_expires_at, created_at, expires_at. L'access token
+  resta solo in memoria.
+- `outbox`: id (autoincrement), session_id, user_id, kind (`playback`,
+  `watch-time`, `watchlist`, `watched`, `setting`, `request`), payload
+  (JSON), attempts, next_attempt_at, created_at. Scritture verso To:Tally
+  fallite per rete/timeout/5xx/429, ripetute con backoff (§20).
+- In `kv_cache` anche le letture brevi di To:Tally (30 s, l'ultima riuscita
+  tenuta 7 giorni per l'avviso "dati di HH:MM") e le traduzioni
+  (`totally:map:*`, `totally:anizip:*`, `totally:season*`, `totally:rev:*`).
 
 Tutte le date in ISO 8601 UTC. Nessun blob nel DB. L'immagine profilo non
 è nel DB (§10).
 
 Chiavi e vincoli:
 
-- Chiavi primarie: `media.id`, `episodes.id` (autoincrement); `id` UUID
-  (testo) per `users`, `progress`, `watchlist`, `notifications`,
-  `user_settings`; `kv_cache.key`; `provider_state.provider`;
-  `sessions.id`; `local_device.id`; `sync_meta.key`;
-  `sync_peers.device_id`.
-- Ogni `media_id` è foreign key su `media.id` con `ON DELETE CASCADE`;
-  ogni `user_id` su `users.id` con `ON DELETE CASCADE`.
+- Chiavi primarie: `media.id`, `episodes.id`, `outbox.id`
+  (autoincrement); `kv_cache.key`; `provider_state.provider`;
+  `sessions.id`.
+- Ogni `media_id` è foreign key su `media.id` con `ON DELETE CASCADE`.
 - `media.availability` vale `ok` di default; `provider_state.enabled` vale
-  `true` e `consecutive_failures` vale `0` di default; `notifications.seen`
-  vale `false` di default; `rev` e i cursori valgono `0`.
+  `true` e `consecutive_failures` vale `0` di default; `outbox.attempts`
+  vale `0`.
 - File del DB: `data/anigate.db`, oppure il percorso in `DATABASE_PATH`
-  (relativo alla cartella del progetto). Un DB col nome di prima viene
+  (relativo alla cartella del progetto). Sul branch `poc/totally` (task
+  013) il default è `data/anigate-cache.db`: `data/anigate.db` non si tocca. Un DB col nome di prima viene
   spostato su questo una volta sola (§19). I test usano un DB proprio: Vitest
   un file temporaneo per worker, Playwright `data/e2e.db` ricreato a ogni
   run.
@@ -403,7 +377,7 @@ di Claude Design, export in `docs/design/`, fuori da git):
   Film e Serie TV dal filtro Formato di `/search`, Schedule è una sezione
   della home.
 - Lingua (task 009): inglese predefinito, italiano in alternativa, scelta in
-  Impostazioni → Preferenze (`language`, sincronizzata). Testi in
+  Impostazioni → Preferenze (`language`, su To:Tally). Testi in
   `src/i18n/en.ts` e `src/i18n/it.ts` (stesse chiavi, controllate da
   TypeScript), `t()` unica per server (`getI18n()`) e client
   (`useI18n()`, `<T>`), nessuna dipendenza: al browser va solo il
@@ -420,8 +394,8 @@ di Claude Design, export in `docs/design/`, fuori da git):
   MUSIC "Music video"; RELEASING "Airing", FINISHED "Finished",
   NOT_YET_RELEASED "Upcoming", CANCELLED "Cancelled", HIATUS "On hiatus"
   (in italiano Serie TV, TV corto, Film, Speciale, OVA, ONA (web), Video
-  musicale; In corso, Concluso, In arrivo, Cancellato, In pausa). Senza sessione (`/login`,
-  `/register`, `/pair`) l'interfaccia è in inglese. `<html lang>` segue
+  musicale; In corso, Concluso, In arrivo, Cancellato, In pausa). Senza sessione (`/login`) l'interfaccia
+  è in inglese. `<html lang>` segue
   la lingua.
 - Caricamento (task 009): skeleton con sheen al posto dei testi
   "Caricamento…" in ogni pagina (`loading.tsx`) e in ogni sezione in
@@ -577,38 +551,35 @@ di Claude Design, export in `docs/design/`, fuori da git):
   Senza altri titoli non compare nulla. Sotto la scheda i consigliati,
   al massimo 7 (task 012).
   Auto skip: AniList non ha i tempi dell'opening. Fino al task 007 lo si
-  imparava premendo "Salta 85 s" (`openingAt.<anilistId>`, sincronizzato).
+  imparava premendo "Salta 85 s" (`openingAt.<anilistId>`, su To:Tally).
   Dal task 008 il pulsante non c'è più: Auto skip usa solo gli `openingAt`
-  già salvati o arrivati dalla sync/backup (gli 85 s da quel punto) e non ne
+  già salvati (gli 85 s da quel punto) e non ne
   impara di nuovi.
 - `/profile` (task 009: profilo e modifica in una pagina): avatar, nick e
-  @nome utente, data di iscrizione; contatori Watching / Completed / Planned / Dropped / episodi
+  email dell'account To:Tally, data di iscrizione; contatori Watching / Completed / Planned / Dropped / episodi
   visti; barra di distribuzione con legenda; watchlist a schede (le 4
   liste) con ricerca per titolo, ordinamento (data di aggiunta, titolo,
   punteggio, anno) crescente o decrescente, tabella (#, copertina, titolo,
   punteggio AniList, tipo, episodi, anno; su telefono scorre in
-  orizzontale dentro il suo riquadro, task 012) e, in ogni scheda, l'opzione
-  "Ricevi notifiche per gli elementi di questa lista"; activity calendar
+  orizzontale dentro il suo riquadro, task 012; task 013: niente opzione
+  notifiche per lista, le preferenze delle notifiche sono nell'app To:Tally);
+  activity calendar
   delle ultime 60 settimane (7 righe). Task 011: minuti guardati per giorno.
   Il player conta il tempo di riproduzione reale (solo mentre il video va:
   niente pausa, buffering né salti con la barra o Auto skip; a velocità
   diversa da 1 il tempo vero) e lo manda con il salvataggio del progresso
-  (`saveProgressAction`), che lo somma a `watchMinutes.<giorno>` (§5),
-  sincronizzato. Giorni senza tempo registrato (dati di prima): episodi
-  visti quel giorno × durata AniList dell'episodio (`duration`, 24 min se
-  manca o se AniList non risponde). Intensità a soglie: 0, 1-30, 31-60,
+  (`saveProgressAction`); task 013: va a To:Tally con `POST watch-time`
+  (§20). Senza la stima dai dati di prima (non ci sono più). Intensità a soglie: 0, 1-30, 31-60,
   61-120, oltre 120 minuti; tooltip con data e "N min" ("X h Y min" da
   un'ora); totale sopra la griglia in ore.
   Modifica in linea (task 009): matita accanto al nick, Invio o ✓ salva,
-  Esc o ✕ annulla, stesse validazioni (nome visualizzato in
-  `user_settings`, sincronizzato; il nome utente del login non cambia).
+  Esc o ✕ annulla, stesse validazioni (task 013: nick = `displayName`
+  dell'account To:Tally; l'email del login non cambia).
   Immagine: clic sull'avatar (matita in sovraimpressione) per cambiarla,
   pulsante per toglierla.
-- `/profile/edit` rimanda a `/profile` (task 009). La password si cambia in
-  Impostazioni → Account (serve quella attuale; il nuovo hash è una
-  modifica di `users` e arriva agli altri dispositivi con la sync).
-  Immagine profilo: solo nel browser (IndexedDB), mai sul server, nel DB o
-  nella sync. PNG, JPG o WebP fino a 5 MB, ridimensionata nel browser a
+- `/profile/edit` rimanda a `/profile` (task 009). Task 013: la password si
+  cambia dall'app To:Tally. Immagine profilo: solo nel browser (IndexedDB),
+  mai sul server, nel DB o su To:Tally. PNG, JPG o WebP fino a 5 MB, ridimensionata nel browser a
   256×256 (ritaglio centrale) e mostrata come `data:` URL. Senza immagine:
   l'iniziale del nick.
 - Niente elementi "community" (amici, commenti, forum, chat, voti,
@@ -617,26 +588,22 @@ di Claude Design, export in `docs/design/`, fuori da git):
   la pagina della cronologia non c'è più; i dati di visione in `progress`
   restano per Continua a guardare, progressi e activity calendar),
   `/notifications` (segna lette, "Segna tutte come lette"), `/settings`
-  (account: cambio password, senza la riga "Signed in as" né Esci, che resta
-  nel menu dell'avatar, task 011; preferenze con la lingua e la sezione
+  (account: email dell'account To:Tally, senza Esci, che resta nel menu
+  dell'avatar, task 011; preferenze con la lingua e la sezione
   Player con tutte le opzioni del player: qualità preferita, Auto play, Auto
   next, Auto skip, sottotitoli all'avvio, le stesse preferenze dei toggle
-  sotto il player, task 011; sincronizzazione: questo dispositivo, dispositivi associati
-  con ultimo sync, "Sincronizza ora", codice di associazione, associazione
-  per dispositivo trovato o IP; backup: esporta/importa JSON; stato provider
+  sotto il player, task 011; To:Tally: link a "Controlla traduzione"
+  `/settings/totally`, §20; stato provider
   da `provider_state`, health check manuale, svuota cache).
-- `/login`, `/register`, `/pair` (associa questo PC senza account, per
-  poi entrare con un account creato su un altro PC): uniche pagine senza
-  login. Senza sessione ogni altra pagina rimanda a `/login`.
-- Quando la sync porta modifiche da un altro dispositivo la pagina aperta
-  si aggiorna da sola (`/api/sync/version` ogni 3 s, solo localhost; non
-  nel player, per non interrompere la riproduzione).
+- `/login` (account To:Tally): unica pagina senza login. Senza sessione
+  ogni altra pagina rimanda a `/login`. Niente registrazione: l'account si
+  crea dall'app To:Tally.
 - Navigazione (task 008): le pagine visitate restano nella cache del router
   di Next per 30 s (`experimental.staleTimes.dynamic`), così tornare alla
   home (indietro o link) non rifà tutto: header e layout restano, ogni
   sezione ha il suo `Suspense`. La cache si svuota con le server action che
-  chiamano `revalidatePath`, con la sync e lasciando un episodio dopo aver
-  salvato il progresso (`router.refresh()` da `SyncRefresher`): "Continua a
+  chiamano `revalidatePath` e lasciando un episodio dopo aver
+  salvato il progresso (`router.refresh()` da `LeavePlayerRefresh`): "Continua a
   guardare" e la cronologia non restano vecchi. I link visibili (logo, card,
   "Vedi tutti") hanno il prefetch automatico di Next in produzione.
 
@@ -684,13 +651,10 @@ applica anche le migrazioni del DB (§5).
   consecutivi, riattiva al primo successo. Se il provider non ha ancora
   episodi: stato "sconosciuto", nessuna disattivazione, contatore invariato.
   Nessuna modifica al modello dati.
-- Controllo uscite ogni ora: airingSchedule AniList delle ultime 25 h per
-  gli anime delle liste di ogni account che hanno l'opzione notifiche
-  attiva (predefinite: Watching e Planned) → `notifications` (una per account ed episodio) → ntfy
-  (una per episodio). Pulisce anche le entry scadute di `kv_cache` e le
-  sessioni scadute.
-- Servizio e motore di sync (§18), avviati da `instrumentation.ts` (non
-  durante `next build`), con guardia su `globalThis`.
+- Pulizia ogni ora: entry scadute di `kv_cache` e sessioni scadute. Task
+  013: niente più controllo uscite né ntfy (le notifiche arrivano da
+  To:Tally).
+- Coda di uscita verso To:Tally ogni 10 s (§20).
 - **Warm-up della cache (task 008)**, avviato da `instrumentation.ts` (non
   durante `next build`, guardia su `globalThis`, `src/server/warmup.ts`):
   subito all'avvio, in background, chiede in ordine le liste della home (una
@@ -698,9 +662,6 @@ applica anche le migrazioni del DB (§5).
   cache e dalla coda AniList come le pagine. La prima apertura del browser
   trova i dati pronti o li aspetta dalla stessa richiesta. Errori solo
   loggati.
-- ntfy: opzionale, attivo solo se `NTFY_URL` è impostato. Fire-and-forget:
-  timeout 5 s, nessun retry, errore solo loggato; il job non aspetta mai
-  ntfy.
 
 ## 12. Test
 
@@ -715,18 +676,22 @@ nessun test nuovo senza una richiesta esplicita.
     riprova);
   - riscrittura delle playlist m3u8;
   - firma del proxy (valida, URL alterato, firma alterata, segreto diverso);
-  - cache `kv_cache` con scadenza (TTL).
+  - cache `kv_cache` con scadenza (TTL);
+  - task 013: abbinamento per data AniList ↔ TMDB del traduttore (§20),
+    senza rete (`tests/totally-mapping.test.ts`).
   I test con DB usano un SQLite temporaneo (`DATABASE_PATH`), mai
   `data/anigate.db`.
 - Bundle client: `pnpm build && pnpm check:bundle` fallisce se il codice
-  inviato al browser contiene un dominio di `providers.ts` o l'endpoint
-  AniList.
+  inviato al browser contiene un dominio di `providers.ts`, l'endpoint
+  AniList o un host di `src/config/totally.ts`.
 - Un solo smoke e2e (Playwright, `pnpm test:e2e`, `e2e/smoke.spec.ts`)
   sulla build di produzione (`pnpm build` + `pnpm start` sulla porta 3100,
   DB `data/e2e.db`) con `ANIGATE_MOCK=1`: home, ricerca, scheda, player
   che parte, e nessuna richiesta del browser verso host diversi da
   localhost. AniList è quello reale, contattato solo dal server: lo smoke
-  richiede la rete. DoH e proxy in uscita restano quelli del `.env`.
+  richiede la rete. Task 013: login (non più registrazione) sul finto
+  To:Tally in memoria `/api/fake-totally`, attivo solo con
+  `TOTALLY_FAKE=1`. DoH e proxy in uscita restano quelli del `.env`.
 - Browser dello smoke: canale `msedge` (sovrascrivibile con `PW_CHANNEL`,
   es. `chrome`), perché il Chromium di Playwright non ha i codec H.264/AAC.
 
@@ -737,7 +702,8 @@ lint, typecheck, test, build su ogni push. Nessun deploy.
 ## 14. Fuori scope
 
 Deploy, dominio, PWA, community (commenti, condivisione, profili pubblici),
-account online o su server esterni, sync via internet, download offline,
+account online o su server esterni diversi da To:Tally (§2), sync tra PC
+(task 013: tolta, i dati stanno su To:Tally), download offline,
 transcodifica, ad-blocking interno, supporto mobile nativo.
 
 ## 15. Struttura e strumenti
@@ -746,8 +712,9 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   `src/server/http.ts` (citato come `server/http.ts` nelle sezioni sopra),
   `src/instrumentation.ts`, `src/proxy.ts`, `src/server/db/`,
   `src/server/proxy/`, `src/server/adapters/`, `src/server/anilist/`,
-  `src/server/account/` (account, sessioni, backup), `src/server/sync/`
-  (servizio di sync), `src/config/anilist.ts`. Avvio: `start.cmd`,
+  `src/server/account/` (sessioni, profilo), `src/server/totally/`
+  (client To:Tally, traduttore, coda di uscita), `src/config/totally.ts`,
+  `src/config/anilist.ts`. Avvio: `start.cmd`,
   `start.ps1`, `start.sh`, `scripts/bootstrap.mjs` (§17). Pagine in `src/app/`, componenti in
   `src/components/` (shadcn in `src/components/ui/`). Test unit in
   `tests/`, smoke in `e2e/`, stream mock in `fixtures/hls/` (escluso da
@@ -755,9 +722,10 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   DB in `data/`.
 - Stack: Next.js 16 (App Router, Turbopack), TypeScript strict, Tailwind 4,
   ESLint, better-sqlite3 + Drizzle, Zod, undici, Vitest, hls.js (player),
-  shadcn/ui (radix) per i componenti di base, Playwright (smoke),
-  bonjour-service (mDNS/DNS-SD, task 003). Crittografia e hash solo con
-  `node:crypto` (scrypt, X25519, HKDF, HMAC, AES-GCM).
+  shadcn/ui (radix) per i componenti di base, Playwright (smoke).
+  Crittografia solo con `node:crypto` (HMAC, SHA-256, AES-GCM). Task 013:
+  `bonjour-service` non è più usato (resta in `package.json`: toglierlo è
+  una modifica alle dipendenze, da chiedere).
 - Nessun font dalla rete (`next/font/google` scaricherebbe in build).
   Un solo font per tutta l'app (task 011): Poppins (SIL OFL 1.1, licenza in
   `src/app/fonts/LICENSES.txt`), pesi 400, 500, 600, 700, 800, file
@@ -792,9 +760,10 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
 - Variabili `.env` (modello in `.env.example`): `PROXY_SIGNING_SECRET`
   (almeno 32 caratteri), `OUTBOUND_UA`, `DOH_URL` (riservata, non letta),
   `OUTBOUND_PROXY`, `ANIGATE_MOCK`, `ANILIST_TOKEN` (opzionale, solo
-  server), `NTFY_URL` (opzionale), `DATABASE_PATH`
-  (opzionale), `NEXT_TELEMETRY_DISABLED=1`, `SYNC_PORT` (default 3210),
-  `SYNC_MDNS` (default 1), `SYNC_DEVICE_NAME` (default nome del computer).
+  server), `DATABASE_PATH` (opzionale), `NEXT_TELEMETRY_DISABLED=1`,
+  `TOTALLY_API_URL` (opzionale, task 013: default in
+  `src/config/totally.ts`, solo https), `TOTALLY_FAKE` (solo e2e). Le
+  vecchie `NTFY_URL` e `SYNC_*` non sono più lette.
   Validate con Zod
   al primo uso, lato server.
 
@@ -877,6 +846,10 @@ Risolte nel task 006 (2026-12-15):
   studio esclusivo (§10).
 - `docs/reference/` (screenshot di riferimento) fuori da git.
 
+Risolte nel task 013 (2026-12-18):
+
+- Eccezione To:Tally al posto dell'eccezione LAN: approvata dal prof (§2).
+
 Risolte nel task 004 (2026-12-15):
 
 - "Versione giusta" di Node: un Node di sistema va bene se è della serie
@@ -885,8 +858,10 @@ Risolte nel task 004 (2026-12-15):
 
 Risolte nel task 003 (2026-12-15):
 
-- Account locali e privati: approvati dal prof (§2, §14, §18).
+- Account locali e privati: approvati dal prof (§2, §14, §18). Superato dal
+  task 013 (account To:Tally).
 - Eccezione LAN per il solo servizio di sync: approvata dal prof (§2, §18).
+  Superata dal task 013 (eccezione To:Tally).
 - `pnpm setup` è un comando di pnpm: il comando del progetto è
   `pnpm bootstrap` (§17).
 - Dati di prima degli account: al primo account registrato (§5).
@@ -966,114 +941,31 @@ senza preparare nulla a mano. Niente è legato al PC di sviluppo.
      (`ANIGATE_NO_BROWSER=1` la salta). `--no-start` prepara senza avviare.
 - Percorsi solo relativi alla cartella del progetto. DB e cache (in
   `kv_cache`) stanno in `./data/`, ignorata da git e creata da sola.
-- DB portabile: SQLite è un file unico e indipendente dal sistema. Per
-  spostare i dati su un altro PC: sync (§18) oppure Impostazioni → Esporta
-  / Importa JSON.
+- DB portabile: SQLite è un file unico e indipendente dal sistema. Task
+  013: il DB è solo cache; i dati dell'utente stanno su To:Tally e si
+  ritrovano entrando con lo stesso account su un altro PC.
 
-## 18. Account e sync
+## 18. Account (To:Tally)
 
-### 18.1 Account
+Task 013: niente più account locali, registrazione, associazione dei PC,
+sync in LAN, backup/import JSON.
 
-- Account locali e privati: registrazione e login (nome utente 3–32
-  caratteri `[a-zA-Z0-9._-]`, salvato minuscolo; password almeno 8
-  caratteri). Hash scrypt (`node:crypto`, N=2^15, r=8, p=1, sale casuale;
-  parametri salvati con l'hash).
+- Si entra con email e password dell'account To:Tally (`POST auth/login`,
+  mai ripetuto). L'account si crea dall'app To:Tally.
 - Sessione: token casuale di 32 byte in un cookie di sessione httpOnly
-  (`anigate_session`, `SameSite=Lax`, senza Max-Age/Expires: sparisce
-  alla chiusura del browser; il cookie col nome di prima non vale più:
-  dopo il task 010 si rientra una volta); nel DB solo lo SHA-256 del token; validità
-  massima lato server 30 giorni. Le sessioni non si sincronizzano.
-- Tutti i dati utente sono dell'account; ogni server action e pagina
-  verifica la sessione e agisce solo sui dati di quell'account.
-- I dati di prima degli account vanno al primo account registrato.
-
-### 18.2 Eccezione LAN: il servizio di sync
-
-- **Unica eccezione a "solo localhost", approvata dal prof (task 003).**
-  Il servizio di sync è un server HTTP separato dall'app, nello stesso
-  processo (avviato da `instrumentation.ts`), sulla porta `SYNC_PORT`
-  (default 3210), in ascolto su tutte le interfacce IPv4 (`0.0.0.0`).
-- Espone **solo** `GET /sync/v1/hello` (id e nome del dispositivo),
-  `POST /sync/v1/pair` (associazione) e `POST /sync/v1/exchange` (dati).
-  Ogni altro percorso: 404. Nessuna pagina, nessuna API dell'app.
-- Solo rete privata, mai internet: le connessioni da indirizzi non privati
-  vengono chiuse subito; il client contatta solo IP privati. Ammessi:
-  10/8, 172.16/12, 192.168/16, 169.254/16, 127/8, ::1, fc00::/7, fe80::/10
-  (e IPv4 mappati in IPv6). Mai `OUTBOUND_PROXY`.
-- Timeout espliciti: client 8 s (connessione, header, body), server 10 s
-  sugli header e 15 s sulla richiesta. Corpo massimo 16 MB.
-- L'app web resta su localhost e il browser chiama solo localhost.
-- Windows chiede di consentire Node nel firewall la prima volta che il
-  servizio di sync apre la porta: va consentito sulle reti private (vedi
-  README). Senza, l'app funziona ma il PC non è raggiungibile dagli altri.
-
-### 18.3 Scoperta e associazione
-
-- Scoperta con mDNS/DNS-SD (bonjour-service), servizio
-  `_anigate-sync._tcp` con TXT `id` e `name`. `SYNC_MDNS=0` la spegne.
-  Durante la migrazione del nome (§19) si pubblica e si cerca anche il
-  servizio di prima.
-  Se mDNS non funziona: in Impostazioni (o in `/pair`) si scrive l'IP
-  (`192.168.1.20` o `192.168.1.20:3210`).
-- Associazione, la prima volta: il dispositivo A mostra in Impostazioni un
-  codice di 8 caratteri (`ABCD-EF23`, alfabeto senza caratteri ambigui,
-  circa 40 bit), valido 5 minuti e per al massimo 5 tentativi. Su B si
-  sceglie A (trovato o per IP) e si inserisce il codice. Si scambiano
-  chiavi pubbliche X25519, ciascuna autenticata con un HMAC del codice; la
-  chiave condivisa è HKDF-SHA256(X25519, salt = codice) da 64 byte: 32 per
-  l'HMAC, 32 per AES-256-GCM. Mostrare il codice richiede il login;
-  inserirlo no (`/pair`), perché su un PC nuovo l'account arriva proprio
-  dall'altro dispositivo.
-- Dopo: ogni richiesta e ogni risposta di `/exchange` sono firmate
-  (HMAC-SHA256 su metodo, percorso, device_id, timestamp, nonce e SHA-256
-  del corpo; la risposta è legata al nonce della richiesta), con tolleranza
-  di 5 minuti sull'ora e nonce usabile una volta sola. Il corpo è cifrato
-  con AES-256-GCM.
-- L'associazione è tra dispositivi: tutti gli account si sincronizzano tra
-  i dispositivi associati. In Impostazioni si vede l'elenco dei dispositivi
-  associati con ultimo sync ed eventuale errore, e si può rimuoverli.
-
-### 18.4 Dati e conflitti
-
-- Si sincronizzano: `users` (compreso l'hash della password: un account
-  creato su un PC permette di entrare sugli altri), `watchlist`,
-  `progress` (cronologia e "continua a guardare"), `notifications` (lette
-  / non lette), `user_settings`. Non si sincronizzano: `media` (arriva con
-  le righe come snapshot e si ricrea se manca), `episodes`, `kv_cache`,
-  `provider_state`, `sessions`: si ricostruiscono da soli.
-- ID UUID. Le righe con chiave naturale usano UUIDv5 della chiave
-  (`users`: nome utente; `watchlist`: utente + anilist_id; `progress` e
-  `notifications`: utente + anilist_id + episodio; `user_settings`:
-  utente + chiave): due dispositivi che creano la stessa riga producono lo
-  stesso id. In rete gli anime viaggiano come anilist_id + snapshot. Una
-  riga con id non coerente con la sua chiave viene scartata.
-- Ogni riga ha `updated_at` e `device_id` dell'ultima modifica; le
-  cancellazioni sono tombstone (`deleted_at`) e si propagano come le altre
-  modifiche.
-- Conflitti: vince l'ultima modifica (`updated_at` più recente; a parità
-  il `device_id` maggiore, così tutti scelgono la stessa riga). Per il
-  progresso `updated_at` è l'ora del salvataggio della posizione: vince il
-  timestamp più recente. Le notifiche create dal job hanno `updated_at` =
-  ora di uscita dell'episodio: due dispositivi producono righe identiche e
-  un "letta" non torna "non letta". La regola dipende dagli orologi dei PC
-  (normalmente sincronizzati dal sistema).
-- Scambio: ogni scrittura locale assegna una `rev` locale crescente. Per
-  ogni dispositivo associato si tengono due cursori (sue righe già
-  ricevute, nostre righe già confermate). `/exchange` manda le modifiche
-  dopo il cursore e riceve le sue, a pagine da 500, finché entrambi sono
-  in pari; con ogni pagina viaggiano gli account a cui appartengono le
-  righe. Se l'altro ha un DB ricreato, i cursori ripartono da zero. Ogni
-  messaggio passa da Zod: forma non valida = errore gestito.
-- Quando: all'avvio (dopo 2 s), al login e alla registrazione (attesa
-  massima 4 s), ogni 30 s, subito dopo ogni modifica (300 ms di attesa per
-  raggruppare), quando mDNS rivede un dispositivo associato, con
-  "Sincronizza ora" e dopo un'associazione. Offline le modifiche restano
-  nel DB locale e partono al primo scambio riuscito; l'errore è mostrato in
-  Impostazioni.
-- Backup: Impostazioni → Esporta JSON (watchlist, progresso, notifiche,
-  preferenze dell'account, cancellazioni comprese; niente password,
-  sessioni, chiavi o cache) e Importa (fino a 10 MB, validato con Zod,
-  unito con la stessa regola dei conflitti, anche in un altro account).
+  (`anigate_session`, `SameSite=Lax`, senza Max-Age/Expires); nel DB solo lo
+  SHA-256 del token, con id ed email dell'utente To:Tally e il refresh token
+  cifrato (§5). Validità massima lato server 30 giorni, o fino alla scadenza
+  del refresh token.
+- Access token in memoria; rinnovo con `POST auth/refresh` uno alla volta
+  per sessione, il refresh token nuovo salvato prima di usare l'access token
+  nuovo. Refresh rifiutato = sessione chiusa e ritorno a `/login`.
+- Esci: `POST auth/logout` su To:Tally (best effort) e sessione chiusa.
+- Ogni server action e pagina verifica la sessione e agisce solo sui dati
+  di quell'utente su To:Tally.
+- Errori del login: credenziali errate, troppi tentativi (429), To:Tally
+  non raggiungibile, altro (con lo stato HTTP). Mai token, password o
+  header `Authorization` nei log, negli errori mostrati o nel browser.
 
 ## 19. Nome dell'app e migrazione dal nome di prima (task 010)
 
@@ -1099,19 +991,62 @@ dato si perde; ogni migrazione è automatica e si fa una volta sola:
 - **Immagine profilo (IndexedDB)**: alla prima apertura il browser copia
   le voci del DB IndexedDB di prima nel nuovo (senza sovrascrivere voci già
   presenti) e cancella quello vecchio.
-- **Backup**: si esporta col formato `anigate-backup`; si importano anche
-  i backup col formato di prima.
-- **Sync in LAN**: un PC aggiornato e uno non ancora aggiornato continuano
-  a vedersi e a sincronizzarsi. Il PC aggiornato pubblica e cerca entrambi
-  i servizi mDNS, accetta associazioni con le etichette HKDF/HMAC di prima
-  (rispondendo con le stesse), firma ogni scambio con gli header nuovi e
-  con quelli di prima (`x-anigate-*` e quelli col prefisso di prima) e
-  risponde nel dialetto della richiesta. La chiave condivisa delle coppie
-  già associate è nel DB e non cambia. La compatibilità col nome di prima
-  si toglie in un task successivo, quando tutti i PC sono aggiornati.
+- **Backup** e **Sync in LAN**: tolti nel task 013 (niente più da migrare).
 - **Cartella e repository**: la cartella del progetto e la repo GitHub
   non vengono rinominate dall'app; se si rinominano, va aggiornato solo il
   remote di git.
 
 Test: nessuno dedicato (dieta dei test del 2026-12-18, §12). Le migrazioni
 sono state verificate dai test del task 010 prima che venissero tolti.
+
+## 20. To:Tally (task 013)
+
+Contratto: appendice di `task/current_task.md` (dal contratto API del modulo
+AniGate di To:Tally). Rotte sotto `/api/v1`, solo dal server.
+
+- **Client** (`src/server/totally/client.ts`, `api.ts`, `schemas.ts`):
+  timeout 10 s, ogni risposta passa da Zod. Retry solo per GET, PUT e DELETE
+  idempotenti e per `POST watch-time` (eventId ripetuto ignorato); mai per
+  login, refresh, logout. 401 → un refresh e un solo nuovo tentativo. 429:
+  `Retry-After` fino a 10 s, oltre si rinuncia (e la scrittura va in coda).
+  Il catalogo passa da una coda seriale.
+- **Traduttore** (`src/server/totally/mapping.ts`): AniZip dà l'id TMDB e le
+  date degli episodi AniList; il catalogo To:Tally le stagioni TMDB. Abbinamento
+  per data (±1 giorno, vince il più vicino, poi stagione/episodio più bassi;
+  un episodio TMDB al massimo una volta), stagione TVDB prima, poi le altre
+  stagioni regolari (mai la 0 né gli speciali). Semaforo: verde (tutti gli
+  episodi usciti abbinati), giallo (alcuni), rosso (nessuno); `none` senza
+  TMDB. Override a mano in `src/config/totally-overrides.ts`. Cache in
+  `kv_cache` (7 giorni se il titolo è concluso, 12 h se in corso). Al
+  contrario (To:Tally → AniList): AniZip `?themoviedb_id` e catena
+  prequel/sequel di AniList, indice inverso in `kv_cache`.
+- **Watchlist**: titoli tradotti nella libreria To:Tally (una voce per serie,
+  `POST library`, 409 → `by-catalog`, `PATCH status`); `none` o rossi nella
+  extra-watchlist del modulo AniGate (nota "solo su AniGate"). Più stagioni
+  AniList in una serie TMDB: stato di ogni stagione dagli episodi visti nel
+  suo intervallo. "Completed" su una stagione = episodi della stagione segnati
+  visti, mai lo stato della serie. `onHold` mostrato come Watching ("In
+  pausa su To:Tally"). Togliere una stagione con altri episodi visti nella
+  serie chiede conferma. Episodio oltre l'80% → `PUT episodes/watched`.
+  Pallini degli episodi: tradotti dal tracking To:Tally, gli altri da
+  `watchedAtUtc` delle posizioni.
+- **Posizioni, calendario, impostazioni, profilo, notifiche**: `playback`
+  (inviato al massimo ogni 30 s, alla pausa, a fine episodio, al cambio
+  episodio e all'uscita), `watch-time` (`eventId` UUID per invio),
+  `settings` del modulo AniGate (preferenze, `openingAt.*`,
+  `continueHidden.*`), `profile` (nick), notifiche di To:Tally.
+- **Coda di uscita** (`src/server/totally/outbox.ts`, tabella `outbox`):
+  rete, timeout, 5xx e 429 → in coda, ripresa ogni 10 s con backoff (30 s ×
+  2^n, massimo 30 min, o `Retry-After`); gli altri 4xx sono errori mostrati.
+  Posizioni fuse per anime ed episodio; `watch-time` mai fuso. Date mai nel
+  futuro; un 400 per data futura si scarta e si registra. Voci più vecchie di
+  7 giorni senza una sessione valida si scartano.
+- **Letture**: cache di 30 s per utente; To:Tally non raggiungibile → ultima
+  lettura riuscita con l'avviso "To:Tally non raggiungibile, dati di HH:MM",
+  altrimenti uno stato di errore.
+- **Controlla traduzione** (`/settings/totally`): per ogni titolo della
+  watchlist titolo, id AniList, `externalId`, intervalli ("AniList 1–12 →
+  stagione 4, episodi 17–28"), semaforo e motivo, "Ricalcola" per riga.
+  Nessuna scrittura su To:Tally.
+- **e2e**: finto To:Tally in memoria (`src/app/api/fake-totally`), attivo
+  solo con `TOTALLY_FAKE=1` (§12).
