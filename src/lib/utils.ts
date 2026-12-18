@@ -8,9 +8,9 @@ import { createCn } from "cn/config";
 export const cn = createCn({
   extend: {
     theme: {
-      text: ["display-xl", "display-lg", "title-lg", "title-md", "title-sm", "body", "body-sm", "caption", "overline", "stat", "rank"],
+      text: ["display-xl", "display-lg", "display-md", "title-lg", "title-md", "title-sm", "lead", "ui", "body", "body-sm", "caption", "mini", "micro", "overline", "stat", "rank"],
       shadow: ["card", "pop", "hero"],
-      spacing: ["header", "poster", "poster-sm", "rail-left", "rail-right"],
+      spacing: ["gutter", "header", "poster", "poster-sm", "rail-right"],
       animate: ["sheen"],
     },
     classGroups: {

@@ -161,49 +161,68 @@
 }
 
 @theme {
-  /* Scala tipografica. */
-  --text-display-xl: 52px;
-  --text-display-xl--line-height: 56px;
+  /*
+   * Scala tipografica (task 012): l'unico posto con le misure del testo, in
+   * rem, così crescono con la scala dell'interfaccia (`html` in `@layer
+   * base`). Nei componenti solo queste classi, niente `text-[Npx]`.
+   */
+  --text-display-xl: 3.25rem;
+  --text-display-xl--line-height: 3.5rem;
   --text-display-xl--letter-spacing: -0.025em;
   --text-display-xl--font-weight: 800;
-  --text-display-lg: 34px;
-  --text-display-lg--line-height: 40px;
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.625rem;
   --text-display-lg--letter-spacing: -0.02em;
   --text-display-lg--font-weight: 800;
-  --text-title-lg: 22px;
-  --text-title-lg--line-height: 28px;
+  --text-display-md: 1.875rem;
+  --text-display-md--line-height: 2.125rem;
+  --text-display-md--letter-spacing: -0.02em;
+  --text-display-md--font-weight: 800;
+  --text-title-lg: 1.375rem;
+  --text-title-lg--line-height: 1.75rem;
   --text-title-lg--letter-spacing: -0.01em;
   --text-title-lg--font-weight: 800;
-  --text-title-md: 18px;
-  --text-title-md--line-height: 24px;
+  --text-title-md: 1.125rem;
+  --text-title-md--line-height: 1.5rem;
   --text-title-md--font-weight: 700;
-  --text-title-sm: 15px;
-  --text-title-sm--line-height: 20px;
+  --text-title-sm: 0.9375rem;
+  --text-title-sm--line-height: 1.25rem;
   --text-title-sm--font-weight: 700;
-  --text-body: 14px;
-  --text-body--line-height: 22px;
-  --text-body-sm: 13px;
-  --text-body-sm--line-height: 18px;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-overline: 11px;
-  --text-overline--line-height: 14px;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.625rem;
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.25rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.375rem;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-mini: 0.6875rem;
+  --text-mini--line-height: 1;
+  --text-micro: 0.625rem;
+  --text-micro--line-height: 1;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 0.875rem;
   --text-overline--letter-spacing: 0.08em;
   --text-overline--font-weight: 700;
-  --text-stat: 28px;
-  --text-stat--line-height: 32px;
+  --text-stat: 1.75rem;
+  --text-stat--line-height: 2rem;
   --text-stat--font-weight: 800;
-  --text-rank: 42px;
-  --text-rank--line-height: 42px;
+  --text-rank: 2.625rem;
+  --text-rank--line-height: 2.625rem;
   --text-rank--font-weight: 800;
 
-  /* Misure di layout. */
-  --container-page: 1360px;
-  --spacing-header: 60px;
-  --spacing-poster: 164px;
-  --spacing-poster-sm: 124px;
-  --spacing-rail-left: 184px;
-  --spacing-rail-right: 372px;
+  /*
+   * Misure di layout (task 012), in rem tranne il margine laterale.
+   * `gutter`: margine ai lati di tutte le pagine (16 px qui, 24 / 48 px in
+   * `:root` sotto); niente contenitore centrato con larghezza massima.
+   */
+  --spacing-gutter: 16px;
+  --spacing-header: 3.75rem;
+  --spacing-poster: 10.25rem;
+  --spacing-poster-sm: 7.75rem;
+  --spacing-rail-right: 23.25rem;
 
   /* Movimento: sheen degli skeleton (spento con prefers-reduced-motion). */
   --animate-sheen: sheen 1.4s linear infinite;
@@ -214,6 +233,20 @@
   }
 }
 
+/*
+ * Margine laterale unico (task 012): 16 px su telefono, 24 px su tablet e
+ * portatile piccolo, 48 px su desktop (da 1536 px). Fuori da `@layer theme`,
+ * quindi vince sul valore di base del tema.
+ */
+:root {
+  @media (width >= 40rem) {
+    --spacing-gutter: 24px;
+  }
+  @media (width >= 96rem) {
+    --spacing-gutter: 48px;
+  }
+}
+
 /* Vetro: solo per controlli che galleggiano sopra immagini o video. */
 @utility glass {
   background-color: var(--glass);
@@ -221,12 +254,21 @@
   backdrop-filter: blur(16px);
 }
 
-/* Sfumature del banner: da sinistra, dal basso verso la pagina, dall'alto sotto l'header. */
+/*
+ * Sfumature del banner: da sinistra, dal basso verso la pagina, dall'alto
+ * sotto l'header. Su telefono (task 012, testo sotto l'immagine) solo dal
+ * basso e dall'alto.
+ */
 @utility hero-shade {
   background-image:
-    linear-gradient(90deg, var(--bg-0) 0%, var(--scrim) 24%, transparent 64%),
-    linear-gradient(0deg, var(--bg-0) 0%, transparent 40%),
-    linear-gradient(180deg, var(--scrim) 0%, transparent 24%);
+    linear-gradient(0deg, var(--bg-0) 0%, transparent 50%),
+    linear-gradient(180deg, var(--scrim) 0%, transparent 30%);
+  @media (width >= 40rem) {
+    background-image:
+      linear-gradient(90deg, var(--bg-0) 0%, var(--scrim) 24%, transparent 64%),
+      linear-gradient(0deg, var(--bg-0) 0%, transparent 40%),
+      linear-gradient(180deg, var(--scrim) 0%, transparent 24%);
+  }
 }
 
 /* Righe orizzontali scorrevoli senza barra visibile. */
@@ -245,6 +287,24 @@
 }
 
 @layer base {
+  /*
+   * Scala dell'interfaccia (task 012): testi, spaziature, card, hero e player
+   * sono in rem e crescono insieme sugli schermi grandi a zoom 100%: 16 px
+   * fino a 1599 px di finestra, poi 18 / 20 / 22 px. I breakpoint di
+   * Tailwind non cambiano (le media query non seguono questa misura).
+   */
+  html {
+    font-size: 100%;
+    @media (width >= 100rem) {
+      font-size: 112.5%;
+    }
+    @media (width >= 118.75rem) {
+      font-size: 125%;
+    }
+    @media (width >= 150rem) {
+      font-size: 137.5%;
+    }
+  }
   html {
     color-scheme: dark;
     scrollbar-color: var(--bg-400) transparent;
