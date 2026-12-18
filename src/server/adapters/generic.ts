@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { fetchJson, UpstreamError } from "../http";
-import type { Adapter, EpisodeRef, Skip, Sub } from "./types";
+import type { Adapter, EpisodeRef, Skip, SourceRef, Sub } from "./types";
 
 const Loose = z.record(z.string(), z.unknown());
 const ANILIST_URL = "https://graphql.anilist.co";
@@ -64,7 +64,15 @@ function collectSubs(o: Record<string, unknown>, root: string): Sub[] {
   return out;
 }
 
-type Candidate = { score: number; url: string; subs: Sub[]; intro?: Skip; outro?: Skip };
+type Candidate = {
+  score: number;
+  server: string;
+  label: string;
+  url: string;
+  subs: Sub[];
+  intro?: Skip;
+  outro?: Skip;
+};
 
 /** Adapter HTTP generico. La chiave episodio è `<anilistId>:<episodio>`. */
 export function createGenericAdapter(name: string, base: string): Adapter {
@@ -88,7 +96,7 @@ export function createGenericAdapter(name: string, base: string): Adapter {
       }));
     },
 
-    async resolve(epId: string) {
+    async resolve(epId: string, server?: string) {
       const [rawId, rawEp] = epId.split(SEP);
       const anilistId = Number(rawId);
       const episode = Number(rawEp);
@@ -96,8 +104,9 @@ export function createGenericAdapter(name: string, base: string): Adapter {
         throw new UpstreamError("invalid", `chiave episodio non valida: ${epId}`);
       }
 
+      const serverParam = server ? `&server=${encodeURIComponent(server)}` : "";
       const payload = await fetchJson(
-        `${root}/api/anime/play?anilistId=${anilistId}&episode=${episode}&audio=jp&format=json`,
+        `${root}/api/anime/play?anilistId=${anilistId}&episode=${episode}&audio=jp&format=json${serverParam}`,
         Loose,
         { timeoutMs: 15_000 },
       );
@@ -111,6 +120,8 @@ export function createGenericAdapter(name: string, base: string): Adapter {
       if (topUrl) {
         candidates.push({
           score: 1,
+          server: pickString(payload, ["server", "serverName"]) ?? "default",
+          label: pickString(payload, ["serverName", "server"]) ?? "default",
           url: new URL(topUrl, `${root}/`).toString(),
           subs: collectSubs(payload, root),
           intro: pickSkip(payload, ["intro", "introSkip", "opening", "skipIntro"]),
@@ -134,8 +145,11 @@ export function createGenericAdapter(name: string, base: string): Adapter {
           if (outro) score += 2;
           if (subs.length > 0) score += 3;
           if (type === "SUB" || type === "sub") score += 2;
+          const serverId = pickString(obj, ["id", "server", "serverName"]) ?? `s${candidates.length}`;
           candidates.push({
             score,
+            server: serverId,
+            label: pickString(obj, ["serverName", "name", "server"]) ?? serverId,
             url: new URL(rawUrl, `${root}/`).toString(),
             subs,
             intro,
@@ -148,10 +162,25 @@ export function createGenericAdapter(name: string, base: string): Adapter {
         throw new UpstreamError("invalid", "nessun flusso nella risposta");
       }
 
-      candidates.sort((a, b) => b.score - a.score);
-      const best = candidates[0]!;
+      const seen = new Set<string>();
+      const sources: SourceRef[] = [];
+      for (const c of candidates) {
+        if (seen.has(c.server)) continue;
+        seen.add(c.server);
+        sources.push({ key: `${name}:${c.server}`, label: c.label });
+      }
 
-      return { m3u8: best.url, subs: best.subs, intro: best.intro, outro: best.outro };
+      const chosen = server ? candidates.find((c) => c.server === server) : undefined;
+      candidates.sort((a, b) => b.score - a.score);
+      const best = chosen ?? candidates[0]!;
+
+      return {
+        m3u8: best.url,
+        subs: best.subs,
+        intro: best.intro,
+        outro: best.outro,
+        sources,
+      };
     },
   };
 }

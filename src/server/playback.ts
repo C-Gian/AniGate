@@ -19,6 +19,7 @@ const ResolveSchema = z.object({
   subs: z.array(z.object({ lang: z.string(), label: z.string(), url: HttpUrl })),
   intro: SkipSchema.optional(),
   outro: SkipSchema.optional(),
+  sources: z.array(z.object({ key: z.string(), label: z.string() })).optional(),
 });
 
 export type Playback =
@@ -27,8 +28,9 @@ export type Playback =
       provider: string;
       src: string;
       subs: { lang: string; label: string; src: string }[];
-      intro?: { start: number; end: number };
+	  intro?: { start: number; end: number };
       outro?: { start: number; end: number };
+      sources: { key: string; label: string }[];
     }
   | {
       ok: false;
@@ -36,7 +38,8 @@ export type Playback =
       reason: "playback.noSources" | "playback.allFailed";
     };
 
-const resolveKey = (provider: string, epId: string) => `resolve:${provider}:${epId}`;
+const resolveKey = (provider: string, epId: string, server?: string) =>
+  `resolve:${provider}:${epId}:${server ?? ""}`;
 
 /**
  * Righe di quell'episodio, in ordine di priorità, solo provider attivi con
@@ -65,18 +68,32 @@ export function playbackSources(mediaId: number, episode: number, registered: Re
 export async function resolvePlayback(
   mediaId: number,
   episode: number,
-  options: { refresh?: boolean; adapters?: RegisteredAdapter[]; provider?: string } = {},
+  options: {
+    refresh?: boolean;
+    adapters?: RegisteredAdapter[];
+    provider?: string;
+    server?: string;
+  } = {},
 ): Promise<Playback> {
   const list = candidates(mediaId, episode, options.adapters ?? getAllAdapters(), options.provider);
   if (list.length === 0) return { ok: false, reason: "playback.noSources" };
 
+  const server = options.server;
+
   for (const { row, reg } of list) {
-    const key = resolveKey(row.provider, row.epId);
+    const key = resolveKey(row.provider, row.epId, server);
     if (options.refresh) kvDelete(key);
     try {
       let resolved = ResolveSchema.safeParse(kvGet<unknown>(key)).data;
       if (!resolved) {
-        resolved = ResolveSchema.parse(await reg.adapter.resolve(row.epId));
+        let fresh;
+        try {
+          fresh = await reg.adapter.resolve(row.epId, server);
+        } catch (error) {
+          if (!server) throw error;
+          fresh = await reg.adapter.resolve(row.epId);
+        }
+        resolved = ResolveSchema.parse(fresh);
         kvSet(key, resolved, RESOLVE_TTL);
       }
       getDb().update(media).set({ lastWinningProvider: row.provider }).where(eq(media.id, mediaId)).run();
@@ -87,6 +104,7 @@ export async function resolvePlayback(
         subs: resolved.subs.map((s) => ({ lang: s.lang, label: s.label, src: proxyPath(s.url) })),
         intro: resolved.intro,
         outro: resolved.outro,
+        sources: resolved.sources ?? [],
       };
     } catch {
       continue;

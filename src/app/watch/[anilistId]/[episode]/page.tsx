@@ -33,7 +33,7 @@ type Props = {
 };
 
 const POSITIVE_INT = /^[1-9]\d{0,8}$/;
-const SourceParam = z.string().regex(/^[a-z0-9_-]{1,32}$/).optional().catch(undefined);
+const SourceParam = z.string().regex(/^[a-z0-9_:-]{1,64}$/).optional().catch(undefined);
 /** `?info=1` (pulsante Info del carousel, task 009): card info in vista, niente autoplay per questa apertura. */
 const InfoParam = z.literal("1").optional().catch(undefined);
 
@@ -87,22 +87,42 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
   const { t } = await getI18n();
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
   const sources = playbackSources(mediaId, episode);
-  const preferred = source && sources.includes(source) ? source : undefined;
-  let center: { player: Parameters<typeof PlayerArea>[0]["player"]; unavailable: React.ReactNode; current: string | undefined };
+  const [sourceProvider, sourceServer] = (source ?? "").split(":");
+  const preferred = sourceProvider && sources.includes(sourceProvider) ? sourceProvider : undefined;
+  const providerLinks: SourceLink[] = sources.map((name, i) => ({
+    label: t("player.sourceN", { n: i + 1 }),
+    href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(name)}`,
+    current: name === sourceProvider,
+  }));
+  let center: {
+    player: Parameters<typeof PlayerArea>[0]["player"];
+    unavailable: React.ReactNode;
+    current: string | undefined;
+    sources: SourceLink[];
+  };
   if (!list.ok) {
-    center = { player: null, unavailable: <ErrorState text={t("episodes.error")} detail={list.error} />, current: undefined };
+    center = { player: null, unavailable: <ErrorState text={t("episodes.error")} detail={list.error} />, current: undefined, sources: providerLinks };
   } else if (list.value.status === "unavailable") {
-    center = { player: null, unavailable: <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />, current: undefined };
+    center = { player: null, unavailable: <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />, current: undefined, sources: providerLinks };
   } else if (!available.some((e) => e.number === episode)) {
     center = {
       player: null,
       unavailable: <Notice title={t("episode.unavailable")} message={t("episode.notFound", { n: episode })} />,
       current: undefined,
+	  sources: providerLinks,
     };
   } else {
-    const playback = await resolvePlayback(mediaId, episode, { provider: preferred });
+    const playback = await resolvePlayback(mediaId, episode, {
+      provider: preferred,
+      server: sourceServer || undefined,
+    });
     if (!playback.ok) {
-      center = { player: null, unavailable: <Notice title={t("episode.unavailable")} message={t(playback.reason)} />, current: preferred };
+      center = {
+        player: null,
+        unavailable: <Notice title={t("episode.unavailable")} message={t(playback.reason)} />,
+        current: preferred,
+        sources: providerLinks,
+      };
     } else {
       const next = available.find((e) => e.number > episode)?.number ?? null;
       center = {
@@ -119,15 +139,16 @@ async function PlayerSection({ userId, anilistId, mediaId, episode, source, deta
           nextHref: next ? watchHref(anilistId, next) : null,
         },
         unavailable: null,
-        current: playback.provider,
+        current: playback.sources.find((s) => s.key === source)?.key ?? playback.sources[0]?.key,
+        sources: playback.sources.map((s) => ({
+          label: s.label,
+          href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(s.key)}`,
+          current: s.key === source || (!source && s.key === playback.sources[0]?.key),
+        })),
       };
     }
   }
-  const sourceLinks: SourceLink[] = sources.map((name, i) => ({
-    label: t("player.sourceN", { n: i + 1 }),
-    href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(name)}`,
-    current: name === center.current,
-  }));
+  const sourceLinks = center.sources;
   const prefs = getPreferences(userId);
   return (
     <PlayerArea
