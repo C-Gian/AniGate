@@ -43,6 +43,8 @@ export const it: Messages = {
   "airing.minutes": "{n}m",
   "search.global": "Ricerca globale",
   "search.label": "Cerca anime",
+  "search.open": "Apri la ricerca",
+  "search.close": "Chiudi la ricerca",
   "search.placeholder": "Cerca anime…",
   "search.searching": "Cerco…",
   "search.suggestError": "Risultati non disponibili. Premi Invio per la ricerca completa.",

@@ -156,10 +156,10 @@ function SearchField() {
       action="/search"
       role="search"
       aria-label={t("search.global")}
-      className="relative w-full max-w-[560px]"
+      className="relative w-full max-w-160"
       onSubmit={close}
     >
-      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-ink-subtle" />
+      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-ink-subtle" />
       <input
         ref={ref}
         type="search"
@@ -187,7 +187,7 @@ function SearchField() {
         onKeyDown={onKeyDown}
         className="h-10 w-full rounded-full border border-line bg-surface-200 pr-10 pl-10 text-body text-ink transition-[border-color,box-shadow] duration-150 outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand-soft focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-xs border border-line-strong bg-surface-300 px-1.5 text-[11px] leading-4 text-ink-muted sm:block">
+      <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-xs border border-line-strong bg-surface-300 px-1.5 text-mini leading-4 text-ink-muted sm:block">
         /
       </kbd>
       {showMenu && (
@@ -200,7 +200,7 @@ function SearchField() {
               <span className="sr-only">{t("search.searching")}</span>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="flex items-center gap-3 px-2 py-1.5">
-                  <Skeleton className="h-[46px] w-8 shrink-0 rounded-xs" />
+                  <Skeleton className="h-11.5 w-8 shrink-0 rounded-xs" />
                   <span className="flex-1 space-y-1.5">
                     <Skeleton className="h-3.5 w-2/3 rounded-full" />
                     <Skeleton className="h-3 w-1/3 rounded-full" />
@@ -237,7 +237,7 @@ function SearchField() {
                       i === active ? "bg-surface-300" : "hover:bg-surface-200",
                     )}
                   >
-                    <span className="relative h-[46px] w-8 shrink-0 overflow-hidden rounded-xs bg-surface-200">
+                    <span className="relative h-11.5 w-8 shrink-0 overflow-hidden rounded-xs bg-surface-200">
                       {s.coverUrl && <Image src={s.coverUrl} alt="" fill sizes="32px" className="object-cover" />}
                     </span>
                     <span className="min-w-0">
@@ -266,7 +266,7 @@ function SearchField() {
  */
 export function GlobalSearch() {
   return (
-    <Suspense fallback={<div className="h-10 w-full max-w-[560px] rounded-full border border-line bg-surface-200" aria-hidden />}>
+    <Suspense fallback={<div className="h-10 w-full max-w-160 rounded-full border border-line bg-surface-200" aria-hidden />}>
       <SearchField />
     </Suspense>
   );

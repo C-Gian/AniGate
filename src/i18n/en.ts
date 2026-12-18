@@ -45,6 +45,8 @@ export const en = {
   "airing.minutes": "{n}m",
   "search.global": "Global search",
   "search.label": "Search anime",
+  "search.open": "Open search",
+  "search.close": "Close search",
   "search.placeholder": "Search anime…",
   "search.searching": "Searching…",
   "search.suggestError": "Results unavailable. Press Enter for the full search.",
