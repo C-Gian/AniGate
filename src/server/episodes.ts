@@ -5,12 +5,12 @@ import { kvDelete, kvGet, kvSet } from "./cache";
 import { getDb } from "./db/client";
 import { episodes, media } from "./db/schema";
 import { getMediaById } from "./media";
-import { DAY, nowIso } from "./time";
+import { DAY, HOUR, nowIso } from "./time";
 
 /** TTL lista episodi (SPEC §8): oltre, al primo accesso si interrogano di nuovo gli adapter. */
 export const EPISODES_TTL = DAY;
 /** `unavailable` scade dopo 24h (SPEC §3.4). */
-export const UNAVAILABLE_TTL = DAY;
+export const UNAVAILABLE_TTL = HOUR;
 
 const EpisodeRefs = z.array(z.object({ number: z.number().int().positive(), id: z.string().min(1) }));
 
