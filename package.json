@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
-    "bonjour-service": "^1.4.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
