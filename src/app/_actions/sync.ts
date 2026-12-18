@@ -20,11 +20,13 @@ import { serverText, text } from "./messages";
 
 export async function savePreferencesAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
-  // Il form ha solo alcune preferenze: le altre (player, notifiche per lista) restano com'erano.
+  // Il form ha lingua e opzioni del player (task 011: tutte); le altre (notifiche per lista) restano com'erano.
   const parsed = PreferencesSchema.safeParse({
     ...getPreferences(user.id),
     preferredQuality: formData.get("preferredQuality"),
+    autoplay: formData.get("autoplay") === "on",
     autoplayNext: formData.get("autoplayNext") === "on",
+    autoSkip: formData.get("autoSkip") === "on",
     subtitlesEnabled: formData.get("subtitlesEnabled") === "on",
     language: formData.get("language"),
   });

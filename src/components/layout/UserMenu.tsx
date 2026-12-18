@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ChevronDown, History, LogOut, Settings, User } from "lucide-react";
+import { Bookmark, ChevronDown, LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { logoutAction } from "@/app/_actions/account";
@@ -20,13 +20,12 @@ import type { NavUser } from "./MainNav";
 const LINKS: { href: string; label: MessageKey; icon: typeof User }[] = [
   { href: "/profile", label: "nav.profile", icon: User },
   { href: "/watchlist", label: "nav.watchlist", icon: Bookmark },
-  { href: "/history", label: "nav.history", icon: History },
   { href: "/settings", label: "nav.settings", icon: Settings },
 ];
 
 /**
  * Menu dell'avatar (SPEC §10, task 007): avatar, nick e @nome utente sul
- * pulsante; nel menu la navigazione ed Esci. Esci invia il form di logout
+ * pulsante; nel menu la navigazione (task 011: senza Cronologia) ed Esci. Esci invia il form di logout
  * (server action) fuori dal menu, così funziona anche a menu chiuso.
  */
 export function UserMenu({ user }: { user: NavUser }) {

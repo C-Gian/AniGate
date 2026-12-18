@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { getEpisodeDurations } from "./anilist/api";
 import { continueHidden, isHiddenFromContinue } from "./continue-watching";
 import { getDb, type Db } from "./db/client";
 import { media, progress } from "./db/schema";
@@ -7,6 +8,7 @@ import { getMediaById } from "./media";
 import { stamp } from "./sync/meta";
 import { notifyLocalChange } from "./sync/signal";
 import { nowIso } from "./time";
+import { watchSecondsByDay } from "./watch-time";
 
 /** Intervallo di salvataggio del player (SPEC §3.7). */
 export const PROGRESS_SAVE_INTERVAL_MS = 5_000;
@@ -101,18 +103,6 @@ const entryColumns = {
   updatedAt: progress.updatedAt,
 };
 
-/** Cronologia: ogni episodio visto, dal più recente. */
-export function listHistory(userId: string, limit = 100, db: Db = getDb()): ProgressEntry[] {
-  return db
-    .select(entryColumns)
-    .from(progress)
-    .innerJoin(media, eq(media.id, progress.mediaId))
-    .where(alive(userId))
-    .orderBy(desc(progress.updatedAt))
-    .limit(limit)
-    .all();
-}
-
 /** "Continua a guardare": per ogni media solo l'ultimo episodio toccato. */
 export function listContinueWatching(userId: string, limit = 12, db: Db = getDb()): ProgressEntry[] {
   // Task 009: titoli tolti con la X, finché non si riguarda un loro episodio.
@@ -186,33 +176,65 @@ export function localDay(date: Date): string {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-export type ActivityDay = { date: string; count: number };
-export type Activity = { weeks: ActivityDay[][]; total: number };
+export type ActivityDay = { date: string; minutes: number };
+export type Activity = { weeks: ActivityDay[][]; totalMinutes: number };
+
+/** Minuti per episodio nella stima dei giorni senza tempo registrato, se AniList non ha la durata (task 011). */
+export const DEFAULT_EPISODE_MINUTES = 24;
+
+/** Durata degli episodi in minuti per id AniList (di default da AniList). */
+export type DurationLookup = (anilistIds: number[]) => Promise<Map<number, number>>;
 
 /**
  * Activity calendar (task 006): ultime 60 settimane, una colonna per settimana
- * (lunedì → domenica, 7 righe), episodi visti per giorno (data di `watched_at`,
- * nel fuso del PC: server e browser sono sulla stessa macchina). I giorni dopo
- * oggi nell'ultima settimana non ci sono.
+ * (lunedì → domenica, 7 righe), giorni nel fuso del PC (server e browser sono
+ * sulla stessa macchina). I giorni dopo oggi nell'ultima settimana non ci sono.
+ * Task 011: minuti guardati per giorno. Dove il player ha registrato il tempo
+ * (`watchMinutes.<giorno>`) vale quello; per i giorni senza (dati di prima)
+ * stima = episodi visti quel giorno (`watched_at`) × durata AniList
+ * dell'episodio, 24 minuti se manca o se AniList non risponde.
  */
-export function activityCalendar(userId: string, now: Date = new Date(), db: Db = getDb()): Activity {
+export async function activityCalendar(
+  userId: string,
+  now: Date = new Date(),
+  db: Db = getDb(),
+  durations: DurationLookup = getEpisodeDurations,
+): Promise<Activity> {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const mondayOffset = (today.getDay() + 6) % 7;
   const start = new Date(today);
   start.setDate(today.getDate() - mondayOffset - (ACTIVITY_WEEKS - 1) * 7);
+  const tracked = watchSecondsByDay(userId, db);
   const rows = db
-    .select({ watchedAt: progress.watchedAt })
+    .select({ watchedAt: progress.watchedAt, anilistId: media.anilistId })
     .from(progress)
+    .innerJoin(media, eq(media.id, progress.mediaId))
     .where(and(alive(userId), isNotNull(progress.watchedAt), gte(progress.watchedAt, start.toISOString())))
     .all();
-  const perDay = new Map<string, number>();
+  // Giorni senza tempo registrato: un id AniList per ogni episodio visto.
+  const legacy = new Map<string, number[]>();
   for (const r of rows) {
     if (!r.watchedAt) continue;
     const day = localDay(new Date(r.watchedAt));
-    perDay.set(day, (perDay.get(day) ?? 0) + 1);
+    if (tracked.has(day)) continue;
+    legacy.set(day, [...(legacy.get(day) ?? []), r.anilistId]);
   }
+  let perEpisode = new Map<number, number>();
+  const ids = [...new Set([...legacy.values()].flat())];
+  if (ids.length > 0) {
+    try {
+      perEpisode = await durations(ids);
+    } catch (error) {
+      console.warn(`[activity] durate AniList non disponibili, stima con ${DEFAULT_EPISODE_MINUTES} min: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  const minutesOf = (day: string) => {
+    const seconds = tracked.get(day);
+    if (seconds !== undefined) return Math.round(seconds / 60);
+    return (legacy.get(day) ?? []).reduce((sum, id) => sum + (perEpisode.get(id) ?? DEFAULT_EPISODE_MINUTES), 0);
+  };
   const weeks: ActivityDay[][] = [];
-  let total = 0;
+  let totalMinutes = 0;
   for (let w = 0; w < ACTIVITY_WEEKS; w++) {
     const week: ActivityDay[] = [];
     for (let d = 0; d < 7; d++) {
@@ -220,11 +242,11 @@ export function activityCalendar(userId: string, now: Date = new Date(), db: Db 
       date.setDate(start.getDate() + w * 7 + d);
       if (date > today) break;
       const key = localDay(date);
-      const count = perDay.get(key) ?? 0;
-      total += count;
-      week.push({ date: key, count });
+      const minutes = minutesOf(key);
+      totalMinutes += minutes;
+      week.push({ date: key, minutes });
     }
     weeks.push(week);
   }
-  return { weeks, total };
+  return { weeks, totalMinutes };
 }

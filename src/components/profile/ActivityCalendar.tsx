@@ -5,10 +5,11 @@ import type { Activity } from "@/server/progress";
 /** Etichette delle righe: lunedì, mercoledì, venerdì (1 gennaio 2024 era lunedì). */
 const ROW_DAYS = [1, null, 3, null, 5, null, null];
 
-/** Intensità 0-4 rispetto al giorno più attivo. */
-function level(count: number, max: number): number {
-  if (count === 0 || max === 0) return 0;
-  return Math.min(4, Math.ceil((count / max) * 4));
+/** Intensità 0-4 a soglie di minuti nel giorno (task 011): 0, 1-30, 31-60, 61-120, oltre 120. */
+const LEVEL_MAX_MINUTES = [0, 30, 60, 120];
+function level(minutes: number): number {
+  const i = LEVEL_MAX_MINUTES.findIndex((max) => minutes <= max);
+  return i === -1 ? 4 : i;
 }
 /** Scala "heat" del design (task 007): da superficie vuota ad accento pieno. */
 const LEVEL_CLASS = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"];
@@ -19,18 +20,20 @@ const parseDay = (d: string) => {
 };
 
 /**
- * Activity calendar (task 006): ultime 60 settimane, 7 righe (lun→dom),
- * intensità per episodi visti nel giorno, tooltip con data e numero.
+ * Activity calendar (task 006): ultime 60 settimane, 7 righe (lun→dom).
+ * Task 011: minuti guardati per giorno; tooltip con data e "N min" (sopra
+ * l'ora "X h Y min"), totale in ore sopra la griglia.
  */
 export async function ActivityCalendar({ activity }: { activity: Activity }) {
-  const { t, tn, f } = await getI18n();
-  const episodes = (n: number) => tn("activity.episodes", n);
+  const { t, f } = await getI18n();
+  const duration = (minutes: number) =>
+    minutes < 60 ? t("activity.minutes", { n: minutes }) : t("activity.hoursMinutes", { h: Math.floor(minutes / 60), m: minutes % 60 });
   const rowLabels = ROW_DAYS.map((d) => (d ? f.weekdayShort(new Date(2024, 0, d)) : ""));
-  const max = Math.max(0, ...activity.weeks.flat().map((d) => d.count));
+  const totalHours = Math.round((activity.totalMinutes / 60) * 10) / 10;
   return (
     <div className="space-y-4 rounded-lg border border-line bg-surface-100 p-5">
       <p className="text-body text-ink-muted" data-testid="activity-total">
-        <span className="font-mono text-title-md text-ink">{activity.total}</span> {t(activity.total === 1 ? "activity.totalOne" : "activity.totalOther")}
+        <span className="text-title-md text-ink">{t("activity.hours", { n: f.number(totalHours) })}</span> {t("activity.total")}
       </p>
       <TooltipProvider delayDuration={100}>
         <div className="overflow-x-auto pb-1">
@@ -57,13 +60,13 @@ export async function ActivityCalendar({ activity }: { activity: Activity }) {
                             role="gridcell"
                             tabIndex={0}
                             data-date={d.date}
-                            data-count={d.count}
-                            aria-label={`${f.dayLong(parseDay(d.date))}: ${episodes(d.count)}`}
-                            className={`block size-3 rounded-[3px] transition-transform duration-150 hover:scale-125 ${LEVEL_CLASS[level(d.count, max)]}`}
+                            data-minutes={d.minutes}
+                            aria-label={`${f.dayLong(parseDay(d.date))}: ${duration(d.minutes)}`}
+                            className={`block size-3 rounded-[3px] transition-transform duration-150 hover:scale-125 ${LEVEL_CLASS[level(d.minutes)]}`}
                           />
                         </TooltipTrigger>
                         <TooltipContent>
-                          {f.dayLong(parseDay(d.date))}: {episodes(d.count)}
+                          {f.dayLong(parseDay(d.date))}: {duration(d.minutes)}
                         </TooltipContent>
                       </Tooltip>
                     ))}

@@ -89,7 +89,7 @@ export default async function ProfilePage() {
           {ORDER.map((s) => (
             <li key={s} className="flex items-center gap-2 font-semibold">
               <span className={cn("size-2.5 rounded-full", BAR_CLASS[s])} aria-hidden />
-              {WATCHLIST_LABELS[s]} <span className="font-mono">{counts[s]}</span>
+              {WATCHLIST_LABELS[s]} <span>{counts[s]}</span>
               {total > 0 && <span className="font-normal text-ink-subtle">({Math.round((counts[s] / total) * 100)}%)</span>}
             </li>
           ))}
@@ -101,7 +101,7 @@ export default async function ProfilePage() {
       </Section>
 
       <Section id="p-activity" title={t("profile.activity")}>
-        <ActivityCalendar activity={activityCalendar(user.id)} />
+        <ActivityCalendar activity={await activityCalendar(user.id)} />
       </Section>
     </div>
   );

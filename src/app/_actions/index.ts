@@ -11,7 +11,8 @@ import { retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
 import { prefetchEpisode, resolvePlayback, type Playback } from "@/server/playback";
-import { saveProgress } from "@/server/progress";
+import { localDay, saveProgress } from "@/server/progress";
+import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time";
 import { setPreference } from "@/server/preferences";
 import { NOTIFY_PREFERENCE, removeFromWatchlist, setWatchlistState, WATCHLIST_STATES } from "@/server/watchlist";
 
@@ -22,11 +23,17 @@ import { NOTIFY_PREFERENCE, removeFromWatchlist, setWatchlistState, WATCHLIST_ST
 
 const Id = z.coerce.number().int().positive();
 
+/**
+ * Salvataggio del player: posizione e durata dell'episodio; task 011 anche i
+ * secondi di riproduzione reale dall'ultimo salvataggio, sommati al giorno di
+ * oggi per l'activity calendar.
+ */
 export async function saveProgressAction(
   mediaId: number,
   episode: number,
   positionSeconds: number,
   durationSeconds: number | null = null,
+  watchedSeconds = 0,
 ): Promise<void> {
   const user = await requireUser();
   const input = z
@@ -35,9 +42,11 @@ export async function saveProgressAction(
       episode: Id,
       positionSeconds: z.number().finite().min(0),
       durationSeconds: z.number().finite().min(0).max(1_000_000).nullable(),
+      watchedSeconds: z.number().finite().min(0).max(MAX_WATCH_SECONDS_PER_SAVE),
     })
-    .parse({ mediaId, episode, positionSeconds, durationSeconds });
+    .parse({ mediaId, episode, positionSeconds, durationSeconds, watchedSeconds });
   saveProgress(user.id, input.mediaId, input.episode, input.positionSeconds, undefined, input.durationSeconds);
+  addWatchSeconds(user.id, localDay(new Date()), input.watchedSeconds);
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {

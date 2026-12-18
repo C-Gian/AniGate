@@ -16,7 +16,6 @@ import { getPreferences } from "@/server/preferences";
 import { listProviderStatus } from "@/server/settings";
 import { getSyncOverview } from "@/server/sync/overview";
 import { clearCacheAction, runHealthCheckAction } from "../_actions";
-import { logoutAction } from "../_actions/account";
 import { cancelPairingCodeAction, generatePairingCodeAction, syncNowAction } from "../_actions/sync";
 
 /** Sezioni della pagina, nell'ordine: indice a sinistra e una scheda ciascuna (task 007). */
@@ -76,16 +75,9 @@ export default async function SettingsPage() {
         </nav>
 
         <div className="min-w-0 space-y-6">
+          {/* Task 011: niente riga "Signed in as" (Esci resta nel menu dell'avatar). */}
           <SettingsCard id="s-account" i18n={i18n}>
-            <form action={logoutAction} className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-body text-ink-muted">
-                {t("settings.signedInAs")} <strong className="font-semibold text-ink">{user.username}</strong>
-              </p>
-              <Button type="submit" variant="soft">
-                {t("nav.signOut")}
-              </Button>
-            </form>
-            <div className="space-y-4 border-t border-line pt-5" role="region" aria-labelledby="s-password">
+            <div className="space-y-4" role="region" aria-labelledby="s-password">
               <div className="space-y-1">
                 <h3 id="s-password" className="text-title-sm">
                   {t("password.title")}
@@ -151,7 +143,7 @@ export default async function SettingsPage() {
                     <div className="flex flex-wrap items-center gap-4 rounded-md border border-brand bg-brand-soft px-4 py-3">
                       <span className="text-body-sm text-ink-muted">
                         {t("settings.code")}{" "}
-                        <strong data-testid="pairing-code" className="font-mono text-title-lg tracking-[.12em] text-ink">
+                        <strong data-testid="pairing-code" className="text-title-lg tracking-[.12em] text-ink">
                           {sync.value.pairingCode.code}
                         </strong>
                       </span>

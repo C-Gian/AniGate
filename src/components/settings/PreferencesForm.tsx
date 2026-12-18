@@ -16,7 +16,19 @@ const LANGUAGE_NAMES: Record<Preferences["language"], string> = { en: "English",
 
 const CHECK = "flex cursor-pointer items-center gap-3 rounded-md border border-line bg-surface-0 px-3.5 py-3 text-body text-ink transition-colors hover:bg-surface-200";
 
-/** Preferenze dell'account, sincronizzate con gli altri dispositivi. */
+/** Toggle della riga sotto il player (stesse preferenze, stessi nomi): Auto play, Auto next, Auto skip. */
+const PLAYER_TOGGLES = [
+  { name: "autoplay", label: "player.autoplay", hint: "player.autoplayHint" },
+  { name: "autoplayNext", label: "player.autoNext", hint: "player.autoNextHint" },
+  { name: "autoSkip", label: "player.autoSkip", hint: "player.autoSkipHint" },
+] as const;
+
+/**
+ * Preferenze dell'account, sincronizzate con gli altri dispositivi. Task 011:
+ * nella sezione Player tutte le opzioni del player (qualità, Auto play, Auto
+ * next, Auto skip, sottotitoli all'avvio): sono le stesse preferenze dei
+ * toggle sotto il player, cambiarle qui le cambia anche lì.
+ */
 export function PreferencesForm({ value }: { value: Preferences }) {
   const [state, action, pending] = useActionState(savePreferencesAction, null);
   const { t } = useI18n();
@@ -32,24 +44,32 @@ export function PreferencesForm({ value }: { value: Preferences }) {
           ))}
         </NativeSelect>
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="pref-quality">{t("prefs.quality")}</Label>
-        <NativeSelect id="pref-quality" name="preferredQuality" defaultValue={value.preferredQuality}>
-          {QUALITIES.map((q) => (
-            <option key={q} value={q}>
-              {q === "auto" ? t("prefs.qualityAuto") : t("prefs.qualityUpTo", { height: q })}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <label className={CHECK}>
-        <input type="checkbox" className="size-4 accent-brand" name="autoplayNext" defaultChecked={value.autoplayNext} />
-        {t("prefs.autoNext")}
-      </label>
-      <label className={CHECK}>
-        <input type="checkbox" className="size-4 accent-brand" name="subtitlesEnabled" defaultChecked={value.subtitlesEnabled} />
-        {t("prefs.subtitles")}
-      </label>
+      <fieldset className="space-y-3 border-t border-line pt-4" data-testid="prefs-player">
+        <legend className="float-left mb-3 w-full text-title-sm">{t("prefs.player")}</legend>
+        <div className="clear-both space-y-1.5">
+          <Label htmlFor="pref-quality">{t("prefs.quality")}</Label>
+          <NativeSelect id="pref-quality" name="preferredQuality" defaultValue={value.preferredQuality}>
+            {QUALITIES.map((q) => (
+              <option key={q} value={q}>
+                {q === "auto" ? t("prefs.qualityAuto") : t("prefs.qualityUpTo", { height: q })}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        {PLAYER_TOGGLES.map((o) => (
+          <label key={o.name} className={CHECK}>
+            <input type="checkbox" className="size-4 shrink-0 accent-brand" name={o.name} defaultChecked={value[o.name]} />
+            <span className="space-y-0.5">
+              <span className="block">{t(o.label)}</span>
+              <span className="block text-caption text-ink-muted">{t(o.hint)}</span>
+            </span>
+          </label>
+        ))}
+        <label className={CHECK}>
+          <input type="checkbox" className="size-4 accent-brand" name="subtitlesEnabled" defaultChecked={value.subtitlesEnabled} />
+          {t("prefs.subtitles")}
+        </label>
+      </fieldset>
       <div className="flex items-center gap-3">
         <Button type="submit" variant="primary" disabled={pending}>
           {t("prefs.save")}
