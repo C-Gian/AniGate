@@ -135,8 +135,12 @@ locale, non viaggia in rete):
   per Watching e Planned, spente per Completed e Dropped, e `language`,
   lingua dell'interfaccia `en` / `it`, predefinita `en`, task 009),
   `profile.displayName` (nick, §10), `openingAt.<anilistId>` (Auto
-  skip, §10) e `continueHidden.<anilistId>` (task 009: ora ISO 8601 UTC in
-  cui il titolo è stato tolto da "Continua a guardare", §10).
+  skip, §10), `continueHidden.<anilistId>` (task 009: ora ISO 8601 UTC in
+  cui il titolo è stato tolto da "Continua a guardare", §10) e
+  `watchMinutes.<YYYY-MM-DD>` (task 011: `{ "seconds": n }`, secondi di
+  riproduzione reale nel giorno locale del PC, per l'activity calendar,
+  §10; stesso giorno su due PC: vince l'ultimo salvataggio, come per ogni
+  riga).
 
 Stato locale, mai sincronizzato:
 
@@ -238,7 +242,9 @@ interface Adapter {
   dettaglio 24h, liste della home (hero, trending, popolari, stagionali,
   top rated, coming soon, trend giornalieri `mediaTrends`, metadati per id)
   6h, airingSchedule (schedule, uscite per le notifiche) 1h, generi e tag
-  24h, relazioni per "Stagioni e correlati" 7 giorni (task 009). Le liste della home arrivano da **una sola richiesta GraphQL** con un
+  24h, relazioni per "Stagioni e correlati" 7 giorni (task 009), durate
+  degli episodi per l'activity calendar 24h (task 011, `DURATIONS`, 50 id
+  per richiesta). Le liste della home arrivano da **una sola richiesta GraphQL** con un
   alias per lista (task 008, `HOME` in `src/server/anilist/queries.ts`):
   così la coda (§8.1) non le serializza a ~2 s l'una. Lo schedule resta a
   parte (TTL 1h, numero di pagine variabile).
@@ -269,6 +275,11 @@ interface Adapter {
   ogni titolo della catena: 7 giorni fresco, poi stale-while-revalidate come
   sopra (entry tenuta altri 7 giorni). Richieste uguali in contemporanea
   fanno un solo calcolo. La pagina non lo aspetta (streaming, §10).
+- **Dimensioni dei banner (task 011).** AniList non le dà: per l'hero il
+  server legge solo l'intestazione del `bannerImage` (al massimo 64 KB,
+  `Range`, timeout 5 s, solo `https://s4.anilist.co`) e salva larghezza e
+  altezza in `kv_cache` con chiave `banner-size:<url>` per 30 giorni.
+  Errori mai in cache.
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
   salvato con upsert in `media` (lo schedule no: la scheda lo salva
   all'apertura).
@@ -366,9 +377,9 @@ di Claude Design, export in `docs/design/`, fuori da git):
   globale (il tasto "/" la mette a fuoco, fuori dai campi di testo; invio
   vuoto apre `/search`), campanella notifiche (contatore non lette,
   pannello con le ultime e "Vedi tutte") e menu dell'avatar: avatar, nick e
-  @nome utente sul pulsante; nel menu Profilo, Watchlist, Cronologia,
-  Impostazioni, Esci (task 009: niente "Modifica profilo"). Nessun link
-  nella barra.
+  @nome utente sul pulsante; nel menu Profilo, Watchlist, Impostazioni,
+  Esci (task 009: niente "Modifica profilo"; task 011: niente Cronologia).
+  Nessun link nella barra.
   Campo di ricerca (task 009): su `/search` mostra la `q` dell'URL (anche
   tornando indietro); uscendo da `/search` si svuota e il menu si chiude;
   aprendo un risultato dal menu istantaneo (clic o Invio) si svuota.
@@ -394,7 +405,17 @@ di Claude Design, export in `docs/design/`, fuori da git):
   dizionario attivo. Date e numeri con `Intl` nella lingua scelta (`en` =
   formato `en-GB`, 24 h; `it` = `it-IT`); i dati AniList (titoli,
   sinossi, generi, studi) restano come arrivano, e così i nomi delle liste
-  Watching / Completed / Dropped / Planned. Senza sessione (`/login`,
+  Watching / Completed / Dropped / Planned. Task 011: dalla sinossi si
+  tolgono le note di fonte ("(Source: Crunchyroll)", "[Written by MAL
+  Rewrite]" e simili) in un solo punto, `plainText` di
+  `src/server/anilist/api.ts`, quindi ovunque. Formato e stato AniList hanno
+  etichette leggibili nei dizionari (`format.*`, `status.*`, una sola mappa
+  per card, carousel, ricerca, classifica e scheda): TV "TV Series", TV_SHORT
+  "TV Short", MOVIE "Movie", SPECIAL "Special", OVA "OVA", ONA "ONA (web)",
+  MUSIC "Music video"; RELEASING "Airing", FINISHED "Finished",
+  NOT_YET_RELEASED "Upcoming", CANCELLED "Cancelled", HIATUS "On hiatus"
+  (in italiano Serie TV, TV corto, Film, Speciale, OVA, ONA (web), Video
+  musicale; In corso, Concluso, In arrivo, Cancellato, In pausa). Senza sessione (`/login`,
   `/register`, `/pair`) l'interfaccia è in inglese. `<html lang>` segue
   la lingua.
 - Caricamento (task 009): skeleton con sheen al posto dei testi
@@ -423,7 +444,8 @@ di Claude Design, export in `docs/design/`, fuori da git):
   a guardare (almeno due righe, barra di avanzamento, numero episodio);
   Trending now
   (riga orizzontale); Discover (schede Season / Popular / Top rated) a
-  sinistra e Top anime 1-10 (schede Oggi / Settimana / Sempre) a destra;
+  sinistra e Top anime 1-10 (task 011: schede Sempre / Settimana / Oggi,
+  aperta su Settimana) a destra;
   Schedule (7 giorni da oggi, ora locale, "Uscito" o countdown); Coming soon
   (badge "Presto"). Ogni sezione carica e fallisce da sola, con il suo stato
   di errore. Le liste AniList arrivano da una sola richiesta (§8, task 008):
@@ -435,13 +457,18 @@ di Claude Design, export in `docs/design/`, fuori da git):
   mezzanotte UTC di due giorni fa); Settimana = somma dei trend degli ultimi
   7 giorni (finestra dalla mezzanotte UTC); Sempre = i più popolari di
   sempre.
-  Hero (task 009): immagini nitide. Da 640 px il `bannerImage` di AniList
-  alla sua risoluzione piena e nel suo formato (circa 19:4) sopra uno sfondo
-  sfocato; sotto i 640 px, o senza banner, `coverImage.extraLarge` con
-  ritaglio verso l'alto del viso/titolo (senza banner su desktop il poster a
-  destra). `sizes="100vw"`, qualità 85 (`images.qualities` = 75, 85), la
-  prima slide caricata subito con priorità alta, mai ingrandite oltre la
-  sorgente. Card e classifica usano `extraLarge` dove servono più pixel.
+  Hero (task 011): solo titoli con un `bannerImage` largo almeno 1500 px
+  (dimensioni lette dal server, §8): AniList dà 24 candidati trending in
+  uscita, il carousel ne tiene i primi 8 con un banner adatto; gli altri
+  restano fuori. L'immagine riempie sempre tutta l'hero (`object-fit:
+  cover`, centrata), con le sfumature scure per il testo; niente sfondi
+  sfocati né mezze immagini. Da 640 px il banner, con l'hero in proporzione
+  3:1 e altezza tra 520 px (560 da 1024 px) e 600 px, così il banner non
+  viene ingrandito troppo; sotto i 640 px `coverImage.extraLarge` con
+  ritaglio verso l'alto del viso/titolo, hero alto 600 px. `sizes="100vw"`,
+  qualità 85 (`images.qualities` = 75, 85), la prima slide caricata subito
+  con priorità alta, mai ingrandite oltre la sorgente. Card e classifica
+  usano `extraLarge` dove servono più pixel.
   Info (task 009) porta a `/anime/<id>?info=1`, quindi alla pagina del
   titolo scorsa fino alla card info (`#info`) e senza autoplay per quella
   apertura (la preferenza non cambia); Play invariato.
@@ -487,11 +514,13 @@ di Claude Design, export in `docs/design/`, fuori da git):
 - `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
   Niente breadcrumb (task 009). In alto (task 007) il player a
   sinistra e gli episodi a destra, alti uguali; sotto, a tutta larghezza,
-  la scheda (task 009): a sinistra la copertina con sotto i box
-  informativi (Uscita, Episodi, Punteggio, Preferiti, Studio, Durata); a
-  destra badge formato e stato, titolo, episodio corrente, sinossi, poi i
-  riquadri delle stagioni e i generi. Niente menu watchlist né prossimo
-  episodio nella scheda.
+  la scheda (task 009): a sinistra la copertina con sotto le informazioni
+  (Uscita, Episodi, Punteggio, Preferiti, Studio, Durata; task 011: una
+  lista, una riga per voce con etichetta piccola e attenuata a sinistra e
+  valore a destra, separatori sottili, niente riquadri); a destra badge
+  formato e stato (etichette leggibili, niente episodio corrente: task 011),
+  titolo, generi, sinossi, poi i riquadri delle stagioni. Niente menu
+  watchlist né prossimo episodio nella scheda.
   Apertura veloce (task 009): la pagina aspetta solo il dettaglio AniList
   (una query); intestazione, scheda e layout arrivano subito, player,
   episodi e riquadri delle stagioni in streaming ognuno col suo skeleton.
@@ -503,7 +532,8 @@ di Claude Design, export in `docs/design/`, fuori da git):
   non scritte), ripresa, salvataggio del progresso con la durata, prefetch
   del successivo all'80%. Task 008: niente "salta 85 s" né screenshot (né i
   loro tasti), niente riga dei tasti rapidi né "Posizione salvata" sotto il
-  player. Selettore di sorgente ("Episodio non funziona? Prova un'altra
+  player. Task 011: niente pulsanti Intro e Outro nei controlli (i dati di
+  intro/outro e Auto skip restano). Selettore di sorgente ("Episodio non funziona? Prova un'altra
   sorgente": la sorgente scelta, `?source=`, va provata per prima) dentro il
   player, in alto a sinistra; se il player non c'è (episodio non
   riproducibile) sta sotto il messaggio. Controlli e sorgenti visibili in
@@ -542,8 +572,16 @@ di Claude Design, export in `docs/design/`, fuori da git):
   punteggio, anno) crescente o decrescente, tabella (#, copertina, titolo,
   punteggio AniList, tipo, episodi, anno) e, in ogni scheda, l'opzione
   "Ricevi notifiche per gli elementi di questa lista"; activity calendar
-  delle ultime 60 settimane (7 righe, intensità per episodi visti nel
-  giorno, tooltip con data e numero, totale sopra).
+  delle ultime 60 settimane (7 righe). Task 011: minuti guardati per giorno.
+  Il player conta il tempo di riproduzione reale (solo mentre il video va:
+  niente pausa, buffering né salti con la barra o Auto skip; a velocità
+  diversa da 1 il tempo vero) e lo manda con il salvataggio del progresso
+  (`saveProgressAction`), che lo somma a `watchMinutes.<giorno>` (§5),
+  sincronizzato. Giorni senza tempo registrato (dati di prima): episodi
+  visti quel giorno × durata AniList dell'episodio (`duration`, 24 min se
+  manca o se AniList non risponde). Intensità a soglie: 0, 1-30, 31-60,
+  61-120, oltre 120 minuti; tooltip con data e "N min" ("X h Y min" da
+  un'ora); totale sopra la griglia in ore.
   Modifica in linea (task 009): matita accanto al nick, Invio o ✓ salva,
   Esc o ✕ annulla, stesse validazioni (nome visualizzato in
   `user_settings`, sincronizzato; il nome utente del login non cambia).
@@ -558,9 +596,15 @@ di Claude Design, export in `docs/design/`, fuori da git):
   l'iniziale del nick.
 - Niente elementi "community" (amici, commenti, forum, chat, voti,
   condivisioni, achievement).
-- `/watchlist` (schede per lista), `/history` (cronologia),
-  `/notifications` (segna lette, "Segna tutte come lette"), `/settings` (account ed esci,
-  cambio password, preferenze con la lingua, sincronizzazione: questo dispositivo, dispositivi associati
+- `/watchlist` (schede per lista), `/history` rimanda alla home (task 011:
+  la pagina della cronologia non c'è più; i dati di visione in `progress`
+  restano per Continua a guardare, progressi e activity calendar),
+  `/notifications` (segna lette, "Segna tutte come lette"), `/settings`
+  (account: cambio password, senza la riga "Signed in as" né Esci, che resta
+  nel menu dell'avatar, task 011; preferenze con la lingua e la sezione
+  Player con tutte le opzioni del player: qualità preferita, Auto play, Auto
+  next, Auto skip, sottotitoli all'avvio, le stesse preferenze dei toggle
+  sotto il player, task 011; sincronizzazione: questo dispositivo, dispositivi associati
   con ultimo sync, "Sincronizza ora", codice di associazione, associazione
   per dispositivo trovato o IP; backup: esporta/importa JSON; stato provider
   da `provider_state`, health check manuale, svuota cache).
@@ -680,10 +724,15 @@ transcodifica, ad-blocking interno, supporto mobile nativo.
   bonjour-service (mDNS/DNS-SD, task 003). Crittografia e hash solo con
   `node:crypto` (scrypt, X25519, HKDF, HMAC, AES-GCM).
 - Nessun font dalla rete (`next/font/google` scaricherebbe in build).
-  Font locali (task 007): Plus Jakarta Sans e JetBrains Mono (SIL OFL 1.1,
-  licenza in `src/app/fonts/LICENSES.txt`), file `.woff2` in
-  `src/app/fonts/` caricati con `next/font/local`: il browser li chiede
-  solo a localhost (`font-src 'self'`).
+  Un solo font per tutta l'app (task 011): Poppins (SIL OFL 1.1, licenza in
+  `src/app/fonts/LICENSES.txt`), pesi 400, 500, 600, 700, 800, file
+  `.woff2` (latino ed esteso) in `src/app/fonts/` caricati con
+  `next/font/local`: il browser li chiede solo a localhost (`font-src
+  'self'`). Definito una volta sola nel layout root come variabile CSS
+  `--font-sans`, che il tema (`globals.css`) usa per tutto; nessun altro
+  font né `font-family` scritto a mano altrove (il tema non ha più
+  `font-mono`). Cambiare font = cambiare i file e la dichiarazione nel
+  layout.
 - Icone dell'app (task 009): sorgente unica `docs/brand/app-icon.png`
   (PNG quadrato, almeno 512×512). `pnpm icons` (`scripts/icons.mjs`, sharp
   già installato con Next, nessuna dipendenza nuova) genera in `src/app/`
@@ -723,6 +772,19 @@ spostato nella sezione giusta.
    (decisione del 2026-12-15).
 2. **Workflow di CI (§13).** Il repository non ha ancora un workflow (es.
    `.github/workflows/`). Da creare in un task dedicato.
+
+Risolte nel task 011 (2026-12-18):
+
+- Font unico Poppins con `next/font/local`, al posto di Plus Jakarta Sans e
+  JetBrains Mono (§15).
+- Activity calendar a minuti: tempo di riproduzione in
+  `watchMinutes.<YYYY-MM-DD>` di `user_settings`, senza colonne nuove,
+  migrazioni né modifiche alla sync (§5, §10).
+- Hero: solo banner larghi almeno 1500 px, a tutta area in 3:1; sotto i
+  640 px la copertina come prima (§8, §10).
+- Niente pagina della cronologia (`/history` porta alla home), niente
+  "Signed in as" nelle impostazioni, opzioni del player anche nelle
+  impostazioni, schede di Top anime Sempre / Settimana / Oggi (§10).
 
 Risolte nel task 010 (2026-12-17):
 
