@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, Info, Play } from "lucide-react";
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { CONTAINER } from "@/components/layout/container";
@@ -64,6 +64,15 @@ function HeroArt({ slide, first }: { slide: HeroSlide; first: boolean }) {
   );
 }
 
+/**
+ * Su telefono (task 012) l'immagine è una fascia corta in alto e il testo sta
+ * sotto: queste classi limitano immagini e sfumature alla fascia; da 640 px
+ * in su riempiono tutta l'hero.
+ */
+const ART_BOX = "absolute inset-x-0 top-0 h-88 sm:bottom-0 sm:h-auto";
+/** Scorrimento orizzontale minimo (px) per cambiare slide con lo swipe. */
+const SWIPE_PX = 48;
+
 /** Scorrimento automatico ogni 8 s; si ferma con il puntatore o il focus sopra e con prefers-reduced-motion. */
 const AUTOPLAY_MS = 8_000;
 
@@ -84,7 +93,9 @@ function usePrefersReducedMotion(): boolean {
  * l'header, contenuto in basso a sinistra (titolo, generi, dati, sinossi,
  * Play / Info / lista; task 009: niente etichetta "Inizia/Riprendi episodio N"),
  * frecce e indicatori in basso a destra.
- * Cambio slide in dissolvenza di 400 ms.
+ * Cambio slide in dissolvenza di 400 ms. Task 012: su telefono immagine
+ * corta in alto, testo sotto, pulsanti grandi su una riga, niente frecce
+ * (swipe a sinistra / destra) e indicatori con area di tocco di 40 px.
  */
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
@@ -96,6 +107,21 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const { t, tn, code } = useI18n();
   const count = slides.length;
   const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
+  // Swipe (task 012): su telefono le frecce sono nascoste.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t0 = e.touches[0];
+    touch.current = t0 ? { x: t0.clientX, y: t0.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current;
+    const t1 = e.changedTouches[0];
+    touch.current = null;
+    if (!start || !t1) return;
+    const dx = t1.clientX - start.x;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(t1.clientY - start.y)) return;
+    go(dx < 0 ? index + 1 : index - 1);
+  };
 
   useEffect(() => {
     if (paused || reduceMotion || count < 2) return;
@@ -105,7 +131,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   if (count === 0) {
     return (
-      <div className={cn(HERO_BLEED, "flex items-center justify-center bg-surface-100 pt-header")} data-testid="hero">
+      <div className={cn(HERO_BLEED, "flex items-center justify-center bg-surface-100 pt-header max-sm:h-80")} data-testid="hero">
         <p className="text-ink-muted">{t("hero.empty")}</p>
       </div>
     );
@@ -124,6 +150,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
     >
       {/*
         Immagini in dissolvenza: solo quella attiva è visibile. La prima ha la
@@ -134,7 +162,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         <div
           key={slide.anilistId}
           aria-hidden
-          className={cn("absolute inset-0 -z-20 transition-opacity duration-400 ease-out", i === index ? "opacity-100" : "opacity-0")}
+          className={cn(ART_BOX, "-z-20 transition-opacity duration-400 ease-out", i === index ? "opacity-100" : "opacity-0")}
         >
           {shown.has(i) || i === (index + 1) % count ? (
             <HeroArt slide={slide} first={i === 0} />
@@ -143,19 +171,19 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           )}
         </div>
       ))}
-      <div aria-hidden className="hero-shade absolute inset-0 -z-10" />
+      <div aria-hidden className={cn(ART_BOX, "hero-shade -z-10")} />
 
-      <div className={cn(CONTAINER, "relative flex h-full items-end pb-24 lg:pb-28")}>
+      <div className={cn(CONTAINER, "relative flex pt-76 pb-24 sm:h-full sm:items-end sm:pt-0 sm:pb-24 lg:pb-28")}>
         <div
           key={s.anilistId}
           role="group"
           aria-roledescription="slide"
           aria-label={t("hero.slide", { n: index + 1, count, title: s.title })}
           data-testid="hero-slide"
-          className="flex max-w-[640px] animate-in flex-col gap-3 duration-400 fade-in-0 slide-in-from-bottom-2"
+          className="flex w-full max-w-160 animate-in flex-col gap-3 duration-400 fade-in-0 slide-in-from-bottom-2"
         >
           <h2
-            className="line-clamp-3 max-w-[580px] text-[30px] leading-[34px] font-extrabold tracking-[-0.03em] sm:text-[40px] sm:leading-[44px] lg:text-display-xl"
+            className="line-clamp-3 max-w-145 text-display-md tracking-[-0.03em] sm:text-display-lg lg:text-display-xl"
             data-testid="hero-title"
           >
             {s.title}
@@ -174,14 +202,14 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {t("media.airing")}
             </span>
           </p>
-          {s.synopsis && <p className="line-clamp-3 max-w-[620px] text-[17px] leading-[26px] text-ink-muted sm:line-clamp-2">{s.synopsis}</p>}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-            <Button asChild variant="primary" className="h-[46px] w-full rounded-sm px-5 text-[15px] sm:w-auto">
+          {s.synopsis && <p className="line-clamp-2 max-w-155 text-body text-ink-muted sm:text-lead">{s.synopsis}</p>}
+          <div className="mt-2.5 flex items-center gap-2.5">
+            <Button asChild variant="primary" className="h-11.5 flex-1 rounded-sm px-5 text-ui sm:flex-none">
               <Link href={watchHref(s.anilistId, s.episode)}>
                 <Play aria-hidden className="fill-current" /> {t("hero.play")}
               </Link>
             </Button>
-            <Button asChild variant="secondary" className="h-[46px] rounded-sm px-5 text-[15px]">
+            <Button asChild variant="secondary" className="h-11.5 flex-1 rounded-sm px-5 text-ui sm:flex-none">
               <Link href={`${animeHref(s.anilistId)}?info=1`} data-testid="hero-info">
                 <Info aria-hidden /> {t("hero.info")}
               </Link>
@@ -192,7 +220,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       </div>
 
       {count > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-8 lg:bottom-28">
+        <div className="pointer-events-none absolute inset-x-0 bottom-12 sm:bottom-8 lg:bottom-28">
           <div className={cn(CONTAINER, "flex flex-col items-center gap-6 sm:items-end")}>
             <div className="pointer-events-auto hidden gap-3 sm:flex">
               <Button variant="secondary" size="icon-lg" aria-label={t("hero.prev")} onClick={() => go(index - 1)}>
@@ -202,7 +230,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 <ChevronRight aria-hidden />
               </Button>
             </div>
-            <div className="pointer-events-auto flex items-center gap-[7px]" role="group" aria-label={t("hero.indicators")}>
+            <div className="pointer-events-auto flex items-center sm:gap-1" role="group" aria-label={t("hero.indicators")}>
               {slides.map((slide, i) => (
                 <button
                   key={slide.anilistId}
@@ -210,11 +238,17 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   aria-label={t("hero.goTo", { n: i + 1, title: slide.title })}
                   aria-current={i === index ? "true" : undefined}
                   onClick={() => go(i)}
-                  className={cn(
-                    "h-1.5 cursor-pointer rounded-full transition-[width,background-color] duration-200",
-                    i === index ? "w-7 bg-ink" : "w-1.5 bg-ink-subtle hover:bg-ink-muted",
-                  )}
-                />
+                  className="group/dot flex h-10 min-w-10 cursor-pointer items-center justify-center sm:h-6 sm:min-w-0"
+                >
+                  {/* Barretta visibile piccola, area di tocco di 40 px su telefono (task 012). */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "h-1.5 rounded-full transition-[width,background-color] duration-200",
+                      i === index ? "w-7 bg-ink" : "w-1.5 bg-ink-subtle group-hover/dot:bg-ink-muted",
+                    )}
+                  />
+                </button>
               ))}
             </div>
           </div>
