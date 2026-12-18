@@ -58,7 +58,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
       aria-label={labelText}
       aria-pressed={view === v}
       onClick={() => setView(v)}
-      className={cn("rounded-full", view === v && "bg-primary text-on-primary hover:bg-primary hover:text-on-primary")}
+      className={cn("rounded-full max-sm:size-10", view === v && "bg-primary text-on-primary hover:bg-primary hover:text-on-primary")}
     >
       <Icon aria-hidden />
     </Button>
@@ -66,7 +66,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
 
   return (
     <div
-      className="flex h-full max-h-[36rem] flex-col overflow-hidden rounded-lg border border-line bg-surface-100 lg:max-h-none"
+      className="flex h-full max-h-[36rem] flex-col overflow-hidden rounded-lg border border-line bg-surface-100 2xl:max-h-none"
       data-testid="episode-panel"
       data-view={view}
     >
@@ -93,10 +93,10 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                 setQuery(e.target.value.replace(/\D/g, ""));
                 setMissing(false);
               }}
-              className={cn(fieldClass, "h-9 pl-9 text-body-sm")}
+              className={cn(fieldClass, "h-10 pl-9 text-body-sm sm:h-9")}
             />
           </span>
-          <Button type="submit" size="sm" variant="soft" className="h-9">
+          <Button type="submit" size="sm" variant="soft" className="h-10 sm:h-9">
             {t("episodes.go")}
           </Button>
         </form>
@@ -113,7 +113,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
               value={block}
               onChange={(e) => setBlock(Number(e.target.value))}
               wrapperClassName="flex-1"
-              className="h-9 text-body-sm"
+              className="h-10 text-body-sm sm:h-9"
             >
               {blocks.map((b) => (
                 <option key={b} value={b}>
@@ -128,7 +128,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
         {shown.length === 0 ? (
           <p className="px-2 py-6 text-center text-body-sm text-ink-muted">{t("episodes.empty")}</p>
         ) : view === "grid" ? (
-          <ul className="grid grid-cols-6 gap-1.5 p-1 sm:grid-cols-8 lg:grid-cols-6" aria-label={t("episodes.title")}>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5 p-1 2xl:grid-cols-6" aria-label={t("episodes.title")}>
             {shown.map((e) => (
               <li key={e.number}>
                 <Link
@@ -138,7 +138,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                   aria-current={e.number === current ? "page" : undefined}
                   title={e.title ?? t("common.episodeN", { n: e.number })}
                   className={cn(
-                    "flex h-[38px] items-center justify-center rounded-sm border text-caption font-semibold tabular-nums transition-colors duration-150",
+                    "flex h-10 items-center sm:h-9.5 justify-center rounded-sm border text-caption font-semibold tabular-nums transition-colors duration-150",
                     e.number === current
                       ? "border-brand bg-brand text-on-brand"
                       : e.watched
@@ -164,7 +164,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                     data-watched={e.watched ? "true" : undefined}
                     aria-current={isCurrent ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-md px-2.5 py-2 text-body-sm transition-colors duration-150",
+                      "flex min-h-10 items-center gap-3 rounded-md px-2.5 py-2 text-body-sm transition-colors duration-150",
                       isCurrent ? "bg-brand-soft ring-1 ring-brand ring-inset" : "hover:bg-surface-200",
                     )}
                   >
@@ -175,7 +175,7 @@ export function EpisodePanel({ anilistId, episodes, current }: { anilistId: numb
                       {e.title ?? t("common.episodeN", { n: e.number })}
                     </span>
                     {isCurrent && (
-                      <span aria-hidden className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-[.06em] text-on-brand uppercase">
+                      <span aria-hidden className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 text-micro leading-none font-bold tracking-[.06em] text-on-brand uppercase">
                         {t("episodes.now")}
                       </span>
                     )}

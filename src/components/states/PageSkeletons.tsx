@@ -25,7 +25,7 @@ const repeat = (n: number) => Array.from({ length: n }, (_, i) => i);
 /** Titolo di sezione (18px) con spazio per "See all". */
 function SectionTitle({ wide = false }: { wide?: boolean }) {
   return (
-    <div className="flex min-h-[34px] items-center justify-between gap-3">
+    <div className="flex min-h-8.5 items-center justify-between gap-3">
       <Skeleton className={cn("h-5 rounded-full", wide ? "w-52" : "w-40")} />
       <Skeleton className="h-7 w-20 rounded-full" />
     </div>
@@ -94,7 +94,7 @@ export function HomePageSkeleton({ label }: { label: MessageKey }) {
         </div>
         <div className="space-y-4">
           <SectionTitle />
-          <Skeleton className="h-[60px] w-full rounded-lg" />
+          <Skeleton className="h-15 w-full rounded-lg" />
           <RowsSkeleton rows={5} />
         </div>
       </div>
@@ -102,55 +102,60 @@ export function HomePageSkeleton({ label }: { label: MessageKey }) {
   );
 }
 
-/** Pagina watch: player ed episodi affiancati, scheda sotto (copertina, dati, titolo, sinossi, stagioni). */
+/** Pagina watch (task 012): come la pagina, una colonna sotto i 1536 px, player ed episodi affiancati sopra. */
 export function WatchPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="flex flex-col gap-6">
       <span className="sr-only">
         <T k={label} />
       </span>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)]">
-        <PlayerSkeleton />
-        <div className="relative min-h-80">
-          <div className="lg:absolute lg:inset-0">
+      <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] 2xl:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] 2xl:[grid-template-areas:'player_episodes'_'info_info']">
+        <div className="min-w-0 [grid-area:player]">
+          <PlayerSkeleton />
+        </div>
+        <div className="relative min-h-80 min-w-0 [grid-area:episodes]">
+          <div className="2xl:absolute 2xl:inset-0">
             <EpisodePanelSkeleton />
           </div>
         </div>
+        <div className="min-w-0 [grid-area:info]">
+          <InfoCardSkeleton />
+        </div>
       </div>
-      <InfoCardSkeleton />
     </div>
   );
 }
 
-/** Card info della scheda (task 009): copertina e dati a sinistra, titolo, sinossi e stagioni a destra. */
+/** Card info della scheda (task 012): copertina, titolo e generi, pannello dei dati, sinossi e stagioni, come AnimeInfo. */
 export function InfoCardSkeleton() {
   return (
-    <div className="grid gap-6 rounded-lg border border-line bg-surface-100 p-5 sm:grid-cols-[var(--spacing-rail-left)_minmax(0,1fr)] sm:p-6">
-      <div className="mx-auto w-40 space-y-3 sm:w-full">
-        <Skeleton className="aspect-[2/3] w-full rounded-md" />
-        <div className="grid grid-cols-2 gap-2">
-          {repeat(6).map((i) => (
-            <Skeleton key={i} className="h-12 rounded-md" />
-          ))}
-        </div>
-      </div>
-      <div className="min-w-0 space-y-4">
-        <div className="flex gap-1.5">
-          <Skeleton className="h-6 w-14 rounded-full" />
-          <Skeleton className="h-6 w-20 rounded-full" />
-          <Skeleton className="h-6 w-36 rounded-full" />
-        </div>
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 [grid-template-areas:'cover_head'_'panel_panel'_'body_body'] sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-6 sm:p-6 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,20rem)] xl:grid-rows-[auto_1fr] xl:gap-x-8 xl:p-8 xl:[grid-template-areas:'cover_head_panel'_'cover_body_panel']">
+      <Skeleton className="aspect-[2/3] w-full rounded-md [grid-area:cover]" />
+      <div className="min-w-0 space-y-3 self-center xl:self-start [grid-area:head]">
         <Skeleton className="h-10 w-2/3 rounded-md" />
-        <div className="space-y-2">
-          {repeat(5).map((i) => (
-            <Skeleton key={i} className={cn("h-3.5 rounded-full", i === 4 ? "w-1/2" : "w-full max-w-[75ch]")} />
-          ))}
-        </div>
-        <SeasonTilesSkeleton />
         <div className="flex gap-1.5">
           {repeat(4).map((i) => (
             <Skeleton key={i} className="h-7 w-20 rounded-full" />
           ))}
+        </div>
+      </div>
+      <div className="min-w-0 space-y-4 self-start rounded-lg border border-line p-4 sm:p-5 [grid-area:panel]">
+        <div className="flex gap-2">
+          <Skeleton className="h-7 w-20 rounded-full" />
+          <Skeleton className="h-7 w-24 rounded-full" />
+        </div>
+        <div className="space-y-3">
+          {repeat(6).map((i) => (
+            <Skeleton key={i} className="h-5 w-full rounded-full" />
+          ))}
+        </div>
+      </div>
+      <div className="min-w-0 space-y-2 [grid-area:body]">
+        {repeat(5).map((i) => (
+          <Skeleton key={i} className={cn("h-3.5 rounded-full", i === 4 ? "w-1/2" : "w-full max-w-[80ch]")} />
+        ))}
+        <div className="pt-5">
+          <SeasonTilesSkeleton />
         </div>
       </div>
     </div>
@@ -299,7 +304,7 @@ export function AuthPageSkeleton({ label }: { label: MessageKey }) {
       <span className="sr-only">
         <T k={label} />
       </span>
-      <div className="w-full max-w-[420px] space-y-6 rounded-xl border border-line-strong bg-surface-100/85 p-6 sm:p-8">
+      <div className="w-full max-w-105 space-y-6 rounded-xl border border-line-strong bg-surface-100/85 p-6 sm:p-8">
         <div className="space-y-3">
           <Skeleton className="h-7 w-32 rounded-md" />
           <Skeleton className="h-6 w-24 rounded-md" />

@@ -36,6 +36,8 @@ const POSITIVE_INT = /^[1-9]\d{0,8}$/;
 const SourceParam = z.string().regex(/^[a-z0-9_:-]{1,64}$/).optional().catch(undefined);
 /** `?info=1` (pulsante Info del carousel, task 009): card info in vista, niente autoplay per questa apertura. */
 const InfoParam = z.literal("1").optional().catch(undefined);
+/** Titoli consigliati mostrati nella scheda (task 012). */
+const MAX_RECS = 7;
 
 /**
  * Episodi del titolo (adapter, task 009): chiesti una volta per richiesta e
@@ -220,32 +222,41 @@ export default async function WatchPage({ params, searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)]">
-        <Suspense key={`p-${anilistId}-${episode}-${source ?? ""}-${info}`} fallback={<PlayerSkeleton />}>
-          <PlayerSection {...ctx} />
-        </Suspense>
-        {/* Il pannello riempie la cella: alto quanto il player, con la lista che scorre dentro. */}
-        <div className="relative min-h-80">
-          <div className="lg:absolute lg:inset-0">
+      {/*
+        Task 012: sotto i 1536 px (telefono, tablet, portatile piccolo) una
+        colonna sola: player a tutta larghezza, scheda, elenco episodi. Da
+        1536 px player ed episodi affiancati, scheda sotto a tutta larghezza.
+      */}
+      <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] 2xl:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] 2xl:[grid-template-areas:'player_episodes'_'info_info']">
+        <div className="min-w-0 [grid-area:player]">
+          <Suspense key={`p-${anilistId}-${episode}-${source ?? ""}-${info}`} fallback={<PlayerSkeleton />}>
+            <PlayerSection {...ctx} />
+          </Suspense>
+        </div>
+        {/* Affiancato, il pannello riempie la cella: alto quanto il player, con la lista che scorre dentro. */}
+        <div className="relative min-h-80 min-w-0 [grid-area:episodes]">
+          <div className="2xl:absolute 2xl:inset-0">
             <Suspense key={`e-${anilistId}`} fallback={<EpisodePanelSkeleton />}>
               <EpisodesSection {...ctx} />
             </Suspense>
           </div>
         </div>
+        <div className="min-w-0 [grid-area:info]">
+          <AnimeInfo
+            detail={detail}
+            episode={episode}
+            seasons={
+              <Suspense key={`s-${anilistId}`} fallback={<SeasonTilesSkeleton />}>
+                <SeasonsSection anilistId={anilistId} />
+              </Suspense>
+            }
+          />
+        </div>
       </div>
-
-      <AnimeInfo
-        detail={detail}
-        episode={episode}
-        seasons={
-          <Suspense key={`s-${anilistId}`} fallback={<SeasonTilesSkeleton />}>
-            <SeasonsSection anilistId={anilistId} />
-          </Suspense>
-        }
-      />
       {info && <ScrollToInfo />}
       <Section id="w-recs" title={t("recs.title")}>
-        <MediaGrid items={detail.recommendations} columns="7" emptyText={t("recs.empty")} />
+        {/* Task 012: al massimo 7 titoli consigliati. */}
+        <MediaGrid items={detail.recommendations.slice(0, MAX_RECS)} columns="7" emptyText={t("recs.empty")} />
       </Section>
     </div>
   );

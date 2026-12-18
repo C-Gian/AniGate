@@ -11,13 +11,15 @@ import { seasonLabels } from "@/lib/seasons";
  * "Stagioni e correlati" (task 006; task 009: riquadri semplici): uno per
  * titolo con etichetta breve e anno, in ordine cronologico, cliccabili, la
  * stagione corrente evidenziata. Senza altri titoli non compare nulla.
+ * Task 012: più spazio interno nei riquadri; lo stacco dalla sinossi lo dà
+ * la scheda. La riga scorre dentro la sua colonna, mai la pagina.
  */
 export function SeasonTiles({ items }: { items: FranchiseItem[] }) {
   const { t, code } = useI18n();
   if (items.length <= 1) return null;
   const labels = seasonLabels(items);
   return (
-    <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto scrollbar-none px-1 pb-1" data-testid="seasons" aria-label={t("seasons.title")}>
+    <ul className="relative -mx-1 flex min-w-0 snap-x gap-2.5 overflow-x-auto scrollbar-none px-1 pb-1" data-testid="seasons" aria-label={t("seasons.title")}>
       {items.map((m) => {
         const l = labels.get(m.anilistId);
         const text = l?.kind === "season" ? t("seasons.season", { n: l.number }) : code("format", l?.format);
@@ -30,7 +32,7 @@ export function SeasonTiles({ items }: { items: FranchiseItem[] }) {
               aria-current={m.current ? "true" : undefined}
               data-testid="season-tile"
               className={cn(
-                "flex h-14 min-w-24 flex-col justify-center rounded-md border px-3 transition-colors duration-150",
+                "flex min-h-16 min-w-30 flex-col justify-center gap-0.5 rounded-md border px-4 py-2.5 transition-colors duration-150",
                 m.current ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface-200 text-ink-muted hover:border-line-strong hover:text-ink",
               )}
             >

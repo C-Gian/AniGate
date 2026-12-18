@@ -1,16 +1,20 @@
+import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getI18n } from "@/i18n/server";
+import { cn } from "@/lib/utils";
 import type { MediaDetailData } from "@/server/anilist/types";
 import { CoverImage } from "../media/CoverImage";
 
 /**
  * Scheda della pagina player (task 006; task 007: a tutta larghezza sotto il
- * player). Task 009: a sinistra la copertina con sotto i dati (uscita,
- * episodi, punteggio, preferiti, studio, durata); a destra badge, titolo,
- * sinossi e i riquadri di "Stagioni e correlati" (`seasons`, in streaming).
- * Task 011: badge di formato e stato con le etichette leggibili, niente
- * episodio corrente; generi sotto il titolo; i dati sotto la copertina come
- * lista (etichetta a sinistra, valore a destra) e non più a riquadri.
+ * player; task 009/011: dati, generi, badge leggibili). Task 012: tre
+ * colonne da 1280 px. A sinistra solo la copertina; al centro titolo,
+ * generi, sinossi e, staccati, i riquadri di "Stagioni e correlati"
+ * (`seasons`, in streaming); a destra un pannello a parte con formato e
+ * stato in alto e sotto la lista etichetta/valore (uscita, episodi,
+ * punteggio evidenziato, preferiti, studio, durata). Sotto i 1280 px le
+ * parti vanno una sotto l'altra: copertina e titolo affiancati, pannello,
+ * sinossi, stagioni.
  * La lista e il prossimo episodio stanno nella riga sotto il player.
  * `id="info"`: destinazione del pulsante Info del carousel.
  */
@@ -24,45 +28,51 @@ export async function AnimeInfo({
   seasons: React.ReactNode;
 }) {
   const { t, f, code } = await getI18n();
-  const facts: [string, string][] = [
-    [t("info.release"), f.date(detail.startDate)],
-    [t("info.episodes"), detail.episodes?.toString() ?? (detail.nextEpisode ? t("info.episodesAiring", { n: detail.nextEpisode.episode - 1 }) : "—")],
-    [t("info.score"), detail.score ? `${f.score(detail.score)} / 10` : "—"],
-    [t("info.favourites"), detail.favourites != null ? f.number(detail.favourites) : "—"],
-    [t("info.studio"), detail.studios.join(", ") || "—"],
-    [t("info.duration"), detail.duration ? t("info.minutes", { n: detail.duration }) : "—"],
+  const facts: { key: string; label: string; value: React.ReactNode; title: string; score?: boolean }[] = [
+    { key: "release", label: t("info.release"), value: f.date(detail.startDate), title: f.date(detail.startDate) },
+    {
+      key: "episodes",
+      label: t("info.episodes"),
+      value: detail.episodes?.toString() ?? (detail.nextEpisode ? t("info.episodesAiring", { n: detail.nextEpisode.episode - 1 }) : "—"),
+      title: "",
+    },
+    {
+      key: "score",
+      label: t("info.score"),
+      score: true,
+      title: detail.score ? `${f.score(detail.score)} / 10` : "—",
+      value: detail.score ? (
+        <span className="inline-flex items-center gap-1.5">
+          <Star aria-hidden className="size-4 fill-rank-gold text-rank-gold" />
+          <span className="text-title-md text-ink">{f.score(detail.score)}</span>
+          <span className="text-caption font-semibold text-ink-subtle">/ 10</span>
+        </span>
+      ) : (
+        "—"
+      ),
+    },
+    { key: "favourites", label: t("info.favourites"), value: detail.favourites != null ? f.number(detail.favourites) : "—", title: "" },
+    { key: "studio", label: t("info.studio"), value: detail.studios.join(", ") || "—", title: detail.studios.join(", ") },
+    { key: "duration", label: t("info.duration"), value: detail.duration ? t("info.minutes", { n: detail.duration }) : "—", title: "" },
   ];
   return (
     <aside
       id="info"
       tabIndex={-1}
-      className="grid scroll-mt-24 gap-6 rounded-lg border border-line bg-surface-100 p-5 outline-none sm:grid-cols-[248px_minmax(0,1fr)] sm:p-6"
+      className={cn(
+        "grid scroll-mt-24 gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 outline-none sm:gap-x-6 sm:p-6 xl:gap-x-8 xl:p-8",
+        "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'cover_head'_'panel_panel'_'body_body'] sm:grid-cols-[10rem_minmax(0,1fr)]",
+        "xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,20rem)] xl:grid-rows-[auto_1fr] xl:[grid-template-areas:'cover_head_panel'_'cover_body_panel']",
+      )}
       aria-label={t("info.label")}
       data-testid="info-card"
     >
-      <div className="mx-auto w-full max-w-60 space-y-3 sm:max-w-none">
+      <div className="[grid-area:cover]">
         <CoverImage src={detail.coverUrl} alt={detail.title} width={240} className="rounded-md shadow-card" />
-        <dl className="divide-y divide-line px-1" data-testid="info-facts">
-          {facts.map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-4 py-2">
-              <dt className="shrink-0 text-caption text-ink-subtle">{k}</dt>
-              <dd className="min-w-0 truncate text-right text-body-sm font-semibold text-ink" title={v}>
-                {v}
-              </dd>
-            </div>
-          ))}
-        </dl>
       </div>
-      <div className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="glass" data-testid="format-badge">
-            {code("format", detail.format)}
-          </Badge>
-          <Badge variant={detail.status === "RELEASING" ? "live" : "outline"} data-testid="status-badge">
-            {code("status", detail.status)}
-          </Badge>
-        </div>
-        <h1 className="text-display-lg">{detail.title}</h1>
+
+      <div className="min-w-0 space-y-3 self-center xl:self-start [grid-area:head]">
+        <h1 className="text-title-lg sm:text-display-md lg:text-display-lg">{detail.title}</h1>
         {detail.genres.length > 0 && (
           <ul aria-label={t("info.genres")} className="flex flex-wrap gap-1.5">
             {detail.genres.map((g) => (
@@ -74,8 +84,34 @@ export async function AnimeInfo({
             ))}
           </ul>
         )}
-        {detail.description && <p className="line-clamp-[8] max-w-[75ch] text-body whitespace-pre-line text-ink-muted">{detail.description}</p>}
-        {seasons}
+      </div>
+
+      <div className="min-w-0 self-start rounded-lg border border-line bg-surface-200/60 p-4 sm:p-5 [grid-area:panel]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="default" className="h-7 border-line-strong px-3 text-caption" data-testid="format-badge">
+            {code("format", detail.format)}
+          </Badge>
+          <Badge variant={detail.status === "RELEASING" ? "live" : "outline"} className="h-7 px-3 text-caption" data-testid="status-badge">
+            {detail.status === "RELEASING" && <span aria-hidden className="size-1.5 rounded-full bg-success" />}
+            {code("status", detail.status)}
+          </Badge>
+        </div>
+        <dl className="mt-4 divide-y divide-line" data-testid="info-facts">
+          {facts.map((fact) => (
+            <div key={fact.key} className={cn("flex items-center justify-between gap-4", fact.score ? "py-3" : "py-2.5")}>
+              <dt className="shrink-0 text-body-sm text-ink-subtle">{fact.label}</dt>
+              <dd className="min-w-0 truncate text-right text-body-sm font-semibold text-ink" title={fact.title || undefined}>
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="min-w-0 [grid-area:body]">
+        {detail.description && <p className="line-clamp-[8] max-w-[80ch] text-body whitespace-pre-line text-ink-muted">{detail.description}</p>}
+        {/* Task 012: stacco netto (28 px) tra sinossi e stagioni; senza stagioni il blocco sparisce. */}
+        <div className="mt-7 empty:hidden">{seasons}</div>
       </div>
     </aside>
   );
