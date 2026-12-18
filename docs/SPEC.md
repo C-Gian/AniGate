@@ -126,8 +126,13 @@ dell'utente stanno su To:Tally (§20); le tabelle `users`, `progress`,
   (JSON), attempts, next_attempt_at, created_at. Scritture verso To:Tally
   fallite per rete/timeout/5xx/429, ripetute con backoff (§20).
 - In `kv_cache` anche le letture brevi di To:Tally (30 s, l'ultima riuscita
-  tenuta 7 giorni per l'avviso "dati di HH:MM") e le traduzioni
-  (`totally:map:*`, `totally:anizip:*`, `totally:season*`, `totally:rev:*`).
+  tenuta 7 giorni per l'avviso "dati di HH:MM"; task 014: pagine della
+  libreria e riepilogo per stato 60 s, invalidati da ogni scrittura) e le
+  traduzioni (`totally:map:*`, `totally:anizip:*`, `totally:season*`,
+  `totally:rev:*`, `totally:seasons-of:*`). Task 014: le traduzioni
+  restano nel file SQLite anche dopo un riavvio e valgono anche quando sono
+  negative (404 di AniZip, nessun TMDB, nessun AniList: 7 giorni); gli
+  errori di rete, i 5xx e i 429 mai.
 
 Tutte le date in ISO 8601 UTC. Nessun blob nel DB. L'immagine profilo non
 è nel DB (§10).
@@ -297,7 +302,8 @@ interface Adapter {
   *Stato:* DoH rimandato a un task successivo (decisione del 2026-12-15).
   Oggi il dispatcher accetta un `lookup` iniettabile e usa di default il
   resolver di sistema.
-- `next/image` solo con `remotePatterns` espliciti: s4.anilist.co. Le
+- `next/image` solo con `remotePatterns` espliciti: s4.anilist.co e, dal
+  task 014, image.tmdb.org (copertine della libreria To:Tally). Le
   copertine le scarica il server di Next (timeout interno di 7 s), il
   browser chiede solo `/_next/image` su localhost.
   Caricamento (task 008): `sizes` uguale alla larghezza mostrata, lazy
@@ -384,7 +390,8 @@ di Claude Design, export in `docs/design/`, fuori da git):
   dizionario attivo. Date e numeri con `Intl` nella lingua scelta (`en` =
   formato `en-GB`, 24 h; `it` = `it-IT`); i dati AniList (titoli,
   sinossi, generi, studi) restano come arrivano, e così i nomi delle liste
-  Watching / Completed / Dropped / Planned. Task 011: dalla sinossi si
+  Watching / Planned / Completed / Dropped; task 014: c'è anche On hold
+  ("In pausa" in italiano), le stesse 5 liste dell'app To:Tally. Task 011: dalla sinossi si
   tolgono le note di fonte ("(Source: Crunchyroll)", "[Written by MAL
   Rewrite]" e simili) in un solo punto, `plainText` di
   `src/server/anilist/api.ts`, quindi ovunque. Formato e stato AniList hanno
@@ -529,9 +536,13 @@ di Claude Design, export in `docs/design/`, fuori da git):
   tastiera su un controllo); in riproduzione spariscono dopo 3 s senza mouse
   né tasti (dissolvenza 200 ms). Sotto il player una riga sottile: toggle
   piccoli Auto play / Auto next / Auto skip (preferenze sincronizzate) e lo
-  stato del titolo in lista (Watching / Completed / Dropped / Planned /
-  Rimuovi), con la stessa azione della watchlist, quindi sincronizzato:
-  dal task 009 è l'unico menu watchlist della pagina. Accanto, se AniList
+  stato del titolo in lista (Watching / Planned / Completed / On hold /
+  Dropped / Rimuovi; task 014: On hold disattivato per i titoli solo su
+  AniGate), con la stessa azione della watchlist, quindi sincronizzato:
+  dal task 009 è l'unico menu watchlist della pagina. Task 014: sotto il
+  menu (qui e nel carousel della home) l'esito breve della scrittura:
+  "Salvato su To:Tally", "Salvato solo su AniGate: titolo senza ID TMDB",
+  "To:Tally non raggiungibile: in coda, verrà inviato" o l'errore. Accanto, se AniList
   ha il prossimo episodio, "Next episode: dd/MM/yyyy - HH:mm" (in italiano
   "Prossimo episodio: …"; ora locale, 24 h); altrimenti niente.
   Episodi:
@@ -540,7 +551,9 @@ di Claude Design, export in `docs/design/`, fuori da git):
   ammessi, §9, decisione confermata nel task 008), corrente
   evidenziato, visti segnati; oltre 100 episodi griglia di numeri a blocchi
   (1-100, 101-200…) con selettore; ricerca per numero e toggle
-  lista/griglia sempre. "Stagioni e correlati" (task 009: riquadri dentro
+  lista/griglia sempre. Task 014: su ogni episodio il controllo "Visto /
+  Non visto" (nella lista un pulsante per riga; nella griglia la modalità
+  "Segna visti", in cui toccare un numero cambia la spunta), §20. "Stagioni e correlati" (task 009: riquadri dentro
   la scheda, sotto la sinossi; la vecchia sezione sotto la scheda non c'è
   più): catena prequel/sequel di AniList con film, special, OVA e gli altri
   anime collegati, in ordine cronologico, un riquadro per titolo con
@@ -556,14 +569,13 @@ di Claude Design, export in `docs/design/`, fuori da git):
   già salvati (gli 85 s da quel punto) e non ne
   impara di nuovi.
 - `/profile` (task 009: profilo e modifica in una pagina): avatar, nick e
-  email dell'account To:Tally, data di iscrizione; contatori Watching / Completed / Planned / Dropped / episodi
-  visti; barra di distribuzione con legenda; watchlist a schede (le 4
-  liste) con ricerca per titolo, ordinamento (data di aggiunta, titolo,
-  punteggio, anno) crescente o decrescente, tabella (#, copertina, titolo,
-  punteggio AniList, tipo, episodi, anno; su telefono scorre in
-  orizzontale dentro il suo riquadro, task 012; task 013: niente opzione
-  notifiche per lista, le preferenze delle notifiche sono nell'app To:Tally);
-  activity calendar
+  email dell'account To:Tally, data di iscrizione; task 014: solo il
+  riepilogo per stato, cioè i contatori delle 5 liste (Watching / Planned /
+  Completed / On hold / Dropped, letti da `totalCount` della libreria più
+  la extra-watchlist, §20), barra di distribuzione con legenda e il link
+  "Apri la watchlist"; niente lista di titoli né contatore degli episodi
+  visti (task 013: niente opzione notifiche per lista, le preferenze delle
+  notifiche sono nell'app To:Tally); activity calendar
   delle ultime 60 settimane (7 righe). Task 011: minuti guardati per giorno.
   Il player conta il tempo di riproduzione reale (solo mentre il video va:
   niente pausa, buffering né salti con la barra o Auto skip; a velocità
@@ -586,7 +598,9 @@ di Claude Design, export in `docs/design/`, fuori da git):
   l'iniziale del nick.
 - Niente elementi "community" (amici, commenti, forum, chat, voti,
   condivisioni, achievement).
-- `/watchlist` (schede per lista), `/history` rimanda alla home (task 011:
+- `/watchlist` (task 014: l'unica pagina che mostra i titoli della libreria
+  To:Tally: una scheda per ognuna delle 5 liste, 50 titoli per pagina con
+  ricerca per titolo, §20), `/history` rimanda alla home (task 011:
   la pagina della cronologia non c'è più; i dati di visione in `progress`
   restano per Continua a guardare, progressi e activity calendar),
   `/notifications` (segna lette, "Segna tutte come lette"), `/settings`
@@ -1000,17 +1014,30 @@ dato si perde; ogni migrazione è automatica e si fa una volta sola:
 Test: nessuno dedicato (dieta dei test del 2026-12-18, §12). Le migrazioni
 sono state verificate dai test del task 010 prima che venissero tolti.
 
-## 20. To:Tally (task 013)
+## 20. To:Tally (task 013, corretto nel task 014)
 
-Contratto: appendice di `task/current_task.md` (dal contratto API del modulo
-AniGate di To:Tally). Rotte sotto `/api/v1`, solo dal server.
+Contratto: `docs/contratto_totally.md` (v1.1, con l'appendice delle API
+esistenti di To:Tally usate da AniGate). Rotte sotto `/api/v1`, solo dal server.
+
+**Regola d'oro (task 014).** La libreria To:Tally intera non si legge mai:
+nessuna pagina, azione o job la percorre, e all'avvio non si legge niente.
+Ogni pagina chiede solo quello che mostra; tutto ciò che si può riusare va in
+cache. I titoli si mostrano solo nella pagina Watchlist, a pagine.
 
 - **Client** (`src/server/totally/client.ts`, `api.ts`, `schemas.ts`):
   timeout 10 s, ogni risposta passa da Zod. Retry solo per GET, PUT e DELETE
   idempotenti e per `POST watch-time` (eventId ripetuto ignorato); mai per
   login, refresh, logout. 401 → un refresh e un solo nuovo tentativo. 429:
   `Retry-After` fino a 10 s, oltre si rinuncia (e la scrittura va in coda).
-  Il catalogo passa da una coda seriale.
+  Task 014: il catalogo passa da una coda seriale con due priorità: "user"
+  (scritture e titolo aperto) sempre prima di "lazy" ("Calcola questa
+  pagina"), che fa al massimo 30 richieste al minuto. Le scritture
+  (libreria, tracking, modulo AniGate) partono subito, fuori da qualsiasi
+  coda. Log server di una riga per ogni scrittura: metodo, percorso senza
+  query, esito HTTP e durata (per gli errori il `title` del
+  ProblemDetails), es. `[totally] PATCH /library/<id>/status inProgress →
+  200 (180 ms)`; per la coda di uscita anche il tentativo n e l'esito. Mai
+  token, password o header.
 - **Traduttore** (`src/server/totally/mapping.ts`): AniZip dà l'id TMDB e le
   date degli episodi AniList; il catalogo To:Tally le stagioni TMDB. Abbinamento
   per data (±1 giorno, vince il più vicino, poi stagione/episodio più bassi;
@@ -1018,19 +1045,54 @@ AniGate di To:Tally). Rotte sotto `/api/v1`, solo dal server.
   stagioni regolari (mai la 0 né gli speciali). Semaforo: verde (tutti gli
   episodi usciti abbinati), giallo (alcuni), rosso (nessuno); `none` senza
   TMDB. Override a mano in `src/config/totally-overrides.ts`. Cache in
-  `kv_cache` (7 giorni se il titolo è concluso, 12 h se in corso). Al
-  contrario (To:Tally → AniList): AniZip `?themoviedb_id` e catena
-  prequel/sequel di AniList, indice inverso in `kv_cache`.
-- **Watchlist**: titoli tradotti nella libreria To:Tally (una voce per serie,
-  `POST library`, 409 → `by-catalog`, `PATCH status`); `none` o rossi nella
-  extra-watchlist del modulo AniGate (nota "solo su AniGate"). Più stagioni
-  AniList in una serie TMDB: stato di ogni stagione dagli episodi visti nel
-  suo intervallo. "Completed" su una stagione = episodi della stagione segnati
-  visti, mai lo stato della serie. `onHold` mostrato come Watching ("In
-  pausa su To:Tally"). Togliere una stagione con altri episodi visti nella
-  serie chiede conferma. Episodio oltre l'80% → `PUT episodes/watched`.
-  Pallini degli episodi: tradotti dal tracking To:Tally, gli altri da
-  `watchedAtUtc` delle posizioni.
+  `kv_cache` (7 giorni se il titolo è concluso o senza TMDB, 12 h se in
+  corso), anche i negativi (404 di AniZip = senza TMDB). Al contrario
+  (To:Tally → AniList, task 014): AniZip `?themoviedb_id` dà un titolo
+  AniList (di solito la prima stagione), in `totally:rev:<externalId>` per
+  7 giorni, anche negativo; niente più catena né indice inverso calcolato.
+  Si traduce solo quando un titolo viene aperto, mostrato nella pagina
+  Watchlist, scritto o chiesto in "Controlla traduzione"; nessun calcolo di massa.
+- **Watchlist (task 014)**: le 5 liste di To:Tally, 1 a 1 in lettura e
+  scrittura: Watching (`inProgress`), Planned (`planned`), Completed
+  (`completed`), On hold (`onHold`), Dropped (`dropped`). Lo stato di
+  un anime è lo stato della sua voce nella libreria (serie TMDB), uguale per
+  tutte le stagioni AniList della serie, come nell'app. Scrittura: qualsiasi
+  lista = `POST library` (409 → `by-catalog`) o `PATCH status` così com'è,
+  anche Completed (To:Tally segna visti gli episodi regolari) e Planned.
+  Rimozione: `DELETE` della voce, sempre con conferma ("rimuove la serie da
+  To:Tally, anche dall'app, con gli episodi visti"). Extra-watchlist del
+  modulo AniGate (nota "solo su AniGate") solo per i titoli senza ID TMDB
+  (`kind: "none"`), senza On hold (il contratto lo rifiuta: nel menu è
+  disattivato); un titolo con TMDB ma episodi non abbinati va comunque in
+  libreria.
+- **Letture della watchlist (task 014)**: home = una sola
+  `POST /library/lookup` sulle slide del carousel, solo con le traduzioni
+  già in cache (le altre senza stato); scheda e pagina watch = traduzione
+  del titolo + una sola `GET /library/by-catalog`; profilo = 5 chiamate
+  `GET /library?status=<s>&pageSize=1` lette da `totalCount` più la
+  extra-watchlist (cache 60 s); pagina Watchlist = una `GET /library` da 50
+  per pagina (`status` della scheda, `query` per la ricerca, `page` e
+  `cursor` per le successive; 409 = libreria cambiata, si riparte dalla
+  pagina 1), più la extra-watchlist nella scheda giusta, cache 60 s
+  invalidata da ogni scrittura. Le righe usano solo i dati della libreria
+  (`title`, `artworkUrl`, `status`, `lastActivityAtUtc`); il titolo
+  AniList si risolve dopo, solo per le righe visibili, una alla volta,
+  leggendo prima la cache; il link della riga va subito a
+  `/totally/open/<externalId>`, che risolve al momento e reindirizza (o
+  mostra "Titolo non trovato su AniList" con titolo e stato).
+- **Episodi visti (task 014)**: soglia 75% della durata. Scatta da sola la
+  prima volta che la posizione supera il 75% (da sotto a sopra): posizione
+  con `watchedAtUtc` e `PUT episodes/watched` partono subito. Non scatta di
+  nuovo sullo stesso episodio; aprire un episodio non lo segna mai.
+  Controllo "Visto / Non visto" nella lista episodi: episodio tradotto →
+  `PUT episodes/watched` con `watched: true|false`; segnare visto mette
+  anche `watchedAtUtc` nella posizione, togliere lo lascia nella cronologia
+  di AniGate (il pallino segue To:Tally). Episodi senza TMDB o non abbinati:
+  solo AniGate; siccome `watchedAtUtc` non torna mai null (contratto §1),
+  "Non visto" salva il numero in `unwatched.<anilistId>` nelle impostazioni
+  del modulo (decisione del 2026-12-18). Pallini: episodi tradotti dal
+  tracking To:Tally, gli altri da `watchedAtUtc` delle posizioni meno
+  `unwatched.<anilistId>`.
 - **Posizioni, calendario, impostazioni, profilo, notifiche**: `playback`
   (inviato al massimo ogni 30 s, alla pausa, a fine episodio, al cambio
   episodio e all'uscita), `watch-time` (`eventId` UUID per invio),
@@ -1045,9 +1107,16 @@ AniGate di To:Tally). Rotte sotto `/api/v1`, solo dal server.
 - **Letture**: cache di 30 s per utente; To:Tally non raggiungibile → ultima
   lettura riuscita con l'avviso "To:Tally non raggiungibile, dati di HH:MM",
   altrimenti uno stato di errore.
-- **Controlla traduzione** (`/settings/totally`): per ogni titolo della
-  watchlist titolo, id AniList, `externalId`, intervalli ("AniList 1–12 →
-  stagione 4, episodi 17–28"), semaforo e motivo, "Ricalcola" per riga.
+- **Controlla traduzione** (`/settings/totally`, task 014): stessa
+  paginazione della pagina Watchlist (50 per pagina, una chiamata alla
+  libreria per pagina); per ogni riga titolo, id AniList, `externalId`,
+  intervalli ("AniList 1–12 → stagione 4, episodi 17–28"), semaforo e
+  motivo se la traduzione è in cache, altrimenti "Non calcolata" con
+  "Calcola" (per riga, subito) e "Calcola questa pagina" (coda lazy, la
+  pagina si aggiorna da sola finché ci sono righe "In calcolo…");
+  "Ricalcola" per le righe già calcolate. La pagina si apre sempre subito.
   Nessuna scrittura su To:Tally.
 - **e2e**: finto To:Tally in memoria (`src/app/api/fake-totally`), attivo
-  solo con `TOTALLY_FAKE=1` (§12).
+  solo con `TOTALLY_FAKE=1` (§12). Task 014: anche `POST /library/lookup`,
+  `GET /library` con stato, ricerca, cursore, `totalCount` e 409, `onHold`
+  e il rifiuto di `onHold` nella extra-watchlist.
