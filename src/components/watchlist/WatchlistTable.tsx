@@ -29,6 +29,8 @@ export async function WatchlistTable({ items }: { items: WatchlistEntry[] }) {
                 <Link href={`/anime/${e.anilistId}`} className="font-semibold text-ink transition-colors hover:text-brand">
                   {e.title}
                 </Link>
+                {e.onHold && <span className="ml-2 text-caption text-ink-subtle">{t("totally.onHold")}</span>}
+                {e.extraOnly && <span className="ml-2 text-caption text-ink-subtle">{t("totally.onlyAniGate")}</span>}
               </TableCell>
               <TableCell>
                 <Badge variant="outline" className="text-ink">
@@ -36,7 +38,7 @@ export async function WatchlistTable({ items }: { items: WatchlistEntry[] }) {
                   {WATCHLIST_LABELS[e.state]}
                 </Badge>
               </TableCell>
-              <TableCell className="text-ink-muted">{f.dateTime(e.createdAt)}</TableCell>
+              <TableCell className="text-ink-muted">{e.createdAt ? f.dateTime(e.createdAt) : "—"}</TableCell>
             </TableRow>
           ))}
         </TableBody>

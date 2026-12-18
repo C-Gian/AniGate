@@ -42,7 +42,10 @@ export function AddToListMenu({
   const choose = (next: WatchlistState | "none") =>
     start(async () => {
       setCurrent(next === "none" ? null : next);
-      await setWatchlistStateAction(mediaId, next);
+      // Task 013: togliere una stagione di una serie con altri episodi visti
+      // rimuove tutta la serie da To:Tally: il server chiede conferma.
+      const result = await setWatchlistStateAction(mediaId, next);
+      if (result.needsConfirm && window.confirm(t("totally.confirmRemove"))) await setWatchlistStateAction(mediaId, next, true);
     });
   const text = current ? WATCHLIST_LABELS[current] : t("list.add");
   return (

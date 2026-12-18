@@ -2,15 +2,13 @@
 
 import { ArrowDown, ArrowUp, ListVideo, Search, Star } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useOptimistic, useState, useTransition } from "react";
-import { setListNotifyAction } from "@/app/_actions";
+import { useMemo, useState } from "react";
 import { CoverImage } from "@/components/media/CoverImage";
 import { EmptyState } from "@/components/states/StateBlocks";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -29,6 +27,10 @@ export type ProfileEntry = {
   score: number | null;
   episodes: number | null;
   year: number | null;
+  /** Task 013: in pausa su To:Tally (mostrato come Watching). */
+  onHold: boolean;
+  /** Task 013: solo nella extra-watchlist di AniGate (nell'app To:Tally non compare). */
+  extraOnly: boolean;
 };
 
 type SortKey = "added" | "title" | "score" | "year";
@@ -47,33 +49,12 @@ function compare(a: ProfileEntry, b: ProfileEntry, key: SortKey, dir: 1 | -1): n
   return ((va as number) - (vb as number)) * dir;
 }
 
-function NotifySwitch({ state, enabled }: { state: WatchlistState; enabled: boolean }) {
-  const [, start] = useTransition();
-  const [value, setValue] = useOptimistic(enabled);
-  const { t } = useI18n();
-  return (
-    <label className="flex w-fit cursor-pointer items-center gap-2.5 text-body-sm text-ink-muted">
-      <Switch
-        checked={value}
-        aria-label={`${t("plist.notify")} (${WATCHLIST_LABELS[state]})`}
-        onCheckedChange={(v) =>
-          start(async () => {
-            setValue(v);
-            await setListNotifyAction(state, v);
-          })
-        }
-      />
-      {t("plist.notify")}
-    </label>
-  );
-}
-
 /**
  * Watchlist nel profilo (task 006): una scheda per lista, ricerca per titolo,
  * ordinamento (data di aggiunta, titolo, punteggio, anno) crescente o
- * decrescente, tabella e opzione notifiche della lista.
+ * decrescente e tabella. Task 013: niente opzione notifiche (sono nell'app To:Tally).
  */
-export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[]; notify: Record<WatchlistState, boolean> }) {
+export function ProfileWatchlist({ entries }: { entries: ProfileEntry[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
   const [dir, setDir] = useState<1 | -1>(-1);
@@ -128,9 +109,6 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
       </div>
       {WATCHLIST_STATES.map((s) => (
         <TabsContent key={s} value={s} className="overflow-hidden rounded-lg border border-line bg-surface-100">
-          <div className="border-b border-line px-4 py-3">
-            <NotifySwitch state={s} enabled={notify[s]} />
-          </div>
           {byState[s].length === 0 ? (
             <EmptyState plain icon={ListVideo} text={query ? t("plist.noMatch") : t("plist.empty")} />
           ) : (
@@ -159,6 +137,8 @@ export function ProfileWatchlist({ entries, notify }: { entries: ProfileEntry[];
                       <Link href={animeHref(e.anilistId)} className="font-semibold text-ink transition-colors hover:text-brand">
                         {e.title}
                       </Link>
+                        {e.onHold && <span className="ml-2 text-caption font-normal text-ink-subtle">{t("totally.onHold")}</span>}
+                        {e.extraOnly && <span className="ml-2 text-caption font-normal text-ink-subtle">{t("totally.onlyAniGate")}</span>}
                     </TableCell>
                     <TableCell>
                       {e.score ? (
