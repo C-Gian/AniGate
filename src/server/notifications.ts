@@ -1,7 +1,7 @@
 import { callerOf, type User } from "./account/sessions";
 import { listTotallyNotifications, readAllNotifications, readNotification, unreadNotifications } from "./totally/api";
 import { isTransient } from "./totally/client";
-import { cachedMapping, reverseIds } from "./totally/mapping";
+import { cachedMapping, knownAnilistIds } from "./totally/mapping";
 import { enqueue } from "./totally/outbox";
 import { cachedRead, invalidateReadPrefix } from "./totally/read-cache";
 import type { TotallyNotification } from "./totally/schemas";
@@ -26,7 +26,7 @@ export type NotificationEntry = {
 /** Episodio TMDB → titolo ed episodio AniList, con le sole traduzioni già in cache. */
 function toAnilist(n: TotallyNotification): { anilistId: number; episode: number } | null {
   if (!n.externalId) return null;
-  const ids = reverseIds(n.externalId).ids;
+  const ids = knownAnilistIds(n.externalId);
   for (const id of ids) {
     const ep = cachedMapping(id)?.episodes.find((e) => e.season === n.seasonNumber && e.episode === n.episodeNumber);
     if (ep) return { anilistId: id, episode: ep.anilist };

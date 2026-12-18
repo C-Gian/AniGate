@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { ANIZIP_BASE_URL, TOTALLY } from "@/config/totally";
 import { TOTALLY_OVERRIDES, type TotallyOverride } from "@/config/totally-overrides";
-import { getFranchise } from "../anilist/api";
 import { kvDelete, kvGet, kvSet } from "../cache";
-import { fetchJson } from "../http";
+import { fetchJson, UpstreamError } from "../http";
 import { getMediaByAnilistId } from "../media";
 import { DAY } from "../time";
 import { catalogSeason, catalogSeasons } from "./api";
-import type { Caller } from "./client";
+import type { Caller, CatalogPriority } from "./client";
 import type { CatalogEpisode } from "./schemas";
 
 /**
@@ -185,31 +184,37 @@ function toInfo(data: z.infer<typeof AniZipSchema>): AniZipInfo {
   return { tmdbId: Number.isInteger(tmdbId) && (tmdbId as number) > 0 ? tmdbId : null, type: data.mappings?.type ?? null, episodes };
 }
 
-/** AniZip per id AniList (cache 7 giorni; errori mai in cache). */
+/** AniZip non conosce l'id (404): risultato negativo valido, in cache come gli altri (task 014). */
+const isNotFound = (error: unknown) => error instanceof UpstreamError && error.status === 404;
+
+/**
+ * AniZip per id AniList (cache 7 giorni). Task 014: anche il 404 ("AniZip non
+ * conosce questo titolo") va in cache, come titolo senza TMDB; gli errori di
+ * rete, i 5xx e i 429 mai.
+ */
 export async function aniZipFor(anilistId: number): Promise<AniZipInfo> {
   const key = `totally:anizip:${anilistId}`;
   const cached = kvGet<AniZipInfo>(key);
   if (cached) return cached;
-  const data = await fetchJson(`${ANIZIP_BASE_URL}/mappings?anilist_id=${anilistId}`, AniZipSchema, { timeoutMs: TOTALLY.aniZipTimeoutMs });
-  const info = toInfo(data);
+  let info: AniZipInfo;
+  try {
+    info = toInfo(await fetchJson(`${ANIZIP_BASE_URL}/mappings?anilist_id=${anilistId}`, AniZipSchema, { timeoutMs: TOTALLY.aniZipTimeoutMs }));
+  } catch (error) {
+    if (!isNotFound(error)) throw error;
+    info = { tmdbId: null, type: null, episodes: [] };
+  }
   kvSet(key, info, ANIZIP_TTL_MS);
   return info;
 }
 
-/** Prima voce AniList di un id TMDB secondo AniZip (`?themoviedb_id=`), o null. */
-async function aniZipFirstAnilist(tmdbId: number): Promise<number | null> {
-  const data = await fetchJson(`${ANIZIP_BASE_URL}/mappings?themoviedb_id=${tmdbId}`, AniZipSchema, { timeoutMs: TOTALLY.aniZipTimeoutMs });
-  return data.mappings?.anilist_id ?? null;
-}
-
-function realDeps(caller: Caller): MappingDeps {
+function realDeps(caller: Caller, priority: CatalogPriority): MappingDeps {
   return {
     aniZip: aniZipFor,
     seasons: async (tvId) => {
       const key = `totally:seasons:${tvId}`;
       const cached = kvGet<{ number: number; isSpecial: boolean | null }[]>(key);
       if (cached) return cached;
-      const value = (await catalogSeasons(caller, tvId)).map((s) => ({ number: s.number, isSpecial: s.isSpecial ?? null }));
+      const value = (await catalogSeasons(caller, tvId, priority)).map((s) => ({ number: s.number, isSpecial: s.isSpecial ?? null }));
       kvSet(key, value, SEASON_TTL_MS);
       return value;
     },
@@ -217,7 +222,7 @@ function realDeps(caller: Caller): MappingDeps {
       const key = `totally:season:${tvId}:${season}`;
       const cached = kvGet<TmdbEpisode[]>(key);
       if (cached) return cached;
-      const value = (await catalogSeason(caller, tvId, season))
+      const value = (await catalogSeason(caller, tvId, season, priority))
         .filter((e) => !e.isSpecial && e.seasonNumber > 0)
         .map((e) => ({ season: e.seasonNumber, episode: e.episodeNumber, trackingId: e.trackingId, airDate: tmdbAirDate(e) }));
       kvSet(key, value, SEASON_TTL_MS);
@@ -237,12 +242,22 @@ export function cachedMapping(anilistId: number): Mapping | undefined {
   return kvGet<Mapping>(mappingKey(anilistId));
 }
 
+/** Traduzione in calcolo in questo momento (pagina "Controlla traduzione": "in calcolo"). */
+export function mappingRunning(anilistId: number): boolean {
+  return inflight().has(anilistId);
+}
+
 /**
- * Traduzione di un titolo, in `kv_cache` (`totally:map:<anilistId>`): 7 giorni
- * se l'anime è finito, 12 ore se in corso (o non noto). Errori mai in cache.
- * Richieste uguali in contemporanea fanno un solo calcolo.
+ * Traduzione di un titolo, in `kv_cache` (`totally:map:<anilistId>`, nel file
+ * SQLite: sopravvive ai riavvii): 7 giorni se l'anime è finito o non ha TMDB
+ * (negativo valido, task 014), 12 ore se in corso (o non noto). Errori mai in
+ * cache. Richieste uguali in contemporanea fanno un solo calcolo.
+ *
+ * `priority` (task 014): "user" (default) per le scritture e il titolo aperto,
+ * che passano davanti; "lazy" per i calcoli chiesti a gruppi dalle pagine a
+ * elenco (al massimo 30 richieste al minuto al catalogo).
  */
-export async function getMapping(caller: Caller, anilistId: number, options: { refresh?: boolean } = {}): Promise<Mapping> {
+export async function getMapping(caller: Caller, anilistId: number, options: { refresh?: boolean; priority?: CatalogPriority } = {}): Promise<Mapping> {
   if (!options.refresh) {
     const cached = cachedMapping(anilistId);
     if (cached) return cached;
@@ -251,76 +266,124 @@ export async function getMapping(caller: Caller, anilistId: number, options: { r
   if (running) return running;
   const task = (async () => {
     if (options.refresh) kvDelete(`totally:anizip:${anilistId}`);
-    const mapping = await computeMapping(anilistId, realDeps(caller));
-    const finished = getMediaByAnilistId(anilistId)?.status === "FINISHED";
-    kvSet(mappingKey(anilistId), mapping, finished ? TOTALLY.mapFinishedTtlMs : TOTALLY.mapAiringTtlMs);
-    if (mapping.externalId) rememberReverse(mapping.externalId, anilistId);
+    const mapping = await computeMapping(anilistId, realDeps(caller, options.priority ?? "user"));
+    const long = mapping.kind === "none" || getMediaByAnilistId(anilistId)?.status === "FINISHED";
+    kvSet(mappingKey(anilistId), mapping, long ? TOTALLY.mapFinishedTtlMs : TOTALLY.mapAiringTtlMs);
+    if (mapping.externalId) rememberSeason(mapping.externalId, anilistId);
     return mapping;
   })().finally(() => inflight().delete(anilistId));
   inflight().set(anilistId, task);
   return task;
 }
 
+/**
+ * Titoli AniList già tradotti verso una serie TMDB (`totally:seasons-of:<externalId>`,
+ * 7 giorni): si riempie solo quando un titolo viene tradotto, mai con un calcolo di massa.
+ */
+const seasonsOfKey = (externalId: string) => `totally:seasons-of:${externalId}`;
+
+function rememberSeason(externalId: string, anilistId: number): void {
+  const ids = kvGet<number[]>(seasonsOfKey(externalId)) ?? [];
+  if (!ids.includes(anilistId)) kvSet(seasonsOfKey(externalId), [...ids, anilistId], ANIZIP_TTL_MS);
+}
+
+/** Titoli AniList noti (senza rete) di una serie TMDB: quello di AniZip, poi quelli già tradotti. */
+export function knownAnilistIds(externalId: string): number[] {
+  const first = cachedReverse(externalId)?.anilistId;
+  return [...new Set([...(first ? [first] : []), ...(kvGet<number[]>(seasonsOfKey(externalId)) ?? [])])];
+}
+
+/** Collegamento inverso in calcolo in questo momento. */
+export function reverseRunning(externalId: string): boolean {
+  return reverseInflight().has(externalId);
+}
+
+type LazyPending = { __anigateTotallyLazy?: Set<string> };
+const lazyPending = () => ((globalThis as typeof globalThis & LazyPending).__anigateTotallyLazy ??= new Set());
+
+/** Voce della libreria in attesa nella coda "lazy" di "Calcola questa pagina". */
+export function lazyPendingHas(externalId: string): boolean {
+  return lazyPending().has(externalId);
+}
+
+/**
+ * "Controlla traduzione" (task 014): traduzione di una voce della libreria,
+ * AniZip (titolo AniList) e poi catalogo. "user" = pulsante della riga,
+ * subito; "lazy" = "Calcola questa pagina", in background nella coda lazy.
+ */
+export async function translateLibraryEntry(caller: Caller, externalId: string, options: { refresh?: boolean; priority?: CatalogPriority } = {}): Promise<Mapping | null> {
+  const anilistId = await reverseAnilist(externalId, { refresh: options.refresh });
+  if (!anilistId) return null;
+  return getMapping(caller, anilistId, { refresh: options.refresh, priority: options.priority });
+}
+
+/** "Calcola questa pagina": le voci partono una alla volta in background, mai in blocco sulla pagina. */
+export function translateInBackground(caller: Caller, externalIds: string[]): void {
+  const todo = externalIds.filter((id) => !lazyPending().has(id));
+  for (const id of todo) lazyPending().add(id);
+  void (async () => {
+    for (const id of todo) {
+      try {
+        await translateLibraryEntry(caller, id, { priority: "lazy" });
+      } catch (error) {
+        console.warn(`[mapping] traduzione di ${id} non calcolata: ${error instanceof Error ? error.message : String(error)}`);
+      } finally {
+        lazyPending().delete(id);
+      }
+    }
+  })();
+}
+
 // --- Al contrario: To:Tally → AniList ---------------------------------------------
 
 const reverseKey = (externalId: string) => `totally:rev:${externalId}`;
-type Reverse = { ids: number[]; complete: boolean };
-
-/** Ogni traduzione calcolata arricchisce l'indice inverso (senza segnarlo completo). */
-function rememberReverse(externalId: string, anilistId: number): void {
-  const current = kvGet<Reverse>(reverseKey(externalId));
-  if (current?.ids.includes(anilistId)) return;
-  kvSet(reverseKey(externalId), { ids: [...(current?.ids ?? []), anilistId], complete: current?.complete ?? false }, ANIZIP_TTL_MS);
-}
-
-/** Indice inverso così com'è in cache: id AniList noti e se la catena è già stata visitata. */
-export function reverseIds(externalId: string): Reverse {
-  return kvGet<Reverse>(reverseKey(externalId)) ?? { ids: [], complete: false };
-}
-
-/** Prima voce AniList di un titolo TMDB secondo AniZip (cache 7 giorni), o null. */
-export async function firstAnilistFor(externalId: string): Promise<number | null> {
-  const tmdbId = Number(externalId.split(":")[1]);
-  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
-  const key = `totally:anizip-tmdb:${tmdbId}`;
-  const cached = kvGet<{ id: number | null }>(key);
-  if (cached) return cached.id;
-  const id = await aniZipFirstAnilist(tmdbId);
-  kvSet(key, { id }, ANIZIP_TTL_MS);
-  if (id) rememberReverse(externalId, id);
-  return id;
-}
-
-type ReverseInflight = { __anigateTotallyReverse?: Map<string, Promise<number[]>> };
-const reverseInflight = () => ((globalThis as typeof globalThis & ReverseInflight).__anigateTotallyReverse ??= new Map());
+const ReverseSchema = z.object({ anilistId: z.number().int().positive().nullable() });
+type Reverse = z.infer<typeof ReverseSchema>;
 
 /**
- * Titoli AniList di un titolo TMDB (blocco D, punto 7), nell'ordine della catena:
- * AniZip `?themoviedb_id=` dà la prima voce AniList; da lì la catena
- * prequel/sequel di "Seasons & related"; si tengono le voci con lo stesso
- * `externalId`. Indice inverso in `kv_cache` (7 giorni). Un solo calcolo per titolo alla volta.
+ * Titolo AniList di una voce della libreria già in cache (senza rete).
+ * `{ anilistId: null }` = negativo valido (AniZip non lo conosce);
+ * `undefined` = mai calcolato. Le voci di prima del task 014 (altra forma) non valgono.
  */
-export function completeReverse(externalId: string): Promise<number[]> {
-  const cached = reverseIds(externalId);
-  if (cached.complete) return Promise.resolve(cached.ids);
+export function cachedReverse(externalId: string): Reverse | undefined {
+  const parsed = ReverseSchema.safeParse(kvGet<unknown>(reverseKey(externalId)));
+  return parsed.success ? parsed.data : undefined;
+}
+
+type ReverseInflight = { __anigateTotallyRev?: Map<string, Promise<number | null>> };
+const reverseInflight = () => ((globalThis as typeof globalThis & ReverseInflight).__anigateTotallyRev ??= new Map());
+
+/** `tv:<id>` o `movie:<id>` di TMDB. */
+export const EXTERNAL_ID = /^(tv|movie):[1-9]\d{0,9}$/;
+
+/**
+ * Titolo AniList di una voce della libreria (task 014): AniZip
+ * `?themoviedb_id=` dà una sola voce AniList, di solito la prima stagione.
+ * In `kv_cache` (`totally:rev:<externalId>`) per 7 giorni, anche il negativo
+ * (404 di AniZip o nessun AniList); errori di rete, 5xx e 429 mai. Si calcola
+ * solo per un titolo mostrato o aperto, mai per tutta la libreria.
+ */
+export function reverseAnilist(externalId: string, options: { refresh?: boolean } = {}): Promise<number | null> {
+  if (options.refresh) kvDelete(reverseKey(externalId));
+  const cached = cachedReverse(externalId);
+  if (cached) return Promise.resolve(cached.anilistId);
   const running = reverseInflight().get(externalId);
   if (running) return running;
   const task = (async () => {
-    const first = await firstAnilistFor(externalId);
-    if (!first) return reverseIds(externalId).ids;
-    const chain = await getFranchise(first);
-    const ordered = [...chain].sort((a, b) => (a.startDate ?? "9999").localeCompare(b.startDate ?? "9999"));
-    const ids: number[] = [];
-    for (const item of ordered.length > 0 ? ordered : [{ anilistId: first }]) {
-      const info = await aniZipFor(item.anilistId).catch(() => null);
-      const override = TOTALLY_OVERRIDES[item.anilistId];
-      const isMovie = (info?.type ?? "").toUpperCase() === "MOVIE";
-      const ext = override?.externalId ?? (info?.tmdbId ? `${isMovie ? "movie" : "tv"}:${info.tmdbId}` : null);
-      if (ext === externalId) ids.push(item.anilistId);
+    let anilistId: number | null = null;
+    if (EXTERNAL_ID.test(externalId)) {
+      try {
+        const data = await fetchJson(`${ANIZIP_BASE_URL}/mappings?themoviedb_id=${externalId.split(":")[1]}`, AniZipSchema, {
+          timeoutMs: TOTALLY.aniZipTimeoutMs,
+        });
+        const id = data.mappings?.anilist_id;
+        anilistId = id && id > 0 ? id : null;
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+      }
     }
-    const merged = [...ids, ...reverseIds(externalId).ids.filter((id) => !ids.includes(id))];
-    kvSet(reverseKey(externalId), { ids: merged, complete: true }, ANIZIP_TTL_MS);
-    return merged;
+    kvSet(reverseKey(externalId), { anilistId }, ANIZIP_TTL_MS);
+    return anilistId;
   })().finally(() => reverseInflight().delete(externalId));
   reverseInflight().set(externalId, task);
   return task;
