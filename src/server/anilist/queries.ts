@@ -150,6 +150,18 @@ export const DURATIONS = /* GraphQL */ `
   }
 `;
 
+/**
+ * Immagini delle card di "Continua a guardare": banner e copertina grande
+ * per più anime in una richiesta. Mai le miniature di `streamingEpisodes`.
+ */
+export const CONTINUE_ART = /* GraphQL */ `
+  query ContinueArt($ids: [Int]) {
+    Page(page: 1, perPage: 50) {
+      media(id_in: $ids, type: ANIME) { id bannerImage coverImage { extraLarge } }
+    }
+  }
+`;
+
 export const DETAIL = /* GraphQL */ `
   query Detail($id: Int) {
     Media(id: $id, type: ANIME) {

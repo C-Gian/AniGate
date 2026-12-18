@@ -6,6 +6,7 @@ import { DAY, HOUR, isoIn, nowIso } from "../time";
 import * as Q from "./queries";
 import {
   AiredDataSchema,
+  ContinueArtDataSchema,
   DetailDataSchema,
   DurationsDataSchema,
   GenresDataSchema,
@@ -439,6 +440,33 @@ export async function getEpisodeDurations(anilistIds: number[], deps?: AniListDe
       deps,
     );
     for (const m of data.Page.media) if (m.duration && m.duration > 0) out.set(m.id, m.duration);
+  }
+  return out;
+}
+
+export type ContinueArt = { bannerUrl: string | null; coverUrl: string | null };
+
+/**
+ * Immagini delle card di "Continua a guardare" per più anime: `bannerImage`
+ * e `coverImage.extraLarge`, una richiesta ogni 50 (cache come il
+ * dettaglio, 24 h). Gli anime che AniList non restituisce non sono nella mappa.
+ */
+export async function getContinueArt(anilistIds: number[], deps?: AniListDeps): Promise<Map<number, ContinueArt>> {
+  const ids = [...new Set(anilistIds)].sort((a, b) => a - b);
+  const out = new Map<number, ContinueArt>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const data = await anilistQuery(
+      {
+        operation: "continueArt",
+        query: Q.CONTINUE_ART,
+        variables: { ids: ids.slice(i, i + 50) },
+        kind: "detail",
+        schema: ContinueArtDataSchema,
+        isEmpty: (d) => d.Page.media.length === 0,
+      },
+      deps,
+    );
+    for (const m of data.Page.media) out.set(m.id, { bannerUrl: m.bannerImage, coverUrl: m.coverImage?.extraLarge ?? null });
   }
   return out;
 }

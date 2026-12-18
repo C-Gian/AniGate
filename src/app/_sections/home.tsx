@@ -8,7 +8,7 @@ import { MediaGrid } from "@/components/media/MediaGrid";
 import { MediaRow } from "@/components/media/MediaRow";
 import { ErrorState } from "@/components/states/StateBlocks";
 import { cache } from "react";
-import { currentSeason, getHomeLists, type HomeLists } from "@/server/anilist/api";
+import { currentSeason, getContinueArt, getHomeLists, type HomeLists } from "@/server/anilist/api";
 import { HERO_SIZE } from "@/server/anilist/queries";
 import { withWideBanner } from "@/server/banner";
 import type { MediaCardData } from "@/server/anilist/types";
@@ -74,11 +74,22 @@ export async function HeroSection() {
   return <HeroCarousel slides={slides} />;
 }
 
-/** 2. Continua a guardare: almeno due righe (fino a 12 titoli). */
+/**
+ * 2. Continua a guardare: almeno due righe (fino a 12 titoli). Immagini da
+ * AniList (una richiesta per tutta la sezione, in cache): `bannerImage` e
+ * `coverImage.extraLarge`; se AniList non risponde resta la copertina
+ * salvata in `media`. Mai le miniature degli episodi.
+ */
 export async function ContinueWatchingSection() {
   const user = await requireUser();
   const r = await attempt(() => listContinueWatching(user.id, 12));
-  return r.ok ? <ContinueWatchingList items={r.value} /> : <ErrorState detail={r.error} />;
+  if (!r.ok) return <ErrorState detail={r.error} />;
+  const art = await attempt(() => getContinueArt(r.value.map((e) => e.anilistId)));
+  const items = r.value.map((e) => {
+    const a = art.ok ? art.value.get(e.anilistId) : undefined;
+    return { ...e, bannerUrl: a?.bannerUrl ?? null, coverUrl: a?.coverUrl ?? e.coverUrl };
+  });
+  return <ContinueWatchingList items={items} />;
 }
 
 async function row(load: () => Promise<MediaCardData[]>, badge?: string) {

@@ -29,6 +29,31 @@ function ProgressBar({ position, duration, label }: { position: number; duration
   );
 }
 
+/** Una card: il progresso con il banner AniList, se c'è. */
+export type ContinueCard = ProgressEntry & { bannerUrl: string | null };
+
+const ART_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+
+/**
+ * Immagine della card 16:9: il `bannerImage` (orizzontale) che riempie la
+ * card; senza banner la copertina grande intera (`object-contain`) sopra
+ * la stessa copertina sfocata e scurita, piccola perché tanto è sfocata.
+ * Mai le miniature degli episodi.
+ */
+function CardArt({ item }: { item: ContinueCard }) {
+  if (item.bannerUrl) return <ArtImage src={item.bannerUrl} alt={item.title} sizes={ART_SIZES} />;
+  return (
+    <>
+      {item.coverUrl && (
+        <span aria-hidden className="absolute inset-0">
+          <ArtImage src={item.coverUrl} sizes="96px" className="scale-110 blur-xl brightness-50" />
+        </span>
+      )}
+      <ArtImage src={item.coverUrl} alt={item.title} sizes={ART_SIZES} className="bg-transparent object-contain" />
+    </>
+  );
+}
+
 /**
  * "Continua a guardare" (task 006, aspetto task 007): card 16:9 su almeno due
  * righe (4 colonne su desktop), badge episodio, tempo che manca, barra di
@@ -36,7 +61,7 @@ function ProgressBar({ position, duration, label }: { position: number; duration
  * Task 009: X in alto a destra (al passaggio; sempre visibile sui dispositivi
  * touch) per togliere il titolo solo da questa sezione.
  */
-export function ContinueWatchingList({ items: all }: { items: ProgressEntry[] }) {
+export function ContinueWatchingList({ items: all }: { items: ContinueCard[] }) {
   const { t } = useI18n();
   const [, start] = useTransition();
   const [removed, remove] = useOptimistic<number[], number>([], (ids, id) => [...ids, id]);
@@ -70,7 +95,7 @@ export function ContinueWatchingList({ items: all }: { items: ProgressEntry[] })
           <div key={e.mediaId} data-testid="continue-item" className="group relative min-w-0">
             <Link href={watchHref(e.anilistId, e.episodeNumber)} className="flex min-w-0 flex-col gap-2.5 rounded-md">
               <div className="relative aspect-video overflow-hidden rounded-md shadow-card">
-                <ArtImage src={e.coverUrl} alt={e.title} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-[center_25%]" />
+                <CardArt item={e} />
                 <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-b from-transparent to-scrim" />
                 <span className="glass absolute top-2.5 left-2.5 inline-flex h-5.5 items-center rounded-full px-2 text-mini leading-none font-bold tabular-nums">
                   {t("continue.badge", { n: e.episodeNumber })}
@@ -80,7 +105,7 @@ export function ContinueWatchingList({ items: all }: { items: ProgressEntry[] })
                 )}
                 <span
                   aria-hidden
-                  className="absolute top-1/2 left-1/2 flex size-[46px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-on-primary opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-has-focus-visible:opacity-100"
+                  className="absolute top-1/2 left-1/2 flex size-11.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-on-primary opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-has-focus-visible:opacity-100"
                 >
                   <Play className="size-5 fill-current" />
                 </span>

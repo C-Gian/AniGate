@@ -54,6 +54,18 @@ export const DurationsDataSchema = z.object({
   Page: z.object({ media: z.array(z.object({ id: z.number().int(), duration: nullableInt })) }),
 });
 
+export const ContinueArtDataSchema = z.object({
+  Page: z.object({
+    media: z.array(
+      z.object({
+        id: z.number().int(),
+        bannerImage: nullableString,
+        coverImage: z.object({ extraLarge: nullableString }).nullable().optional(),
+      }),
+    ),
+  }),
+});
+
 export const HeroDataSchema = z.object({
   Page: z.object({
     media: z.array(CardSchema.extend({ bannerImage: nullableString, description: nullableString })),
