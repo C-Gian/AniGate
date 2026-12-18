@@ -27,7 +27,7 @@ function RankNumber({ n }: { n: number }) {
     <span
       aria-hidden
       className={cn(
-        "pr-1 text-center text-[28px] leading-none font-extrabold tracking-[-0.05em] italic",
+        "pr-1 text-center text-stat leading-none font-extrabold tracking-[-0.05em] italic",
         RANK_FILL[n - 1] ?? "text-surface-300 [-webkit-text-stroke:1.5px_var(--ink-subtle)]",
       )}
     >
@@ -59,7 +59,7 @@ function Ranking({ items }: { items: MediaCardData[] }) {
             </span>
             <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim via-scrim/85 to-scrim/55" />
             <RankNumber n={i + 1} />
-            <span className="relative h-12 w-[34px] overflow-hidden rounded-xs border border-line-strong">
+            <span className="relative h-12 w-8.5 overflow-hidden rounded-xs border border-line-strong">
               {m.coverUrl ? (
                 <Image src={m.coverUrl} alt="" fill sizes="34px" className="object-cover" />
               ) : (
@@ -67,7 +67,7 @@ function Ranking({ items }: { items: MediaCardData[] }) {
               )}
             </span>
             <span className="min-w-0 space-y-0.5">
-              <span className="block truncate text-[15px] leading-[19px] font-bold text-ink" title={m.title}>
+              <span className="block truncate text-ui leading-4.75 font-bold text-ink" title={m.title}>
                 {m.title}
               </span>
               <span className="flex items-center gap-x-2 overflow-hidden text-caption whitespace-nowrap text-ink-muted">
@@ -80,7 +80,7 @@ function Ranking({ items }: { items: MediaCardData[] }) {
                   </span>
                 )}
                 {m.episodes ? (
-                  <span className="inline-flex h-5 items-center rounded-xs border border-line-strong bg-line px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
+                  <span className="inline-flex h-5 items-center rounded-xs border border-line-strong bg-line px-1.5 text-mini leading-none font-bold text-ink tabular-nums">
                     {t("media.episodesShort", { n: m.episodes })}
                   </span>
                 ) : null}

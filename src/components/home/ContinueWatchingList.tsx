@@ -72,11 +72,11 @@ export function ContinueWatchingList({ items: all }: { items: ProgressEntry[] })
               <div className="relative aspect-video overflow-hidden rounded-md shadow-card">
                 <ArtImage src={e.coverUrl} alt={e.title} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="object-[center_25%]" />
                 <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-b from-transparent to-scrim" />
-                <span className="glass absolute top-2.5 left-2.5 inline-flex h-[22px] items-center rounded-full px-2 text-[11px] leading-none font-bold tabular-nums">
+                <span className="glass absolute top-2.5 left-2.5 inline-flex h-5.5 items-center rounded-full px-2 text-mini leading-none font-bold tabular-nums">
                   {t("continue.badge", { n: e.episodeNumber })}
                 </span>
                 {left !== null && (
-                  <span className="absolute right-2.5 bottom-3.5 text-[11px] leading-none font-semibold text-ink">{t("continue.left", { time: formatSeconds(left) })}</span>
+                  <span className="absolute right-2.5 bottom-3.5 text-mini leading-none font-semibold text-ink">{t("continue.left", { time: formatSeconds(left) })}</span>
                 )}
                 <span
                   aria-hidden

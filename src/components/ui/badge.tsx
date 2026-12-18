@@ -8,7 +8,7 @@ import { Slot } from "radix-ui"
  * di stato vanno sempre con una parola o un'icona.
  */
 const badgeVariants = cva(
-  "inline-flex h-[22px] w-fit shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent px-2 text-[11px] leading-none font-bold tracking-[.02em] whitespace-nowrap tabular-nums [&>svg]:pointer-events-none [&>svg]:size-3.5",
+  "inline-flex h-5.5 w-fit shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent px-2 text-mini leading-none font-bold tracking-[.02em] whitespace-nowrap tabular-nums [&>svg]:pointer-events-none [&>svg]:size-3.5",
   {
     variants: {
       variant: {
@@ -18,8 +18,8 @@ const badgeVariants = cva(
         accent: "bg-brand text-on-brand",
         current: "border-brand bg-brand-soft text-ink",
         live: "border-success-line bg-success-soft text-success",
-        hot: "bg-hot/15 text-[10px] tracking-[.08em] text-hot uppercase",
-        new: "bg-brand-soft text-[10px] tracking-[.08em] text-brand uppercase",
+        hot: "bg-hot/15 text-micro tracking-[.08em] text-hot uppercase",
+        new: "bg-brand-soft text-micro tracking-[.08em] text-brand uppercase",
         danger: "bg-danger/15 text-danger",
       },
     },

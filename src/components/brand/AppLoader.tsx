@@ -30,7 +30,7 @@ export function AppLoader({
         <img src="/brand/loader.svg" alt="" width={size} height={size} draggable={false} className="select-none" />
       </picture>
       {withName && (
-        <span aria-hidden className="text-[20px] leading-none font-extrabold tracking-[-0.02em] text-ink">
+        <span aria-hidden className="text-title-lg leading-none font-extrabold tracking-[-0.02em] text-ink">
           Ani<span className="text-brand">Gate</span>
         </span>
       )}

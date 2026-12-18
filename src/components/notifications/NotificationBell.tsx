@@ -30,7 +30,7 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
           {unseen > 0 && (
             <span
               data-testid="bell-count"
-              className="absolute top-1 right-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] leading-[18px] font-bold text-on-brand tabular-nums"
+              className="absolute top-1 right-1 min-w-4.5 rounded-full bg-brand px-1 text-center text-micro leading-4.5 font-bold text-on-brand tabular-nums"
             >
               {unseen > 99 ? "99+" : unseen}
             </span>

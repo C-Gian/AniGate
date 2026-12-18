@@ -35,12 +35,12 @@ export function Section({
 }) {
   return (
     <section aria-labelledby={id} className={cn("flex min-w-0 flex-col gap-4", className)}>
-      <div className="flex min-h-[34px] flex-wrap items-center gap-3">
+      <div className="flex min-h-8.5 flex-wrap items-center gap-3">
         <h2
           id={id}
           className={cn(
             "text-title-md text-ink",
-            Icon && "inline-flex h-[34px] items-center gap-2 rounded-full border border-line bg-surface-100 px-3.5 text-[14px] leading-none",
+            Icon && "inline-flex h-8.5 items-center gap-2 rounded-full border border-line bg-surface-100 px-3.5 text-body leading-none",
           )}
         >
           {Icon && <Icon aria-hidden className="size-4 text-ink-muted" />}

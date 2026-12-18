@@ -38,7 +38,7 @@ export async function ActivityCalendar({ activity }: { activity: Activity }) {
       <TooltipProvider delayDuration={100}>
         <div className="overflow-x-auto pb-1">
           <div className="inline-flex gap-1">
-            <div className="grid grid-rows-[auto_repeat(7,0.75rem)] gap-[3px] pr-1 text-[10px] text-ink-subtle">
+            <div className="grid grid-rows-[auto_repeat(7,0.75rem)] gap-[3px] pr-1 text-micro text-ink-subtle">
               <span>&nbsp;</span>
               {rowLabels.map((l, i) => (
                 <span key={i} className="leading-3">
@@ -52,7 +52,7 @@ export async function ActivityCalendar({ activity }: { activity: Activity }) {
                 const showMonth = first !== null && (wi === 0 || first.getDate() <= 7);
                 return (
                   <div key={week[0]?.date ?? wi} role="row" className="grid grid-rows-[auto_repeat(7,0.75rem)] gap-[3px]">
-                    <span className="h-3 text-[10px] leading-3 text-ink-subtle">{showMonth && first ? f.monthShort(first) : ""}</span>
+                    <span className="h-3 text-micro leading-3 text-ink-subtle">{showMonth && first ? f.monthShort(first) : ""}</span>
                     {week.map((d) => (
                       <Tooltip key={d.date}>
                         <TooltipTrigger asChild>

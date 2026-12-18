@@ -55,7 +55,7 @@ export default async function HomePage() {
         <Section
           id="h-trending"
           title={t("home.trending")}
-          tag={<Badge variant="outline" className="h-5 border-hot text-[10px] tracking-[.08em] text-hot">HOT</Badge>}
+          tag={<Badge variant="outline" className="h-5 border-hot text-micro tracking-[.08em] text-hot">HOT</Badge>}
           moreHref={searchHref({ sort: "TRENDING_DESC" })}
         >
           <Suspense fallback={<PosterRowSkeleton />}>
@@ -95,7 +95,7 @@ export default async function HomePage() {
         <Section
           id="h-coming"
           title={t("home.coming")}
-          tag={<Badge variant="outline" className="h-5 border-brand text-[10px] tracking-[.08em] text-brand">{t("home.comingTag")}</Badge>}
+          tag={<Badge variant="outline" className="h-5 border-brand text-micro tracking-[.08em] text-brand">{t("home.comingTag")}</Badge>}
           moreHref={searchHref({ status: "NOT_YET_RELEASED", sort: "POPULARITY_DESC" })}
         >
           <Suspense fallback={<PosterRowSkeleton />}>

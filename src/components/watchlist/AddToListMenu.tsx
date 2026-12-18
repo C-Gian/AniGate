@@ -55,7 +55,7 @@ export function AddToListMenu({
             disabled={pending}
             data-testid={testId}
             title={text}
-            className={cn("size-[46px] rounded-sm", current && "border-brand bg-brand-soft")}
+            className={cn("size-11.5 rounded-sm", current && "border-brand bg-brand-soft")}
           >
             {current ? <Check aria-hidden /> : <Plus aria-hidden />}
             <span className="sr-only">{text}</span>

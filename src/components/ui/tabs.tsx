@@ -36,7 +36,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-body-sm font-semibold whitespace-nowrap transition-colors duration-150 ease-out group-data-[size=lg]/tabs-list:h-[34px] group-data-[size=lg]/tabs-list:px-4 hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=active]:bg-primary data-[state=active]:text-on-primary [&_svg]:size-4",
+        "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-body-sm font-semibold whitespace-nowrap transition-colors duration-150 ease-out group-data-[size=lg]/tabs-list:h-8.5 group-data-[size=lg]/tabs-list:px-4 hover:text-ink disabled:pointer-events-none disabled:opacity-45 data-[state=active]:bg-primary data-[state=active]:text-on-primary [&_svg]:size-4",
         className
       )}
       {...props}

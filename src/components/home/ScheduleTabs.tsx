@@ -70,10 +70,10 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
           <TabsTrigger
             key={d.key}
             value={d.key}
-            className="group/day h-[52px] flex-col gap-0.5 rounded-md px-1 text-[14px] leading-[18px] font-bold data-[state=active]:bg-surface-300 data-[state=active]:text-ink"
+            className="group/day h-13 flex-col gap-0.5 rounded-md px-1 text-body leading-4.5 font-bold data-[state=active]:bg-surface-300 data-[state=active]:text-ink"
           >
             <span className="capitalize">{d.label}</span>
-            <span className="text-[11px] leading-[14px] font-medium text-ink-subtle group-data-[state=active]/day:text-brand">{d.sublabel}</span>
+            <span className="text-mini leading-3.5 font-medium text-ink-subtle group-data-[state=active]/day:text-brand">{d.sublabel}</span>
           </TabsTrigger>
         ))}
       </TabsList>
@@ -99,10 +99,10 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
                           Date.parse(it.airingAt) === nextAt && "bg-brand-soft hover:bg-brand-soft",
                         )}
                       >
-                        <time dateTime={it.airingAt} className="text-[13px] leading-[18px] font-semibold text-ink-muted tabular-nums">
+                        <time dateTime={it.airingAt} className="text-body-sm font-semibold text-ink-muted tabular-nums">
                           {it.time}
                         </time>
-                        <span className="relative h-[58px] w-[42px] overflow-hidden rounded-sm bg-surface-200">
+                        <span className="relative h-14.5 w-10.5 overflow-hidden rounded-sm bg-surface-200">
                           {it.coverUrl && <Image src={it.coverUrl} alt="" fill sizes="42px" className="object-cover" />}
                         </span>
                         <span className="min-w-0">

@@ -9,7 +9,7 @@ import { Slot } from "radix-ui"
  * superfici piatte si usa `soft`. `danger` solo per azioni distruttive.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent font-semibold whitespace-nowrap transition-[background-color,color,border-color,transform] duration-150 ease-out select-none active:scale-[.98] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-transparent font-semibold whitespace-nowrap transition-[background-color,color,border-color,transform] duration-150 ease-out select-none active:scale-[.98] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
   {
     variants: {
       variant: {
@@ -21,7 +21,7 @@ const buttonVariants = cva(
         danger: "border-danger/60 text-danger hover:bg-danger/10",
       },
       size: {
-        default: "h-10 px-[18px] text-body",
+        default: "h-10 px-4.5 text-body",
         sm: "h-8 gap-1.5 px-3 text-body-sm [&_svg:not([class*='size-'])]:size-4",
         lg: "h-12 px-6 text-body",
         icon: "size-10",

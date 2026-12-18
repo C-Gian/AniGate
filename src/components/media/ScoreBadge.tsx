@@ -17,7 +17,7 @@ export function ScoreBadge({ score, variant = "inline", className }: { score: nu
       aria-label={t("media.scoreLabel", { score: f.score(score) })}
       className={cn(
         "inline-flex items-center gap-1 font-bold tabular-nums",
-        variant === "glass" ? "glass h-[22px] rounded-full px-2 text-[11px] leading-none text-ink" : "text-body-sm text-ink",
+        variant === "glass" ? "glass h-5.5 rounded-full px-2 text-mini leading-none text-ink" : "text-body-sm text-ink",
         className,
       )}
     >

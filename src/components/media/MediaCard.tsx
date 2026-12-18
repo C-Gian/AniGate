@@ -9,8 +9,8 @@ import { animeHref } from "@/lib/links";
 import { ArtImage } from "./CoverImage";
 import { ScoreBadge } from "./ScoreBadge";
 
-/** `sizes` delle copertine nelle griglie (6-7 colonne su desktop, 3 su mobile). */
-export const POSTER_SIZES = "(min-width: 1280px) 214px, (min-width: 1024px) 20vw, (min-width: 640px) 25vw, 33vw";
+/** `sizes` delle copertine nelle griglie (colonne secondo la larghezza, task 012; 3 su mobile). */
+export const POSTER_SIZES = "(min-width: 2400px) 340px, (min-width: 640px) 240px, 33vw";
 
 /**
  * Card di un anime, il poster 2:3 del design (task 006, aspetto task 007):
@@ -54,7 +54,7 @@ export function MediaCard({
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-[42%] bg-linear-to-b from-transparent to-scrim" />
         <div className="absolute inset-x-2 top-2 flex justify-between gap-1">
           {badge ? (
-            <span data-testid="card-badge" className="glass inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[11px] leading-none font-bold text-ink">
+            <span data-testid="card-badge" className="glass inline-flex h-5.5 items-center gap-1.5 rounded-full px-2 text-mini leading-none font-bold text-ink">
               <span aria-hidden className="size-1.5 rounded-full bg-danger" />
               {badge}
             </span>
@@ -63,7 +63,7 @@ export function MediaCard({
           )}
         </div>
         {media.episodes ? (
-          <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-[11px] leading-none font-bold text-ink tabular-nums">
+          <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-mini leading-none font-bold text-ink tabular-nums">
             <span data-testid="episodes-count">{t("media.episodesShort", { n: media.episodes })}</span>
           </span>
         ) : null}

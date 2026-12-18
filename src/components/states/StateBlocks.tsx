@@ -44,7 +44,7 @@ function Frame({
       >
         <Icon className="size-6" />
       </span>
-      {title && <p className="text-[16px] leading-6 font-bold text-ink">{title}</p>}
+      {title && <p className="text-lead font-bold text-ink">{title}</p>}
       <p className={cn("max-w-md", title ? "text-ink-muted" : "text-ink")}>{text}</p>
       {detail && <p className="max-w-md text-caption break-words text-ink-subtle">{detail}</p>}
       {action}

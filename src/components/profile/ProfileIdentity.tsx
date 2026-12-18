@@ -210,7 +210,7 @@ function EditableName({ value, onMessage }: { value: string; onMessage: (m: Mess
             cancel();
           }
         }}
-        className={cn(fieldClass, "h-12 max-w-md min-w-0 flex-1 text-[24px] font-extrabold")}
+        className={cn(fieldClass, "h-12 max-w-md min-w-0 flex-1 text-title-lg font-extrabold")}
       />
       <Button type="submit" variant="primary" size="icon" aria-label={t("profile.saveName")} title={t("profile.saveName")} disabled={pending}>
         <Check aria-hidden />
