@@ -30,6 +30,8 @@ export type HeroSlide = {
   /** Episodio da cui parte Play. */
   episode: number;
   state: WatchlistState | null;
+  /** Titolo solo su AniGate (senza ID TMDB): niente "On hold" (task 014). */
+  extraOnly: boolean;
 };
 
 /** Qualità delle immagini dell'hero (task 009; ammessa in next.config). */
@@ -214,7 +216,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 <Info aria-hidden /> {t("hero.info")}
               </Link>
             </Button>
-            <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} variant="hero" />
+            <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} extraOnly={s.extraOnly} variant="hero" />
           </div>
         </div>
       </div>

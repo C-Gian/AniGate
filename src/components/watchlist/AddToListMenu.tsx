@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Plus } from "lucide-react";
-import { useOptimistic, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { setWatchlistStateAction } from "@/app/_actions";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -16,11 +16,34 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WATCHLIST_LABELS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import type { MessageKey } from "@/i18n";
+import { WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+
+type Outcome = Awaited<ReturnType<typeof setWatchlistStateAction>>;
+
+/** Testo breve dell'esito di una scrittura (task 014, punto 6). */
+function outcomeText(o: Outcome, t: (key: MessageKey, vars?: Record<string, string | number>) => string): { text: string; error: boolean } | null {
+  switch (o.result) {
+    case "saved":
+      return { text: t("list.saved"), error: false };
+    case "localOnly":
+      return { text: t("list.localOnly"), error: false };
+    case "queued":
+      return { text: t("list.queued"), error: false };
+    case "onHoldNotAllowed":
+      return { text: t("list.onHoldNotAllowed"), error: true };
+    case "error":
+      return { text: t("list.error", { error: o.message }), error: true };
+    default:
+      return null;
+  }
+}
 
 /**
- * "Aggiungi alla lista" con menu delle 4 liste (e "Rimuovi" se il titolo è già
- * in una lista). Aspetto (task 007): `soft` con chevron; in una lista mostra il
+ * "Aggiungi alla lista" con menu delle 5 liste di To:Tally (e "Rimuovi" se il
+ * titolo è già in una lista). Task 014: sotto il menu l'esito della scrittura
+ * ("Salvato su To:Tally", "Salvato solo su AniGate…", "in coda" o l'errore);
+ * per i titoli solo su AniGate (`extraOnly`) "On hold" è disattivato. Aspetto (task 007): `soft` con chevron; in una lista mostra il
  * suo nome con la spunta su fondo accento tenue. `variant="hero"`: solo icona,
  * vetro, angoli `sm` da 46px (sopra il banner); il nome resta per i lettori di schermo.
  * `variant="compact"` (task 008): pillola piccola per la riga opzioni del player.
@@ -28,88 +51,120 @@ import { WATCHLIST_LABELS, WATCHLIST_STATES, type WatchlistState } from "@/lib/w
 export function AddToListMenu({
   mediaId,
   state,
+  extraOnly = false,
   variant = "default",
   testId = "add-to-list",
 }: {
   mediaId: number;
   state: WatchlistState | null;
+  /** Titolo senza ID TMDB (solo su AniGate): "On hold" non si può scegliere. */
+  extraOnly?: boolean;
   variant?: "default" | "hero" | "compact";
   testId?: string;
 }) {
   const [pending, start] = useTransition();
   const { t } = useI18n();
   const [current, setCurrent] = useOptimistic(state);
-  const choose = (next: WatchlistState | "none") =>
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  useEffect(() => {
+    if (!message || message.error) return;
+    const timer = setTimeout(() => setMessage(null), 6_000);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const choose = (next: WatchlistState | "none", confirmed = false): void =>
     start(async () => {
-      setCurrent(next === "none" ? null : next);
-      // Task 013: togliere una stagione di una serie con altri episodi visti
-      // rimuove tutta la serie da To:Tally: il server chiede conferma.
-      const result = await setWatchlistStateAction(mediaId, next);
-      if (result.needsConfirm && window.confirm(t("totally.confirmRemove"))) await setWatchlistStateAction(mediaId, next, true);
+      setMessage(null);
+      // Lo stato ottimistico si imposta prima dell'attesa (dentro la transizione); "Rimuovi" solo dopo la conferma.
+      if (next !== "none" || confirmed) setCurrent(next === "none" ? null : next);
+      const result = await setWatchlistStateAction(mediaId, next, confirmed);
+      if (result.result === "needsConfirm") {
+        // Task 014: rimuovere un titolo con ID TMDB toglie la serie da To:Tally (anche dall'app): conferma.
+        if (window.confirm(t("totally.confirmRemove"))) choose(next, true);
+        return;
+      }
+      setMessage(outcomeText(result, t));
     });
-  const text = current ? WATCHLIST_LABELS[current] : t("list.add");
+  const text = current ? t(WATCHLIST_LABEL_KEYS[current]) : t("list.add");
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {variant === "hero" ? (
-          <Button
-            variant="secondary"
-            size="icon"
-            disabled={pending}
-            data-testid={testId}
-            title={text}
-            className={cn("size-11.5 rounded-sm", current && "border-brand bg-brand-soft")}
-          >
-            {current ? <Check aria-hidden /> : <Plus aria-hidden />}
-            <span className="sr-only">{text}</span>
-          </Button>
-        ) : variant === "compact" ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={pending}
-            data-testid={testId}
-            title={t("list.stateTitle")}
-            className={cn(
-              "h-7 gap-1.5 rounded-full border border-line px-2.5 text-caption font-semibold text-ink-muted hover:text-ink",
-              current && "border-brand bg-brand-soft text-ink hover:bg-brand-soft",
-            )}
-          >
-            {current ? <Check aria-hidden className="size-3.5 text-brand" /> : <Plus aria-hidden className="size-3.5" />}
-            {text}
-            <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
-          </Button>
-        ) : (
-          <Button
-            variant="soft"
-            disabled={pending}
-            data-testid={testId}
-            className={cn(current && "border-brand bg-brand-soft hover:bg-brand-soft")}
-          >
-            {current ? <Check aria-hidden className="text-brand" /> : <Plus aria-hidden />}
-            {text}
-            <ChevronDown aria-hidden className="text-ink-muted" />
-          </Button>
-        )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align={variant === "compact" ? "end" : "start"}>
-        <DropdownMenuLabel>{t("list.label")}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={current ?? ""} onValueChange={(v) => choose(v as WatchlistState)}>
-          {WATCHLIST_STATES.map((s) => (
-            <DropdownMenuRadioItem key={s} value={s}>
-              {WATCHLIST_LABELS[s]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        {current && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="danger" onSelect={() => choose("none")}>
-              {t("list.remove")}
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <span className="relative inline-flex">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          {variant === "hero" ? (
+            <Button
+              variant="secondary"
+              size="icon"
+              disabled={pending}
+              data-testid={testId}
+              title={text}
+              className={cn("size-11.5 rounded-sm", current && "border-brand bg-brand-soft")}
+            >
+              {current ? <Check aria-hidden /> : <Plus aria-hidden />}
+              <span className="sr-only">{text}</span>
+            </Button>
+          ) : variant === "compact" ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              data-testid={testId}
+              title={t("list.stateTitle")}
+              className={cn(
+                "h-7 gap-1.5 rounded-full border border-line px-2.5 text-caption font-semibold text-ink-muted hover:text-ink",
+                current && "border-brand bg-brand-soft text-ink hover:bg-brand-soft",
+              )}
+            >
+              {current ? <Check aria-hidden className="size-3.5 text-brand" /> : <Plus aria-hidden className="size-3.5" />}
+              {text}
+              <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
+            </Button>
+          ) : (
+            <Button
+              variant="soft"
+              disabled={pending}
+              data-testid={testId}
+              className={cn(current && "border-brand bg-brand-soft hover:bg-brand-soft")}
+            >
+              {current ? <Check aria-hidden className="text-brand" /> : <Plus aria-hidden />}
+              {text}
+              <ChevronDown aria-hidden className="text-ink-muted" />
+            </Button>
+          )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align={variant === "compact" ? "end" : "start"}>
+          <DropdownMenuLabel>{t("list.label")}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={current ?? ""} onValueChange={(v) => choose(v as WatchlistState)}>
+            {WATCHLIST_STATES.map((s) => {
+              const off = extraOnly && s === "onhold";
+              return (
+                <DropdownMenuRadioItem key={s} value={s} disabled={off} title={off ? t("list.onHoldUnavailable") : undefined}>
+                  {t(WATCHLIST_LABEL_KEYS[s])}
+                </DropdownMenuRadioItem>
+              );
+            })}
+          </DropdownMenuRadioGroup>
+          {current && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="danger" onSelect={() => choose("none")}>
+                {t("list.remove")}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {message && (
+        <span
+          role={message.error ? "alert" : "status"}
+          data-testid={`${testId}-outcome`}
+          className={cn(
+            "absolute top-full z-10 mt-1.5 w-max max-w-72 rounded-xs bg-surface-100/95 px-2 py-1 text-caption shadow-sm",
+            variant === "compact" ? "right-0 text-right" : "left-0",
+            message.error ? "text-danger" : "text-ink-muted",
+          )}
+        >
+          {message.text}
+        </span>
+      )}
+    </span>
   );
 }

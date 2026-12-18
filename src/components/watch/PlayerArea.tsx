@@ -40,6 +40,8 @@ type Props = {
   /** Titolo e suo stato in lista, per il selettore della riga opzioni (task 008). */
   mediaId: number;
   listState: WatchlistState | null;
+  /** Titolo solo su AniGate (senza ID TMDB): niente "On hold" (task 014). */
+  listExtraOnly: boolean;
   /** Uscita del prossimo episodio (ISO UTC), se AniList la conosce (task 009). */
   nextAiringAt: string | null;
   /** Aperta dal pulsante Info (task 009): niente autoplay solo per questa apertura, la preferenza resta com'è. */
@@ -82,7 +84,7 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
  * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
  * (stessa azione della watchlist, quindi sincronizzato).
  */
-export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, nextAiringAt, suppressAutoplay = false }: Props) {
+export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, listExtraOnly, nextAiringAt, suppressAutoplay = false }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
     autoplayNext: options.autoplayNext,
@@ -124,7 +126,7 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
               {t("player.nextEpisode", { date: f.slashDateTime(nextAiringAt) })}
             </p>
           )}
-          <AddToListMenu mediaId={mediaId} state={listState} variant="compact" testId="player-list-state" />
+          <AddToListMenu mediaId={mediaId} state={listState} extraOnly={listExtraOnly} variant="compact" testId="player-list-state" />
         </div>
       </div>
     </div>
