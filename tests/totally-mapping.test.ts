@@ -86,4 +86,14 @@ describe("traduzione AniList → To:Tally per data", () => {
     expect(m.episodes.map((e) => e.season)).toEqual([2, 2, 2]);
     expect(fetched).toEqual([1, 2]);
   });
+
+  it("task 015: buco tra due ancore (episodio spostato di più di un giorno) abbinato in ordine", async () => {
+    // Come Hunter x Hunter ep. 26: su TMDB la messa in onda è spostata di 4 giorni, 25 e 27 sono abbinati per data.
+    const anilist = weekly("2012-01-07", 27, 1);
+    const tmdb = season(1, "2012-01-07", 27).map((e) => (e.episode === 26 ? { ...e, airDate: addDays(e.airDate as string, 4) } : e));
+    const m = await computeMapping(6, deps(anilist, { 1: tmdb }));
+    expect(m.unmatched).toEqual([]);
+    expect(m.status).toBe("green");
+    expect(m.episodes.find((e) => e.anilist === 26)).toMatchObject({ season: 1, episode: 26, trackingId: "s1e26" });
+  });
 });
