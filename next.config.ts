@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { TVDB_ARTWORK_HOST } from "./src/config/totally";
 import { securityHeaders } from "./src/server/security/csp";
 
 const nextConfig: NextConfig = {
@@ -21,6 +22,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "s4.anilist.co" },
       { protocol: "https", hostname: "image.tmdb.org" },
+      { protocol: "https", hostname: TVDB_ARTWORK_HOST, port: "", pathname: "/banners/**", search: "" },
     ],
     // 95 per i banner dell'hero, 85 per la copertina mobile, 75 per le altre immagini.
     qualities: [75, 85, 95],

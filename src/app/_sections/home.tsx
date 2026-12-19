@@ -12,7 +12,7 @@ import { EmptyState, ErrorState } from "@/components/states/StateBlocks";
 import { cache } from "react";
 import { currentSeason, getContinueArt, getHomeLists, getSchedule, LATEST_SCHEDULE_DAYS, LATEST_SCHEDULE_SCOPE, scheduleStart, type HomeLists } from "@/server/anilist/api";
 import { HERO_SIZE } from "@/server/anilist/queries";
-import { withWideBanner } from "@/server/banner";
+import { getHeroFanart, withWideBanner } from "@/server/banner";
 import type { MediaCardData } from "@/server/anilist/types";
 import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
@@ -50,7 +50,10 @@ export async function HeroSection() {
   // Task 011: solo i titoli con un banner abbastanza largo da riempire l'hero nitido.
   const wide = await withWideBanner(r.value, HERO_SIZE);
   const slides: HeroSlide[] = await Promise.all(wide.map(async (h) => {
-    const next = await nextEpisodeFor(user, h.anilistId).catch(() => ({ episode: 1, resume: false }));
+    const [next, fanart] = await Promise.all([
+      nextEpisodeFor(user, h.anilistId).catch(() => ({ episode: 1, resume: false })),
+      getHeroFanart(h.anilistId),
+    ]);
     return {
         anilistId: h.anilistId,
         title: h.title,
@@ -63,6 +66,7 @@ export async function HeroSection() {
         synopsis: h.description,
         bannerUrl: h.bannerUrl,
         bannerSize: h.bannerSize,
+        fanart,
         coverUrl: h.coverUrl,
         episode: next.episode,
     };

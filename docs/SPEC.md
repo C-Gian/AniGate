@@ -273,7 +273,10 @@ interface Adapter {
   server legge solo l'intestazione del `bannerImage` (al massimo 64 KB,
   `Range`, timeout 5 s, solo `https://s4.anilist.co`) e salva larghezza e
   altezza in `kv_cache` con chiave `banner-size:<url>` per 30 giorni.
-  Errori mai in cache.
+  Per gli stessi titoli AniZip può indicare uno sfondo TheTVDB. L'hero usa
+  quello sfondo se la sua intestazione conferma almeno 1920×900 pixel.
+  Riferimenti positivi in cache per 7 giorni, esiti senza sfondo per un
+  giorno. Errori di rete mai in cache.
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
   salvato con upsert in `media` (lo schedule no: la scheda lo salva
   all'apertura).
@@ -330,7 +333,8 @@ interface Adapter {
   Oggi il dispatcher accetta un `lookup` iniettabile e usa di default il
   resolver di sistema.
 - `next/image` solo con `remotePatterns` espliciti: s4.anilist.co e, dal
-  task 014, image.tmdb.org (copertine della libreria To:Tally). Le
+  task 014, image.tmdb.org (copertine della libreria To:Tally), più
+  artworks.thetvdb.com solo per gli sfondi dell'hero sotto `/banners/`. Le
   copertine le scarica il server di Next (timeout interno di 7 s), il
   browser chiede solo `/_next/image` su localhost.
   Caricamento (task 008): `sizes` uguale alla larghezza mostrata, lazy
@@ -483,8 +487,10 @@ di Claude Design, export in `docs/design/`, fuori da git):
   restano fuori. L'immagine riempie sempre tutta l'hero (`object-fit:
   cover`, centrata), con le sfumature scure per il testo; niente sfondi
   sfocati né mezze immagini. Da bordo a bordo della finestra (task 012).
-  Task 017: da 640 px l'hero è alto 42vw tra 610 e 940 px. Il banner
-  riempie l'area, con sfumatura da sinistra e dal basso. Sotto i 640 px
+  Task 017: da 640 px l'hero è alto 42vw tra 610 e 940 px. Preferisce
+  lo sfondo TheTVDB ad alta risoluzione, con attribuzione, e usa il banner
+  AniList come ripiego. L'immagine riempie l'area con sfumatura da sinistra e
+  dal basso. Sotto i 640 px
   si usa `coverImage.extraLarge` con ripiego su `coverImage.large`, a tutta
   area con ritaglio verso l'alto.
   Titolo con peso 800 su due righe al massimo. Punteggio in decimi,

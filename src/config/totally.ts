@@ -25,6 +25,8 @@ export const TOTALLY_API_PREFIX = "/api/v1";
 
 /** AniZip: mappe pubbliche AniList ↔ TMDB/TVDB, senza chiave. */
 export const ANIZIP_BASE_URL = "https://api.ani.zip";
+/** Sfondi TheTVDB restituiti da AniZip per l'hero. */
+export const TVDB_ARTWORK_HOST = "artworks.thetvdb.com";
 
 export const TOTALLY = {
   /** Timeout esplicito di ogni richiesta a To:Tally (header e body). */

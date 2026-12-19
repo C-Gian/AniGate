@@ -2,9 +2,10 @@ import { logProblem, problemContext, safeLogUrl } from "./log";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { z } from "zod";
 import { ANILIST_IMAGE_HOST } from "@/config/anilist";
+import { ANIZIP_BASE_URL, TVDB_ARTWORK_HOST } from "@/config/totally";
 import { kvGet, kvSet } from "./cache";
 import { getEnv } from "./env";
-import { fetchWithRetry } from "./http";
+import { fetchJson, fetchWithRetry, UpstreamError } from "./http";
 import { DAY } from "./time";
 
 /**
@@ -19,13 +20,21 @@ import { DAY } from "./time";
 export const BANNER_MIN_WIDTH = 1500;
 export const BANNER_SIZE_TTL = 30 * DAY;
 const PROBE_TIMEOUT_MS = 5_000;
+const FANART_TIMEOUT_MS = 1_500;
+const FANART_TTL = 7 * DAY;
 /** Byte letti al massimo: le dimensioni stanno nell'intestazione. */
 const PROBE_BYTES = 64 * 1024;
 
 const SizeSchema = z.object({ width: z.number().int().positive(), height: z.number().int().positive() });
 export type ImageSize = z.infer<typeof SizeSchema>;
+export type HeroFanart = ImageSize & { url: string };
 
 const sizeKey = (url: string) => `banner-size:${url}`;
+const fanartKey = (anilistId: number) => `hero:fanart:${anilistId}`;
+const pendingFanart = new Map<number, Promise<HeroFanart | null>>();
+const ArtworkSchema = z.object({
+  images: z.array(z.object({ coverType: z.string().nullish(), url: z.string().nullish() }).nullable()).nullish(),
+});
 
 /** Larghezza e altezza dall'intestazione di un'immagine JPEG, PNG, GIF o WebP; `null` se non si ricavano. */
 export function imageSize(b: Uint8Array): ImageSize | null {
@@ -91,22 +100,27 @@ function concat(parts: Uint8Array[], length: number): Uint8Array {
   return out;
 }
 
-/** Dimensioni di un banner AniList (dalla cache, oppure lette dal server). Solo https://s4.anilist.co. */
-export async function bannerSize(url: string): Promise<ImageSize | null> {
+function artworkUrl(url: string, hostname: string): URL | null {
   let target: URL;
   try {
     target = new URL(url);
   } catch {
     return null;
   }
-  if (target.protocol !== "https:" || target.hostname !== ANILIST_IMAGE_HOST) return null;
+  return target.origin === `https://${hostname}` && !target.username && !target.password ? target : null;
+}
+
+async function artworkSize(
+  target: URL, timeoutMs: number, retries: number,
+): Promise<ImageSize | null> {
+  const url = target.href;
   const cached = SizeSchema.safeParse(kvGet<unknown>(sizeKey(url)));
   if (cached.success) return cached.data;
   try {
     const response = await fetchWithRetry(
-      target.toString(),
+      url,
       { headers: { "User-Agent": getEnv().OUTBOUND_UA, Range: `bytes=0-${PROBE_BYTES - 1}` } },
-      { timeoutMs: PROBE_TIMEOUT_MS, retries: 1 },
+      { timeoutMs, retries },
     );
     if (!response.ok || !response.body) {
       await response.body?.cancel().catch(() => undefined);
@@ -116,9 +130,53 @@ export async function bannerSize(url: string): Promise<ImageSize | null> {
     if (size) kvSet(sizeKey(url), size, BANNER_SIZE_TTL);
     return size;
   } catch (error) {
-    logProblem("anilist", "Dimensioni del banner non lette", { url: safeLogUrl(url), ...problemContext(error) });
+    logProblem(target.hostname === ANILIST_IMAGE_HOST ? "anilist" : "jobs", "Dimensioni del banner non lette", {
+      url: safeLogUrl(url), ...problemContext(error),
+    });
     return null;
   }
+}
+
+/** Dimensioni di un banner AniList (dalla cache, oppure lette dal server). Solo https://s4.anilist.co. */
+export async function bannerSize(url: string): Promise<ImageSize | null> {
+  const target = artworkUrl(url, ANILIST_IMAGE_HOST);
+  return target ? artworkSize(target, PROBE_TIMEOUT_MS, 1) : null;
+}
+
+async function readHeroFanart(anilistId: number, key: string): Promise<HeroFanart | null> {
+  try {
+    const data = await fetchJson(`${ANIZIP_BASE_URL}/mappings?anilist_id=${anilistId}`, ArtworkSchema, {
+      timeoutMs: FANART_TIMEOUT_MS, retries: 0,
+    });
+    for (const image of data.images ?? []) {
+      if (image?.coverType !== "Fanart" || !image.url) continue;
+      const target = artworkUrl(image.url, TVDB_ARTWORK_HOST);
+      if (!target || target.search || target.hash || !target.pathname.startsWith("/banners/")) continue;
+      const size = await artworkSize(target, FANART_TIMEOUT_MS, 0);
+      if (!size) return null;
+      if (size.width < 1920 || size.height < 900 || size.width <= size.height) continue;
+      const fanart = { url: target.href, ...size };
+      kvSet(key, fanart, FANART_TTL);
+      return fanart;
+    }
+    kvSet(key, null, DAY);
+  } catch (error) {
+    if (error instanceof UpstreamError && error.status === 404) kvSet(key, null, DAY);
+    else logProblem("jobs", "Sfondo TheTVDB non disponibile", { anilistId, ...problemContext(error) });
+  }
+  return null;
+}
+
+/** Fanart del titolo tramite AniZip, verificata a risoluzione nativa. */
+export function getHeroFanart(anilistId: number): Promise<HeroFanart | null> {
+  const key = fanartKey(anilistId);
+  const cached = kvGet<HeroFanart | null>(key);
+  if (cached !== undefined) return Promise.resolve(cached);
+  const running = pendingFanart.get(anilistId);
+  if (running) return running;
+  const task = readHeroFanart(anilistId, key).finally(() => pendingFanart.delete(anilistId));
+  pendingFanart.set(anilistId, task);
+  return task;
 }
 
 /** I primi `limit` titoli con un banner abbastanza largo, con le sue dimensioni native. */

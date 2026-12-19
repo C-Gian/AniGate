@@ -10,7 +10,7 @@ import { CONTAINER } from "@/components/layout/container";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
 import { Button } from "@/components/ui/button";
 import { animeHref, watchHref } from "@/lib/links";
-import type { ImageSize } from "@/server/banner";
+import type { HeroFanart, ImageSize } from "@/server/banner";
 import { HERO_BLEED } from "./HeroFrame";
 
 export type HeroSlide = {
@@ -26,6 +26,7 @@ export type HeroSlide = {
   /** Banner AniList (circa 1900×400; task 011: largo almeno 1500 px) e copertina grande (circa 460×650), task 009. */
   bannerUrl: string | null;
   bannerSize: ImageSize;
+  fanart: HeroFanart | null;
   coverUrl: string | null;
   /** Episodio da cui parte Play. */
   episode: number;
@@ -34,18 +35,30 @@ export type HeroSlide = {
 const BANNER_QUALITY = 95;
 const COVER_QUALITY = 85;
 const COVER = { width: 460, height: 650 };
+const DESKTOP_MEDIA = "(min-width: 640px)";
 
 /**
  * Immagine di una slide. Task 011: l'immagine riempie sempre tutta l'hero
- * (`object-fit: cover`), senza sfondi sfocati. Da 640 px in su il banner
- * (nel carousel arrivano solo titoli con un banner largo almeno 1500 px),
- * centrato; sotto i 640 px la copertina grande, ritagliata in alto (art
+ * (`object-fit: cover`), senza sfondi sfocati. Da 640 px in su usa la fanart HD
+ * o il banner AniList, centrati. Sotto i 640 px usa la copertina grande (art
  * direction con `<picture>`). Le sfumature scure per il testo sono sopra
  * (`hero-shade`). La prima slide si carica subito e con priorità alta.
  */
-function HeroArt({ slide, first }: { slide: HeroSlide; first: boolean }) {
+function HeroArt({ slide, first, fanart, onFanartError }: {
+  slide: HeroSlide; first: boolean; fanart: HeroFanart | null; onFanartError: (url: string) => void;
+}) {
+  const image = useRef<HTMLImageElement>(null);
+  const recover = useCallback(() => {
+    if (fanart && window.matchMedia(DESKTOP_MEDIA).matches) onFanartError(fanart.url);
+  }, [fanart, onFanartError]);
+  // La richiesta della prima immagine può finire prima che React agganci onError.
+  useEffect(() => {
+    const element = image.current;
+    if (element?.complete && !element.naturalWidth) recover();
+  }, [recover]);
   if (!slide.bannerUrl) return <div className="size-full bg-surface-100" />;
-  const ratio = slide.bannerSize.width / slide.bannerSize.height;
+  const { url, width, height } = fanart ?? { url: slide.bannerUrl, ...slide.bannerSize };
+  const ratio = width / height;
   // Con cover il banner deve riempire l'altezza di HeroFrame prima di essere ritagliato.
   const bannerSizes = `max(100vw, clamp(${Math.ceil(610 * ratio)}px, ${42 * ratio}vw, ${Math.ceil(940 * ratio)}px))`;
   const common = {
@@ -54,15 +67,20 @@ function HeroArt({ slide, first }: { slide: HeroSlide; first: boolean }) {
     fetchPriority: first ? "high" : "low",
   } as const;
   const banner = getImageProps({
-    ...common, src: slide.bannerUrl, ...slide.bannerSize, sizes: bannerSizes, quality: BANNER_QUALITY,
+    ...common, src: url, width, height, sizes: bannerSizes, quality: BANNER_QUALITY,
   }).props;
-  const cover = slide.coverUrl
+  const mobile = slide.coverUrl
     ? getImageProps({ ...common, src: slide.coverUrl, ...COVER, sizes: "100vw", quality: COVER_QUALITY }).props
-    : null;
+    : getImageProps({
+      ...common, src: slide.bannerUrl, ...slide.bannerSize, quality: COVER_QUALITY,
+      sizes: `max(100vw, ${Math.ceil(544 * slide.bannerSize.width / slide.bannerSize.height)}px)`,
+    }).props;
   return (
     <picture>
-      <source media="(min-width: 640px)" srcSet={banner.srcSet} sizes={banner.sizes} />
-      <img {...(cover ?? banner)} alt="" className="absolute inset-0 size-full object-cover object-[center_22%] sm:object-center" />
+      <source media={DESKTOP_MEDIA} srcSet={banner.srcSet} sizes={banner.sizes} />
+      <img {...mobile} ref={image} alt="" className="absolute inset-0 size-full object-cover object-[center_22%] sm:object-center"
+        onError={recover}
+      />
     </picture>
   );
 }
@@ -94,6 +112,11 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const index = count ? position % count : 0;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [failedFanart, setFailedFanart] = useState<ReadonlySet<string>>(() => new Set());
+  const markFailed = useCallback((url: string) => {
+    setFailedFanart((previous) => previous.has(url) ? previous : new Set(previous).add(url));
+  }, []);
+  const fanartFor = (slide: HeroSlide) => slide.fanart && !failedFanart.has(slide.fanart.url) ? slide.fanart : null;
   const paused = hovered || focused;
   // Banner da caricare (task 008): quelli già mostrati e il successivo, non tutti e 8 insieme.
   const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -131,6 +154,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
     );
   }
   const s = slides[index];
+  const activeFanart = fanartFor(s);
   const meta = [code("format", s.format), s.year ? String(s.year) : null].filter((v) => v && v !== "—");
 
   return (
@@ -159,7 +183,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           className={cn(ART_BOX, "-z-20 transition-opacity duration-400 ease-out", i === index ? "opacity-100" : "opacity-0")}
         >
           {shown.has(i) || i === (index + 1) % count ? (
-            <HeroArt slide={slide} first={i === 0} />
+            <HeroArt slide={slide} first={i === 0} fanart={fanartFor(slide)} onFanartError={markFailed} />
           ) : (
             <div className="size-full bg-surface-100" />
           )}
@@ -218,38 +242,48 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         </div>
       </div>
 
-      {count > 1 && (
+      {(count > 1 || activeFanart) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-12 sm:bottom-8 lg:bottom-28">
-          <div className={cn(CONTAINER, "flex flex-col items-center gap-6 sm:items-end")}>
-            <div className="pointer-events-auto hidden gap-3 sm:flex">
-              <Button variant="secondary" size="icon-lg" aria-label={t("hero.prev")} onClick={() => go(index - 1)}>
-                <ChevronLeft aria-hidden />
-              </Button>
-              <Button variant="secondary" size="icon-lg" aria-label={t("hero.next")} onClick={() => go(index + 1)}>
-                <ChevronRight aria-hidden />
-              </Button>
-            </div>
-            <div className="pointer-events-auto flex items-center sm:gap-1" role="group" aria-label={t("hero.indicators")}>
-              {slides.map((slide, i) => (
-                <button
-                  key={slide.anilistId}
-                  type="button"
-                  aria-label={t("hero.goTo", { n: i + 1, title: slide.title })}
-                  aria-current={i === index ? "true" : undefined}
-                  onClick={() => go(i)}
-                  className="group/dot flex h-10 min-w-10 cursor-pointer items-center justify-center sm:h-6 sm:min-w-0"
-                >
-                  {/* Barretta visibile piccola, area di tocco di 40 px su telefono (task 012). */}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "h-1.5 rounded-full transition-[width,background-color] duration-200",
-                      i === index ? "w-7 bg-ink" : "w-1.5 bg-ink-subtle group-hover/dot:bg-ink-muted",
-                    )}
-                  />
-                </button>
-              ))}
-            </div>
+          <div className={cn(CONTAINER, "relative flex flex-col items-center gap-6 sm:items-end")}>
+            {count > 1 && (
+              <>
+                <div className="pointer-events-auto hidden gap-3 sm:flex">
+                  <Button variant="secondary" size="icon-lg" aria-label={t("hero.prev")} onClick={() => go(index - 1)}>
+                    <ChevronLeft aria-hidden />
+                  </Button>
+                  <Button variant="secondary" size="icon-lg" aria-label={t("hero.next")} onClick={() => go(index + 1)}>
+                    <ChevronRight aria-hidden />
+                  </Button>
+                </div>
+                <div className="pointer-events-auto flex items-center sm:gap-1" role="group" aria-label={t("hero.indicators")}>
+                  {slides.map((slide, i) => (
+                    <button
+                      key={slide.anilistId}
+                      type="button"
+                      aria-label={t("hero.goTo", { n: i + 1, title: slide.title })}
+                      aria-current={i === index ? "true" : undefined}
+                      onClick={() => go(i)}
+                      className="group/dot flex h-10 min-w-10 cursor-pointer items-center justify-center sm:h-6 sm:min-w-0"
+                    >
+                      {/* Barretta visibile piccola, area di tocco di 40 px su telefono (task 012). */}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "h-1.5 rounded-full transition-[width,background-color] duration-200",
+                          i === index ? "w-7 bg-ink" : "w-1.5 bg-ink-subtle group-hover/dot:bg-ink-muted",
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {activeFanart && (
+              <a href="https://thetvdb.com/" target="_blank" rel="noreferrer"
+                className="pointer-events-auto absolute top-full right-gutter mt-1 hidden text-mini text-white/70 hover:underline sm:inline">
+                TheTVDB
+              </a>
+            )}
           </div>
         </div>
       )}
