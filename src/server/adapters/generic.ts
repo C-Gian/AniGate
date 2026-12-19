@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getLatestAiredEpisode } from "../anilist/api";
 import { fetchJson, UpstreamError } from "../http";
 import { getMediaByAnilistId } from "../media";
 import type { Adapter, EpisodeRef, Skip, SourceRef, Sub } from "./types";
@@ -80,10 +81,10 @@ export function createGenericAdapter(name: string, base: string): Adapter {
     name,
 
     async episodes(anilistId: number): Promise<EpisodeRef[]> {
-      // Detail e watch hanno già aggiornato media dalla cache AniList.
-      // Non duplicare la query per ciascun adapter, fuori dalla coda condivisa.
       const media = getMediaByAnilistId(anilistId);
-      const count = media?.episodesCount ?? (media?.nextEpisode ? media.nextEpisode - 1 : 0);
+      if (!media || media.status === "NOT_YET_RELEASED") return [];
+      // Se il dettaglio non ha un conteggio, usa le uscite effettive dal calendario AniList.
+      const count = media.episodesCount ?? (media.nextEpisode !== null ? media.nextEpisode - 1 : await getLatestAiredEpisode(anilistId));
       if (count <= 0) return [];
       const total = Math.min(count, MAX_EPISODES);
       return Array.from({ length: total }, (_, i) => ({

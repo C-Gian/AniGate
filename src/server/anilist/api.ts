@@ -3,7 +3,7 @@ import { z } from "zod";
 import { kvGet, kvSet } from "../cache";
 import { searchLocalCatalog } from "../catalog";
 import { getMediaByAnilistId, upsertMany, upsertMedia } from "../media";
-import { DAY, HOUR, isoIn, nowIso } from "../time";
+import { DAY, HOUR, MINUTE, isoIn, nowIso } from "../time";
 import * as Q from "./queries";
 import {
   AiredDataSchema,
@@ -336,6 +336,8 @@ export function scheduleStart(now = new Date()): Date {
 
 /** Pagine massime dello schedule (50 uscite l'una). */
 export const SCHEDULE_MAX_PAGES = 8;
+export const LATEST_SCHEDULE_DAYS = 7;
+export const LATEST_SCHEDULE_SCOPE = "latest";
 
 /**
  * Uscite da `fromMs` per `days` giorni (schedule della home, task 006). La
@@ -366,6 +368,42 @@ export async function getSchedule(fromMs: number, days = 7, deps?: AniListDeps, 
     if (!data.Page.pageInfo.hasNextPage) break;
   }
   return out;
+}
+
+/** L'ultima uscita nota nelle pagine del calendario già consultate dalla home. */
+export function cachedAiredEpisode(anilistId: number, nowMs = Date.now()): number | undefined {
+  let latest = 0;
+  for (const scope of [LATEST_SCHEDULE_SCOPE, "upcoming"]) {
+    for (let page = 1; page <= SCHEDULE_MAX_PAGES; page++) {
+      const key = latestKeyFor(Q.SCHEDULE, { page, scope: `${scope}:${LATEST_SCHEDULE_DAYS}` });
+      const cached = ScheduleDataSchema.safeParse(kvGet<{ data?: unknown }>(key)?.data);
+      if (!cached.success) break;
+      for (const item of cached.data.Page.airingSchedules) {
+        if (item.media?.id === anilistId && item.airingAt * 1000 <= nowMs) latest = Math.max(latest, item.episode);
+      }
+      if (!cached.data.Page.pageInfo.hasNextPage) break;
+    }
+  }
+  return latest || undefined;
+}
+
+export async function getLatestAiredEpisode(anilistId: number): Promise<number> {
+  const cached = cachedAiredEpisode(anilistId);
+  if (cached !== undefined) return cached;
+
+  const nowMs = Date.now();
+  const before = Math.floor(nowMs / MINUTE) * (MINUTE / 1000) + 1;
+  const data = await anilistQuery({
+    operation: "latestAiredEpisode",
+    query: Q.LATEST_AIRED_EPISODE,
+    variables: { id: anilistId },
+    timeVariables: { before },
+    kind: "airing",
+    schema: AiredDataSchema,
+    isEmpty: (d) => d.Page.airingSchedules.length === 0,
+  });
+  const latest = data.Page.airingSchedules.find((item) => item.mediaId === anilistId && item.airingAt * 1000 <= nowMs);
+  return latest?.episode ?? 0;
 }
 
 /** Episodi usciti nelle ultime 24h per i media indicati (job notifiche). */

@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getActiveAdapters, getAllAdapters, type RegisteredAdapter } from "./adapters/registry";
+import { cachedAiredEpisode } from "./anilist/api";
 import { kvDelete, kvGet, kvSet } from "./cache";
 import { getDb } from "./db/client";
 import { episodes, media } from "./db/schema";
@@ -23,6 +24,7 @@ export type EnsureResult =
   | { status: "unavailable"; since: string };
 
 const freshKey = (mediaId: number) => `episodes:fresh:${mediaId}`;
+const unavailableAiringKey = (mediaId: number) => `episodes:unavailable-airing:${mediaId}`;
 
 export function listEpisodes(mediaId: number): EpisodeListItem[] {
   const rows = getDb()
@@ -70,10 +72,13 @@ export function ensureEpisodes(mediaId: number, adapters = getActiveAdapters()):
 async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Promise<EnsureResult> {
   const row = getMediaById(mediaId);
   if (!row) throw new Error(`media ${mediaId} inesistente`);
+  const missingCount = row.episodesCount === null && row.nextEpisode === null && row.status !== "NOT_YET_RELEASED";
+  const aired = missingCount ? cachedAiredEpisode(row.anilistId) ?? 0 : 0;
 
   if (row.availability === "unavailable" && row.unavailableAt) {
     const retryAt = Date.parse(row.unavailableAt) + UNAVAILABLE_TTL;
-    if (retryAt > Date.now()) {
+    const newAiring = adapters.length > 0 && aired > 0 && aired > (kvGet<number>(unavailableAiringKey(mediaId)) ?? 0);
+    if (retryAt > Date.now() && !newAiring) {
       logProblem("provider", "Titolo senza episodi: esito dalla cache", {
         anilistId: row.anilistId,
         title: row.title.slice(0, 160),
@@ -86,7 +91,7 @@ async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Pro
 
   if (kvGet<boolean>(freshKey(mediaId))) {
     const existing = listEpisodes(mediaId);
-    if (existing.length > 0 && adapters.some(({ adapter }) =>
+    if (existing.length > 0 && (existing.at(-1)?.number ?? 0) >= aired && adapters.some(({ adapter }) =>
       existing.some((episode) => episode.providers.includes(adapter.name)),
     )) return { status: "ok", episodes: existing };
   }
@@ -127,6 +132,7 @@ async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Pro
   if (after.length === 0) {
     const since = nowIso();
     setAvailability(mediaId, since);
+    if (missingCount) kvSet(unavailableAiringKey(mediaId), aired, UNAVAILABLE_TTL);
     const configured = getAllAdapters();
     const health = getProviderStates();
     const disabled = configured.flatMap(({ adapter }) => {
@@ -139,6 +145,7 @@ async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Pro
       anilistStatus: row.status ?? "assente",
       episodesCount: row.episodesCount ?? "assente",
       nextEpisode: row.nextEpisode ?? "assente",
+      lastAiredEpisode: aired || undefined,
       checkedAt: since,
       attempts: attempts.join(" | ") || (configured.length ? "nessun provider attivo" : "nessun provider configurato"),
       disabled: disabled.join(" | ") || undefined,

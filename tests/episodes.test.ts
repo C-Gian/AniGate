@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createGenericAdapter } from "@/server/adapters/generic";
 import type { RegisteredAdapter } from "@/server/adapters/registry";
 import type { Adapter } from "@/server/adapters/types";
+import { LATEST_SCHEDULE_DAYS, LATEST_SCHEDULE_SCOPE } from "@/server/anilist/api";
+import { SCHEDULE } from "@/server/anilist/queries";
+import { latestKeyFor } from "@/server/anilist/transport";
+import { kvSet } from "@/server/cache";
 import { getDb } from "@/server/db/client";
 import { media } from "@/server/db/schema";
 import { ensureEpisodes, retryEpisodes } from "@/server/episodes";
@@ -76,5 +81,23 @@ describe("ensureEpisodes (SPEC §3.2–3.4)", () => {
     await ensureEpisodes(id2, [reg(down, 1)]);
     expect((await retryEpisodes(id2, [reg(fake("p1"), 1)])).status).toBe("ok");
     expect(getDb().select().from(media).where(eq(media.id, id2)).get()?.availability).toBe("ok");
+
+    const anilistId = 7;
+    const id3 = addMedia(anilistId);
+    await ensureEpisodes(id3, [reg(empty, 1)]);
+    getDb().update(media).set({ episodesCount: null }).where(eq(media.id, id3)).run();
+    const now = Math.floor(Date.now() / 1000);
+    const scheduledMedia = { id: anilistId, title: { english: "Anime 7" } };
+    const key = latestKeyFor(SCHEDULE, { page: 1, scope: `${LATEST_SCHEDULE_SCOPE}:${LATEST_SCHEDULE_DAYS}` });
+    kvSet(key, {
+      ok: true,
+      data: { Page: { pageInfo: { hasNextPage: false }, airingSchedules: [
+        { media: scheduledMedia, episode: 13, airingAt: now - 60 },
+        { media: scheduledMedia, episode: 14, airingAt: now + 60 },
+      ] } },
+    }, 60_000);
+    const recovered = await ensureEpisodes(id3, [reg(createGenericAdapter("p1", ""), 1)]);
+    expect(recovered.status).toBe("ok");
+    if (recovered.status === "ok") expect(recovered.episodes.map((e) => e.number)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1));
   });
 });

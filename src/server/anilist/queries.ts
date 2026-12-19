@@ -131,6 +131,19 @@ export const AIRED_FOR_MEDIA = /* GraphQL */ `
   }
 `;
 
+/** Ultima uscita effettiva per un titolo senza conteggio nel dettaglio. */
+export const LATEST_AIRED_EPISODE = /* GraphQL */ `
+  query LatestAiredEpisode($id: Int!, $before: Int!) {
+    Page(page: 1, perPage: 1) {
+      airingSchedules(mediaId: $id, airingAt_lesser: $before, sort: TIME_DESC) {
+        episode
+        airingAt
+        mediaId
+      }
+    }
+  }
+`;
+
 /** Dati AniList di più anime già noti (formato e punteggio della watchlist mancanti). */
 export const MEDIA_BY_IDS = /* GraphQL */ `
   query MediaByIds($ids: [Int]) {
