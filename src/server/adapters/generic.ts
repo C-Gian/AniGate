@@ -1,21 +1,9 @@
 import { z } from "zod";
 import { fetchJson, UpstreamError } from "../http";
+import { getMediaByAnilistId } from "../media";
 import type { Adapter, EpisodeRef, Skip, SourceRef, Sub } from "./types";
 
 const Loose = z.record(z.string(), z.unknown());
-const ANILIST_URL = "https://graphql.anilist.co";
-const COUNT_QUERY =
-  "query ($id: Int) { Media(id: $id) { episodes nextAiringEpisode { episode } } }";
-const CountSchema = z.object({
-  data: z.object({
-    Media: z
-      .object({
-        episodes: z.number().nullable(),
-        nextAiringEpisode: z.object({ episode: z.number() }).nullable().optional(),
-      })
-      .nullable(),
-  }),
-});
 /** Tetto di sicurezza: nessuna serie reale lo supera. */
 const MAX_EPISODES = 3_000;
 
@@ -92,17 +80,10 @@ export function createGenericAdapter(name: string, base: string): Adapter {
     name,
 
     async episodes(anilistId: number): Promise<EpisodeRef[]> {
-      const data = await fetchJson(
-        ANILIST_URL,
-        CountSchema,
-        { timeoutMs: 12_000 },
-        { method: "POST", body: { query: COUNT_QUERY, variables: { id: anilistId } } },
-      );
-      const media = data.data.Media;
-      // `episodes` è null per le serie in onda: in quel caso il prossimo episodio
-      // dice quanti ne sono già usciti (uno in meno).
-      const count =
-        media?.episodes ?? (media?.nextAiringEpisode ? media.nextAiringEpisode.episode - 1 : 0);
+      // Detail e watch hanno già aggiornato media dalla cache AniList.
+      // Non duplicare la query per ciascun adapter, fuori dalla coda condivisa.
+      const media = getMediaByAnilistId(anilistId);
+      const count = media?.episodesCount ?? (media?.nextEpisode ? media.nextEpisode - 1 : 0);
       if (count <= 0) return [];
       const total = Math.min(count, MAX_EPISODES);
       return Array.from({ length: total }, (_, i) => ({
@@ -123,7 +104,6 @@ export function createGenericAdapter(name: string, base: string): Adapter {
       const payload = await fetchJson(
         `${root}/api/anime/play?anilistId=${anilistId}&episode=${episode}&audio=jp&format=json${serverParam}`,
         Loose,
-        { timeoutMs: 15_000 },
       );
       if (payload.success === false) {
         throw new UpstreamError("invalid", "nessun flusso disponibile");

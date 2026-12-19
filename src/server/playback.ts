@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAllAdapters, type RegisteredAdapter } from "./adapters/registry";
 import { kvDeletePrefix, kvGet, kvSet } from "./cache";
@@ -135,7 +135,8 @@ async function resolveEpisode(mediaId: number, episode: number, options: Resolve
           }
         }
       }
-      getDb().update(media).set({ lastWinningProvider: row.provider }).where(eq(media.id, mediaId)).run();
+      getDb().update(media).set({ lastWinningProvider: row.provider })
+        .where(and(eq(media.id, mediaId), sql`${media.lastWinningProvider} IS NOT ${row.provider}`)).run();
       return {
         ok: true,
         provider: row.provider,

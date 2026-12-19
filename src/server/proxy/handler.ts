@@ -60,7 +60,7 @@ async function fetchFollowingRedirects(
   options: RetryOptions,
   signal: AbortSignal,
 ): Promise<FollowResult> {
-  const headers = buildHeaders(start);
+  const headers: Record<string, string> = { ...buildHeaders(start), "Accept-Encoding": "identity" };
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = requestHeaders.get(name);
     if (value) headers[name] = value;
@@ -121,7 +121,7 @@ export async function handleProxyRequest(
 
   // Segmento media: niente retry lato server (li fa hls.js) e timeout largo,
   // altrimenti la nostra scala di retry supera quella di hls.js.
-  const looksLikeMedia = !/\.m3u8$/i.test(target.pathname);
+  const looksLikeMedia = !isPlaylist(target, null) && !isSrt(target, null) && !isVtt(target, null);
   const fetchOptions: RetryOptions = looksLikeMedia
     ? { ...options, retries: 0, timeoutMs: 30_000 }
     : options;
@@ -183,11 +183,13 @@ export async function handleProxyRequest(
   const headers = new Headers();
   for (const name of PASSTHROUGH_RESPONSE_HEADERS) {
     const value = response.headers.get(name);
+    // Undici decomprime la risposta anche se la sorgente ignora identity.
+    if (name === "content-length" && response.headers.has("content-encoding")) continue;
     if (value) headers.set(name, value);
   }
   if (!headers.has("content-type")) headers.set("Content-Type", "application/octet-stream");
   // I segmenti non cambiano: lasciarli in cache rende i seek immediati.
-  headers.set("Cache-Control", "public, max-age=3600");
+  headers.set("Cache-Control", "private, max-age=3600");
 
   const reader = response.body?.getReader();
   const body = reader ? new ReadableStream<Uint8Array>({

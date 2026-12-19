@@ -3,6 +3,7 @@ import type { Messages } from "./index";
 /** Italiano (task 009): stesse chiavi di `en.ts`. */
 export const it: Messages = {
   "meta.description": "Catalogo e player locale.",
+  "nav.skip": "Vai al contenuto",
   "nav.main": "Principale",
   "nav.home": "AniGate, home",
   "auth.signIn": "Entra",

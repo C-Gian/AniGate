@@ -5,6 +5,7 @@
  */
 export const en = {
   "meta.description": "Local catalogue and player.",
+  "nav.skip": "Skip to content",
   "nav.main": "Main",
   "nav.home": "AniGate, home",
   "auth.signIn": "Sign in",

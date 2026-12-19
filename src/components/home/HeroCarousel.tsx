@@ -86,7 +86,9 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [position, setIndex] = useState(0);
   const count = slides.length;
   const index = count ? position % count : 0;
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   // Banner da caricare (task 008): quelli già mostrati e il successivo, non tutti e 8 insieme.
   const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
   if (!shown.has(index)) setShown(new Set(shown).add(index));
@@ -132,10 +134,10 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       aria-label={t("hero.label")}
       data-testid="hero"
       className={HERO_BLEED}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >

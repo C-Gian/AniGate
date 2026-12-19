@@ -206,6 +206,8 @@ export type AniListRequest<T> = {
   variables?: Vars;
   /** Variabili che dipendono dall'ora: fanno parte della chiave esatta, non di quella "ultima risposta". */
   timeVariables?: Vars;
+  /** Finestre diverse della stessa query (es. uscite recenti e future). */
+  latestScope?: string;
   kind: AniListKind;
   schema: z.ZodType<T>;
   isEmpty: (data: T) => boolean;
@@ -307,7 +309,7 @@ export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps 
 
   const keys: Keys = {
     exact: cacheKeyFor(req.query, allVars),
-    latest: Object.keys(timeVars).length > 0 ? latestKeyFor(req.query, stableVars) : undefined,
+    latest: Object.keys(timeVars).length > 0 ? latestKeyFor(req.query, req.latestScope ? { ...stableVars, scope: req.latestScope } : stableVars) : undefined,
   };
   const swr = req.staleWhileRevalidate !== false;
   const exact = readCached(keys.exact, req.schema);

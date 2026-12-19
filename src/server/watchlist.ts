@@ -98,8 +98,8 @@ async function watchedOf(user: User, item: LibraryItem): Promise<Set<string>> {
  * `GET /library/by-catalog`. Senza TMDB: la extra-watchlist.
  */
 export async function getTitleState(user: User, anilistId: number): Promise<TitleState> {
-  const mapping = await mappingOf(user, anilistId);
-  const extra = (await extraList(user)).find((e) => e.anilistId === anilistId);
+  const [mapping, extras] = await Promise.all([mappingOf(user, anilistId), extraList(user)]);
+  const extra = extras.find((e) => e.anilistId === anilistId);
   if (noTmdb(mapping)) return { state: extra && isWatchlistState(extra.state) ? extra.state : null, extraOnly: true };
   if (extra) await moveExtraToLibrary(callerOf(user), user, anilistId, mapping.externalId as string, extra.state).catch((error: unknown) => {
     logProblem("totally", "Spostamento nella libreria non riuscito", { anilistId, ...problemContext(error) });

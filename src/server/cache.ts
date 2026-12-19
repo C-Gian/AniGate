@@ -36,10 +36,18 @@ export function kvDelete(key: string): void {
   getDb().delete(kvCache).where(eq(kvCache.key, key)).run();
 }
 
+// GLOB con prefisso letterale sfrutta l'indice della chiave primaria.
+// Per prefissi con metacaratteri manteniamo il confronto esatto.
+function hasPrefix(prefix: string) {
+  return prefix.includes("*") || prefix.includes("?") || prefix.includes("[")
+    ? sql`substr(${kvCache.key}, 1, ${prefix.length}) = ${prefix}`
+    : sql`${kvCache.key} GLOB ${prefix + "*"}`;
+}
+
 export function kvDeletePrefix(prefix: string): number {
   return getDb()
     .delete(kvCache)
-    .where(sql`substr(${kvCache.key}, 1, ${prefix.length}) = ${prefix}`)
+    .where(hasPrefix(prefix))
     .run().changes;
 }
 
@@ -47,7 +55,7 @@ export function kvDeletePrefix(prefix: string): number {
 export function kvEntries<T>(prefix: string): { key: string; value: T }[] {
   const now = nowIso();
   const out: { key: string; value: T }[] = [];
-  for (const row of getDb().select().from(kvCache).where(sql`substr(${kvCache.key}, 1, ${prefix.length}) = ${prefix}`).all()) {
+  for (const row of getDb().select().from(kvCache).where(hasPrefix(prefix)).all()) {
     if (row.expiresAt <= now) continue;
     try {
       out.push({ key: row.key, value: JSON.parse(row.value) as T });

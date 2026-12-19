@@ -83,6 +83,7 @@ function SearchField() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"]'))) return;
       if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       e.preventDefault();
       ref.current?.focus();
@@ -132,12 +133,10 @@ function SearchField() {
       }
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
-      setActive((i) => {
-        const next = i + step;
-        if (next < -1) return items.length - 1;
-        if (next >= items.length) return -1;
-        return next;
-      });
+      const next = active + step;
+      const index = next < -1 ? items.length - 1 : next >= items.length ? -1 : next;
+      setActive(index);
+      if (index >= 0) document.getElementById(optionId(index))?.scrollIntoView({ block: "nearest" });
       return;
     }
     if (e.key === "Enter" && showMenu && active >= 0 && items[active]) {
@@ -168,8 +167,8 @@ function SearchField() {
         aria-label={t("search.label")}
         aria-autocomplete="list"
         aria-expanded={showMenu}
-        aria-controls={listId}
-        aria-activedescendant={showMenu && active >= 0 ? optionId(active) : undefined}
+        aria-controls={showMenu ? listId : undefined}
+        aria-activedescendant={showMenu && items[active] ? optionId(active) : undefined}
         placeholder={t("search.placeholder")}
         aria-keyshortcuts="/"
         autoComplete="off"
@@ -193,7 +192,7 @@ function SearchField() {
       {showMenu && (
         <div
           data-testid="search-suggestions"
-          className="absolute inset-x-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-lg border border-line bg-surface-100 p-1.5 text-ink shadow-pop duration-150 animate-in fade-in-0 zoom-in-95"
+          className="absolute inset-x-0 top-[calc(100%+8px)] z-50 max-h-[75dvh] overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface-100 p-1.5 text-ink shadow-pop duration-150 animate-in fade-in-0 zoom-in-95"
         >
           {pending && items.length === 0 && (
             <div role="status" aria-busy="true" data-testid="search-suggestions-loading" className="space-y-1">

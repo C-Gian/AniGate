@@ -1,13 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { MediaCardData } from "./anilist/types";
 import { getDb, type Db } from "./db/client";
 import { media } from "./db/schema";
 
 export type MediaRow = typeof media.$inferSelect;
 
-/** Upsert in `media` dai dati AniList (SPEC §3.1). Restituisce l'id interno. */
-export function upsertMedia(card: MediaCardData): number {
-  const values = {
+function mediaValues(card: MediaCardData) {
+  return {
     anilistId: card.anilistId,
     title: card.title,
     coverUrl: card.coverUrl,
@@ -19,31 +18,36 @@ export function upsertMedia(card: MediaCardData): number {
     averageScore: card.score,
     nextEpisode: card.nextEpisode?.episode ?? null,
   };
-  const row = getDb()
-    .insert(media)
-    .values(values)
-    .onConflictDoUpdate({
-      target: media.anilistId,
-      set: {
-        title: values.title,
-        coverUrl: values.coverUrl,
-        episodesCount: values.episodesCount,
-        status: values.status,
-        seasonYear: values.seasonYear,
-        format: values.format,
-        season: values.season,
-        averageScore: values.averageScore,
-        nextEpisode: values.nextEpisode,
-      },
-    })
-    .returning({ id: media.id })
-    .get();
-  return row.id;
+}
+
+// Solo i metadati AniList: disponibilità e provider vincente restano locali.
+const updateMetadata = {
+  target: media.anilistId,
+  set: {
+    title: sql`excluded.title`,
+    coverUrl: sql`excluded.cover_url`,
+    episodesCount: sql`excluded.episodes_count`,
+    status: sql`excluded.status`,
+    seasonYear: sql`excluded.season_year`,
+    format: sql`excluded.format`,
+    season: sql`excluded.season`,
+    averageScore: sql`excluded.average_score`,
+    nextEpisode: sql`excluded.next_episode`,
+  },
+};
+
+export function upsertMedia(card: MediaCardData): number {
+  return getDb().insert(media).values(mediaValues(card)).onConflictDoUpdate(updateMetadata)
+    .returning({ id: media.id }).get().id;
 }
 
 export function upsertMany(cards: MediaCardData[]): void {
-  getDb().transaction(() => {
-    for (const card of cards) upsertMedia(card);
+  if (!cards.length) return;
+  const db = getDb();
+  db.transaction((tx) => {
+    for (let i = 0; i < cards.length; i += 80) {
+      tx.insert(media).values(cards.slice(i, i + 80).map(mediaValues)).onConflictDoUpdate(updateMetadata).run();
+    }
   });
 }
 

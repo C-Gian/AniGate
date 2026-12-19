@@ -342,7 +342,7 @@ export const SCHEDULE_MAX_PAGES = 8;
  * finestra è arrotondata all'ora (chiave di cache stabile). Non fa l'upsert in
  * `media` (SPEC §8: "In uscita" no).
  */
-export async function getSchedule(fromMs: number, days = 7, deps?: AniListDeps): Promise<AiringItem[]> {
+export async function getSchedule(fromMs: number, days = 7, deps?: AniListDeps, scope = "upcoming"): Promise<AiringItem[]> {
   const from = floorHourUnix(fromMs) - 1;
   const to = from + days * (DAY / 1000) + 1;
   const out: AiringItem[] = [];
@@ -353,6 +353,7 @@ export async function getSchedule(fromMs: number, days = 7, deps?: AniListDeps):
         query: Q.SCHEDULE,
         variables: { page },
         timeVariables: { from, to },
+        latestScope: `${scope}:${days}`,
         kind: "airing",
         schema: ScheduleDataSchema,
         isEmpty: (d) => d.Page.airingSchedules.length === 0,

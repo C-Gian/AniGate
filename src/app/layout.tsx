@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { connection } from "next/server";
@@ -9,7 +10,7 @@ import type { BellItem } from "@/components/notifications/NotificationBell";
 import { LeavePlayerRefresh } from "@/components/player/LeavePlayerRefresh";
 import { DICTIONARIES } from "@/i18n/dictionaries";
 import { getI18n } from "@/i18n/server";
-import { getCurrentUser } from "@/server/account/current";
+import { getCurrentUser, type User } from "@/server/account/current";
 import { getDisplayName } from "@/server/account/profile";
 import { listNotifications, unseenCount } from "@/server/notifications";
 import "./globals.css";
@@ -39,29 +40,33 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Notifiche nel pannello della campanella. */
 const BELL_ITEMS = 8;
 
+async function AccountNav({ user }: { user: User }) {
+  const navUser: NavUser = { id: user.id, username: user.email, displayName: user.displayName };
+  const [name, count, items] = await Promise.allSettled([
+    getDisplayName(user), unseenCount(user), listNotifications(user, BELL_ITEMS),
+  ]);
+  if (name.status === "fulfilled") navUser.displayName = name.value;
+  const bell: BellItem[] = items.status === "fulfilled" ? items.value : [];
+  return <MainNav user={navUser} unseen={count.status === "fulfilled" ? count.value : 0} notifications={bell} />;
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Rendering sempre dinamico: il nonce CSP cambia a ogni richiesta (SPEC §9.1).
   await connection();
-  const user = await getCurrentUser().catch(() => null);
-  let navUser: NavUser | null = null;
-  let unseen = 0;
-  let bell: BellItem[] = [];
-  if (user) {
-    navUser = { id: user.id, username: user.email, displayName: user.displayName };
-    // Task 013: nick e notifiche da To:Tally; se non risponde, header senza dati extra.
-    const [name, count, items] = await Promise.allSettled([getDisplayName(user), unseenCount(user), listNotifications(user, BELL_ITEMS)]);
-    if (name.status === "fulfilled") navUser.displayName = name.value;
-    if (count.status === "fulfilled") unseen = count.value;
-    if (items.status === "fulfilled") bell = items.value;
-  }
-  const { locale } = await getI18n();
+  const [user, { locale, t }] = await Promise.all([getCurrentUser().catch(() => null), getI18n()]);
   return (
     <html lang={locale} className={cn("dark h-full antialiased", poppins.variable)}>
       <body className="flex min-h-full flex-col">
         <I18nProvider locale={locale} messages={DICTIONARIES[locale]}>
-          <MainNav user={navUser} unseen={unseen} notifications={bell} />
+          <a href="#main-content" className="sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:not-sr-only focus:rounded-md focus:bg-surface-100 focus:p-3">
+            {t("nav.skip")}
+          </a>
+          {user ? (
+            <Suspense fallback={<div className="mt-3 h-header shrink-0" />}>
+              <AccountNav user={user} />
+            </Suspense>
+          ) : <MainNav user={null} unseen={0} notifications={[]} />}
           {user && <LeavePlayerRefresh />}
-          <main className={cn(CONTAINER, "flex-1 pt-6 pb-16")}>{children}</main>
+          <main id="main-content" tabIndex={-1} className={cn(CONTAINER, "flex-1 pt-6 pb-16 outline-none")}>{children}</main>
         </I18nProvider>
       </body>
     </html>

@@ -118,10 +118,11 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       sources: providerLinks,
     };
   } else {
-    const playback = await resolvePlayback(mediaId, episode, {
-      provider: preferred,
-      server: sourceServer || undefined,
-    });
+    const [playback, startAt, openingAt] = await Promise.all([
+      resolvePlayback(mediaId, episode, { provider: preferred, server: sourceServer || undefined }),
+      getResumePosition(user, anilistId, episode),
+      getOpeningAt(user, anilistId).catch(() => null),
+    ]);
     let activeSources = providerLinks;
     if (playback.ok) {
       const active = selectedSource(playback, source);
@@ -135,7 +136,6 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
         current: s.key === active,
       }));
     }
-    const [startAt, openingAt] = await Promise.all([getResumePosition(user, anilistId, episode), getOpeningAt(user, anilistId).catch(() => null)]);
     center = {
       player: {
         mediaId,

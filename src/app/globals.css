@@ -322,6 +322,7 @@
     overflow-x: clip;
   }
   :focus-visible {
+    scroll-margin-top: calc(var(--spacing-header) + 2rem);
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }

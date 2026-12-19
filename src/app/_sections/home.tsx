@@ -104,7 +104,7 @@ export async function LatestEpisodesSection() {
   const now = new Date();
   const start = scheduleStart(now);
   start.setDate(start.getDate() - 6);
-  const result = await attempt(() => getSchedule(start.getTime(), 7));
+  const result = await attempt(() => getSchedule(start.getTime(), 7, undefined, "latest"));
   if (!result.ok) return <ErrorState detail={result.error} />;
   const latest = new Map<number, (typeof result.value)[number]>();
   for (const item of result.value) {

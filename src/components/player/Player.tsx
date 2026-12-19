@@ -189,6 +189,14 @@ export function Player({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState<{ start: number; end: number }[]>([]);
+  const syncBuffer = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const ranges = video.buffered;
+    const next = Array.from({ length: ranges.length }, (_, i) => ({ start: ranges.start(i), end: ranges.end(i) }));
+    setBuffered((current) => current.length === next.length && current.every((range, i) =>
+      range.start === next[i].start && range.end === next[i].end) ? current : next);
+  }, []);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -393,11 +401,14 @@ export function Player({
       ...(recovery.current?.refreshed && {
         xhrSetup(xhr) { xhr.setRequestHeader("Cache-Control", "no-cache"); },
       }),
+      lowLatencyMode: false,
       maxBufferLength: 60,
       maxMaxBufferLength: 180,
       backBufferLength: 90,
     });
     hlsRef.current = hls;
+    hls.on(Hls.Events.FRAG_BUFFERED, syncBuffer);
+    hls.on(Hls.Events.BUFFER_FLUSHED, syncBuffer);
     hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
       const choices = data.levels.map((l, index) => ({ index, height: l.height, bitrate: l.bitrate, label: l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps` }));
       setLevels(choices);
@@ -425,7 +436,7 @@ export function Player({
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, stream, preferredQuality, report, preparePlayback]);
+  }, [src, stream, preferredQuality, report, preparePlayback, syncBuffer]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -439,15 +450,11 @@ export function Player({
       setMuted(video.muted);
       setSpeed(video.playbackRate);
     };
-    const events = ["play", "pause", "timeupdate", "durationchange", "volumechange", "ratechange", "loadedmetadata"];
+    const updateTime = () => setTime(video.currentTime);
+    video.addEventListener("timeupdate", updateTime);
+    const events = ["play", "pause", "durationchange", "volumechange", "ratechange", "loadedmetadata"];
     for (const e of events) video.addEventListener(e, sync);
-    const syncBuffer = () => {
-      const ranges = video.buffered;
-      const next = Array.from({ length: ranges.length }, (_, i) => ({ start: ranges.start(i), end: ranges.end(i) }));
-      setBuffered((current) => current.length === next.length && current.every((range, i) =>
-        range.start === next[i].start && range.end === next[i].end) ? current : next);
-    };
-    const bufferEvents = ["progress", "timeupdate", "loadstart", "durationchange"];
+    const bufferEvents = ["progress", "playing", "seeked", "loadstart", "durationchange"];
     for (const event of bufferEvents) video.addEventListener(event, syncBuffer);
     const busy = () => setWaiting(true);
     const ready = () => setWaiting(false);
@@ -460,11 +467,12 @@ export function Player({
     return () => {
       for (const e of busyEvents) video.removeEventListener(e, busy);
       for (const e of readyEvents) video.removeEventListener(e, ready);
+      video.removeEventListener("timeupdate", updateTime);
       for (const e of events) video.removeEventListener(e, sync);
       for (const event of bufferEvents) video.removeEventListener(event, syncBuffer);
       document.removeEventListener("fullscreenchange", onFs);
     };
-  }, []);
+  }, [syncBuffer]);
 
   // Sottotitoli: una traccia alla volta (o nessuna).
   useEffect(() => {
@@ -484,6 +492,7 @@ export function Player({
     const video = videoRef.current;
     if (!video) return;
     let lastSent = -1;
+    let lastFlushed = -1;
     let prefetched = false;
     let advancing = false;
     let disposed = false;
@@ -506,6 +515,9 @@ export function Player({
       const pos = Math.floor(video.currentTime);
       const seconds = Math.floor(watched);
       if (!advance && (advancing || pos <= 0 || (pos === lastSent && seconds === 0 && !flush))) return true;
+      // Pausa, fine e smontaggio possono segnalare la stessa posizione.
+      if (flush && !advance && pos === lastFlushed && seconds === 0) return true;
+      lastFlushed = flush ? pos : -1;
       lastSent = pos;
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
       watched -= seconds;
@@ -522,7 +534,7 @@ export function Player({
         markProgressSaved();
         return true;
       } catch {
-        if (lastSent === pos) lastSent = -1;
+        if (lastSent === pos) lastSent = lastFlushed = -1;
         watched += seconds;
         if (!disposed) {
           addNotice(saveFailed);
@@ -549,10 +561,10 @@ export function Player({
       if (!video.paused) void save();
       if (!prefetched && nextEpisode && video.duration > 0 && video.currentTime / video.duration >= PREFETCH_AT) {
         prefetched = true;
-        void prefetchNextAction(mediaId, nextEpisode);
+        void prefetchNextAction(mediaId, nextEpisode).catch(() => { /* Prefetch facoltativo. */ });
       }
     }, SAVE_EVERY_MS);
-    const onPause = () => { void save(true); };
+    const onPause = () => { if (!video.ended) void save(true); };
     const onLeave = () => { void save(true); };
     const onEnded = () => {
       if (nextHref && autoplayNextRef.current) advance();
@@ -649,7 +661,8 @@ export function Player({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof Node && box?.contains(e.target)) wake();
-      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"], [role="tablist"]')) return;
       const v = videoRef.current;
       if (!v) return;
       const actions: Record<string, () => void> = {
@@ -815,11 +828,11 @@ export function Player({
             <div className="ml-auto flex items-center gap-0.5">
               <Button variant="ghost" size="icon-sm" className={cn(CTL, "relative")} onClick={() => seekBy(-SEEK_STEP)} aria-label={t("player.backStep", { n: SEEK_STEP })}>
                 <Undo2 aria-hidden className="-translate-y-0.5" />
-                <span aria-hidden className="absolute right-1 bottom-1 rounded bg-black px-0.5 text-[9px] leading-none">{SEEK_STEP}</span>
+                <span aria-hidden className="absolute right-1 bottom-1 rounded bg-black px-0.5 text-micro leading-none">{SEEK_STEP}</span>
               </Button>
               <Button variant="ghost" size="icon-sm" className={cn(CTL, "relative")} onClick={() => seekBy(SEEK_STEP)} aria-label={t("player.forwardStep", { n: SEEK_STEP })}>
                 <Redo2 aria-hidden className="-translate-y-0.5" />
-                <span aria-hidden className="absolute bottom-1 left-1 rounded bg-black px-0.5 text-[9px] leading-none">{SEEK_STEP}</span>
+                <span aria-hidden className="absolute bottom-1 left-1 rounded bg-black px-0.5 text-micro leading-none">{SEEK_STEP}</span>
               </Button>
               <DropdownMenu onOpenChange={changeMenuOpen}>
                 <DropdownMenuTrigger asChild>
