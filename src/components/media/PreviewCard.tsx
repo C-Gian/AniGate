@@ -10,7 +10,17 @@ import { PreviewPanel, stateColors } from "./PreviewPanel";
 import { createPreviewStore, type CardHint } from "./preview-store";
 
 function createSession() {
-  return { store: createPreviewStore(), close: null as (() => void) | null };
+  let active: (() => void) | null = null;
+  return {
+    store: createPreviewStore(),
+    activate(close: () => void) {
+      if (active !== close) active?.();
+      active = close;
+    },
+    release(close: () => void) {
+      if (active === close) active = null;
+    },
+  };
 }
 const Session = createContext<ReturnType<typeof createSession> | null>(null);
 
@@ -57,8 +67,7 @@ export function PreviewCard({ media, children, compact = false, className }: {
   }, []);
   function show(next: Mode) {
     cancel();
-    session.close?.();
-    session.close = close;
+    session.activate(close);
     setMode(next);
     void store.load(id);
   }
@@ -70,8 +79,8 @@ export function PreviewCard({ media, children, compact = false, className }: {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (!mode) return;
-    session.close = close;
-    return () => { if (session.close === close) session.close = null; };
+    session.activate(close);
+    return () => session.release(close);
   }, [mode, session, close]);
   const track = useCallback((content: HTMLDivElement | null) => {
     const anchor = card.current;
