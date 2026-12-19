@@ -20,18 +20,20 @@ import { DAY } from "./time";
 export const BANNER_MIN_WIDTH = 1500;
 export const BANNER_SIZE_TTL = 30 * DAY;
 const PROBE_TIMEOUT_MS = 5_000;
-const FANART_TIMEOUT_MS = 1_500;
-const FANART_TTL = 7 * DAY;
+const HERO_ARTWORK_TIMEOUT_MS = 1_500;
+const HERO_ARTWORK_TTL = 7 * DAY;
 /** Byte letti al massimo: le dimensioni stanno nell'intestazione. */
 const PROBE_BYTES = 64 * 1024;
 
 const SizeSchema = z.object({ width: z.number().int().positive(), height: z.number().int().positive() });
 export type ImageSize = z.infer<typeof SizeSchema>;
 export type HeroFanart = ImageSize & { url: string };
+type HeroArtwork = { fanart: HeroFanart | null; logo: string | null };
 
 const sizeKey = (url: string) => `banner-size:${url}`;
-const fanartKey = (anilistId: number) => `hero:fanart:${anilistId}`;
-const pendingFanart = new Map<number, Promise<HeroFanart | null>>();
+const artworkKey = (anilistId: number) => `hero:artwork:${anilistId}`;
+const pendingArtwork = new Map<number, Promise<HeroArtwork>>();
+const noArtwork: HeroArtwork = { fanart: null, logo: null };
 const ArtworkSchema = z.object({
   images: z.array(z.object({ coverType: z.string().nullish(), url: z.string().nullish() }).nullable()).nullish(),
 });
@@ -143,39 +145,47 @@ export async function bannerSize(url: string): Promise<ImageSize | null> {
   return target ? artworkSize(target, PROBE_TIMEOUT_MS, 1) : null;
 }
 
-async function readHeroFanart(anilistId: number, key: string): Promise<HeroFanart | null> {
+async function readHeroArtwork(anilistId: number, key: string): Promise<HeroArtwork> {
   try {
     const data = await fetchJson(`${ANIZIP_BASE_URL}/mappings?anilist_id=${anilistId}`, ArtworkSchema, {
-      timeoutMs: FANART_TIMEOUT_MS, retries: 0,
+      timeoutMs: HERO_ARTWORK_TIMEOUT_MS, retries: 0,
     });
+    const artwork: HeroArtwork = { fanart: null, logo: null };
+    let probeFailed = false;
     for (const image of data.images ?? []) {
-      if (image?.coverType !== "Fanart" || !image.url) continue;
+      const type = image?.coverType?.toLowerCase();
+      if (!image?.url || (type !== "fanart" && type !== "clearlogo")) continue;
       const target = artworkUrl(image.url, TVDB_ARTWORK_HOST);
       if (!target || target.search || target.hash || !target.pathname.startsWith("/banners/")) continue;
-      const size = await artworkSize(target, FANART_TIMEOUT_MS, 0);
-      if (!size) return null;
-      if (size.width < 1920 || size.height < 900 || size.width <= size.height) continue;
-      const fanart = { url: target.href, ...size };
-      kvSet(key, fanart, FANART_TTL);
-      return fanart;
+      if (type === "clearlogo") {
+        // AniZip usa Clearlogo anche per alcune icone di serie.
+        if (target.pathname.includes("/clearlogo/")) artwork.logo ??= target.href;
+      } else if (!artwork.fanart) {
+        const size = await artworkSize(target, HERO_ARTWORK_TIMEOUT_MS, 0);
+        if (!size) probeFailed = true;
+        else if (size.width >= 1920 && size.height >= 900 && size.width > size.height) {
+          artwork.fanart = { url: target.href, ...size };
+        }
+      }
     }
-    kvSet(key, null, DAY);
+    if (!probeFailed || artwork.fanart) kvSet(key, artwork, artwork.fanart || artwork.logo ? HERO_ARTWORK_TTL : DAY);
+    return artwork;
   } catch (error) {
-    if (error instanceof UpstreamError && error.status === 404) kvSet(key, null, DAY);
-    else logProblem("jobs", "Sfondo TheTVDB non disponibile", { anilistId, ...problemContext(error) });
+    if (error instanceof UpstreamError && error.status === 404) kvSet(key, noArtwork, DAY);
+    else logProblem("jobs", "Immagini TheTVDB non disponibili", { anilistId, ...problemContext(error) });
   }
-  return null;
+  return noArtwork;
 }
 
-/** Fanart del titolo tramite AniZip, verificata a risoluzione nativa. */
-export function getHeroFanart(anilistId: number): Promise<HeroFanart | null> {
-  const key = fanartKey(anilistId);
-  const cached = kvGet<HeroFanart | null>(key);
+/** Sfondo e logo del titolo, dalla stessa risposta di AniZip. */
+export function getHeroArtwork(anilistId: number): Promise<HeroArtwork> {
+  const key = artworkKey(anilistId);
+  const cached = kvGet<HeroArtwork>(key);
   if (cached !== undefined) return Promise.resolve(cached);
-  const running = pendingFanart.get(anilistId);
+  const running = pendingArtwork.get(anilistId);
   if (running) return running;
-  const task = readHeroFanart(anilistId, key).finally(() => pendingFanart.delete(anilistId));
-  pendingFanart.set(anilistId, task);
+  const task = readHeroArtwork(anilistId, key).finally(() => pendingArtwork.delete(anilistId));
+  pendingArtwork.set(anilistId, task);
   return task;
 }
 

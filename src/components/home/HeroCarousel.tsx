@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Info, Play } from "lucide-react";
-import { getImageProps } from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ export type HeroSlide = {
   bannerUrl: string | null;
   bannerSize: ImageSize;
   fanart: HeroFanart | null;
+  logo: string | null;
   coverUrl: string | null;
   /** Episodio da cui parte Play. */
   episode: number;
@@ -112,11 +113,11 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const index = count ? position % count : 0;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [failedFanart, setFailedFanart] = useState<ReadonlySet<string>>(() => new Set());
+  const [failedArtwork, setFailedArtwork] = useState<ReadonlySet<string>>(() => new Set());
   const markFailed = useCallback((url: string) => {
-    setFailedFanart((previous) => previous.has(url) ? previous : new Set(previous).add(url));
+    setFailedArtwork((previous) => previous.has(url) ? previous : new Set(previous).add(url));
   }, []);
-  const fanartFor = (slide: HeroSlide) => slide.fanart && !failedFanart.has(slide.fanart.url) ? slide.fanart : null;
+  const fanartFor = (slide: HeroSlide) => slide.fanart && !failedArtwork.has(slide.fanart.url) ? slide.fanart : null;
   const paused = hovered || focused;
   // Banner da caricare (task 008): quelli già mostrati e il successivo, non tutti e 8 insieme.
   const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -155,6 +156,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   }
   const s = slides[index];
   const activeFanart = fanartFor(s);
+  const activeLogo = s.logo && !failedArtwork.has(s.logo) ? s.logo : null;
   const meta = [code("format", s.format), s.year ? String(s.year) : null].filter((v) => v && v !== "—");
 
   return (
@@ -201,10 +203,19 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           className="flex w-full max-w-[48rem] animate-in flex-col gap-4 text-white duration-400 fade-in-0 slide-in-from-bottom-2 sm:gap-6"
         >
           <h2
-            className="line-clamp-2 text-display-md font-extrabold tracking-[-0.035em] sm:text-display-lg lg:text-display-xl"
+            className={cn("w-full", !activeLogo && "line-clamp-2 text-display-md font-extrabold tracking-[-0.035em] sm:text-display-lg lg:text-display-xl")}
             data-testid="hero-title"
           >
-            {s.title}
+            {activeLogo ? (
+              <>
+                <span className="sr-only">{s.title}</span>
+                <span className="relative block h-20 w-full max-w-[min(76vw,20rem)] sm:h-28 sm:max-w-md lg:h-32 lg:max-w-lg">
+                  <Image src={activeLogo} alt="" fill sizes="(min-width: 1024px) 32rem, (min-width: 640px) 28rem, 76vw"
+                    className="object-contain object-left drop-shadow-lg" data-testid="hero-logo" onError={() => markFailed(activeLogo)}
+                  />
+                </span>
+              </>
+            ) : s.title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 tabular-nums">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -242,7 +253,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         </div>
       </div>
 
-      {(count > 1 || activeFanart) && (
+      {(count > 1 || activeFanart || activeLogo) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-12 sm:bottom-8 lg:bottom-28">
           <div className={cn(CONTAINER, "relative flex flex-col items-center gap-6 sm:items-end")}>
             {count > 1 && (
@@ -278,9 +289,9 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 </div>
               </>
             )}
-            {activeFanart && (
+            {(activeFanart || activeLogo) && (
               <a href="https://thetvdb.com/" target="_blank" rel="noreferrer"
-                className="pointer-events-auto absolute top-full right-gutter mt-1 hidden text-mini text-white/70 hover:underline sm:inline">
+                className={cn("pointer-events-auto absolute top-full right-gutter mt-1 text-mini text-white/70 hover:underline", !activeLogo && "hidden sm:inline")}>
                 TheTVDB
               </a>
             )}

@@ -273,10 +273,10 @@ interface Adapter {
   server legge solo l'intestazione del `bannerImage` (al massimo 64 KB,
   `Range`, timeout 5 s, solo `https://s4.anilist.co`) e salva larghezza e
   altezza in `kv_cache` con chiave `banner-size:<url>` per 30 giorni.
-  Per gli stessi titoli AniZip può indicare uno sfondo TheTVDB. L'hero usa
-  quello sfondo se la sua intestazione conferma almeno 1920×900 pixel.
-  Riferimenti positivi in cache per 7 giorni, esiti senza sfondo per un
-  giorno. Errori di rete mai in cache.
+  La stessa risposta di AniZip fornisce lo sfondo e il clear logo TheTVDB
+  quando presenti. L'hero usa lo sfondo se l'intestazione conferma almeno
+  1920×900 pixel. Riferimenti positivi in cache per 7 giorni, esiti vuoti
+  per un giorno. Errori di rete mai in cache.
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
   salvato con upsert in `media` (lo schedule no: la scheda lo salva
   all'apertura).
@@ -334,7 +334,7 @@ interface Adapter {
   resolver di sistema.
 - `next/image` solo con `remotePatterns` espliciti: s4.anilist.co e, dal
   task 014, image.tmdb.org (copertine della libreria To:Tally), più
-  artworks.thetvdb.com solo per gli sfondi dell'hero sotto `/banners/`. Le
+  artworks.thetvdb.com solo per gli sfondi e i loghi dell'hero sotto `/banners/`. Le
   copertine le scarica il server di Next (timeout interno di 7 s), il
   browser chiede solo `/_next/image` su localhost.
   Caricamento (task 008): `sizes` uguale alla larghezza mostrata, lazy
@@ -493,7 +493,9 @@ di Claude Design, export in `docs/design/`, fuori da git):
   dal basso. Sotto i 640 px
   si usa `coverImage.extraLarge` con ripiego su `coverImage.large`, a tutta
   area con ritaglio verso l'alto.
-  Titolo con peso 800 su due righe al massimo. Punteggio in decimi,
+  Il clear logo, quando disponibile, mostra il titolo come immagine. Il
+  titolo testuale AniList è il ripiego su due righe, con peso 800, e resta
+  disponibile ai lettori di schermo. Punteggio in decimi,
   stato, formato, anno e conteggio degli episodi in pillole, separati da
   al massimo tre generi. Sinossi di tre righe al massimo (due su telefono).
   Watch Now apre il player sull'episodio da riprendere o sul primo.
