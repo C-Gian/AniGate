@@ -3,9 +3,10 @@
 import { Check, Circle, LayoutGrid, List, Search, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setEpisodeWatchedAction } from "@/app/_actions";
 import { useI18n } from "@/components/i18n/I18nProvider";
+import { PreviewStoreContext } from "@/components/media/preview-store";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -35,6 +36,7 @@ const blockLabel = (b: number) => `${b * BLOCK + 1}-${(b + 1) * BLOCK}`;
 export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilistId: number; mediaId: number; episodes: PanelEpisode[]; current: number }) {
   const router = useRouter();
   const { t } = useI18n();
+  const previewStore = useContext(PreviewStoreContext);
   const [overrides, setOverrides] = useState<Map<number, boolean>>(() => new Map());
   const [, startToggle] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -46,6 +48,7 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
     setNotice(null);
     startToggle(async () => {
       const r = await setEpisodeWatchedAction(mediaId, e.number, next);
+      if (r.title) previewStore?.setTitle(anilistId, r.title);
       if (r.result === "error") {
         setOverrides((m) => new Map(m).set(e.number, !next));
         setNotice({ text: t("list.error", { error: r.message }), error: true });

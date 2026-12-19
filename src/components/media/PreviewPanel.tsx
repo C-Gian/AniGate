@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Check, Trash2 } from "lucide-react";
+import { ArrowUpRight, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { setWatchlistStateAction } from "@/app/_actions";
@@ -9,17 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { outcomeText } from "@/components/watchlist/AddToListMenu";
 import { animeHref } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import { stateColors, WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
 import { ScoreBadge } from "./ScoreBadge";
 import type { CardHint, Preview, PreviewStore } from "./preview-store";
-
-export const stateColors = {
-  watching: "bg-brand",
-  planning: "bg-info",
-  completed: "bg-success",
-  onhold: "bg-warning",
-  dropped: "bg-danger",
-};
 
 function ListActions({ value, store }: { value: Preview; store: PreviewStore }) {
   const { t, f } = useI18n();
@@ -34,7 +26,9 @@ function ListActions({ value, store }: { value: Preview; store: PreviewStore }) 
       const state = outcome.result === "serverState" ? outcome.state
         : ["saved", "queued", "localOnly"].includes(outcome.result) ? (next === "none" ? null : next)
         : list.state;
-      store.put(id, { ...value, list: { ...list, state }, outcome });
+      const updated = { ...list, state };
+      store.setTitle(id, updated);
+      store.put(id, { ...value, list: updated, outcome });
     } catch {
       store.put(id, { ...value, outcome: { result: "error", message: t("state.error") } });
     }
@@ -56,6 +50,7 @@ function ListActions({ value, store }: { value: Preview; store: PreviewStore }) 
       </div>
       <div role="group" aria-label={t("list.label")} className="flex flex-wrap gap-1.5">
         {WATCHLIST_STATES.map((state) => {
+          const Icon = WATCHLIST_ICONS[state];
           const active = state === list.state;
           const off = state === "onhold" && list.extraOnly;
           return (
@@ -66,7 +61,7 @@ function ListActions({ value, store }: { value: Preview; store: PreviewStore }) 
                 "inline-flex min-h-8 items-center justify-center gap-1 rounded-full border border-line-strong px-2.5 text-caption font-semibold transition-colors duration-150 disabled:opacity-40 pointer-coarse:min-h-10",
                 active ? [stateColors[state], "text-surface-0"] : "bg-surface-200 hover:bg-surface-400",
               )}>
-              {active && <Check aria-hidden className="size-3.5" />}
+              <Icon aria-hidden className="size-3.5" />
               {t(WATCHLIST_LABEL_KEYS[state])}
             </button>
           );

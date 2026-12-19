@@ -22,6 +22,7 @@ import { searchCatalog } from "@/server/totally/api";
 import { EXTERNAL_ID, reverseAnilist } from "@/server/totally/mapping";
 import { hasWriteRetry } from "@/server/totally/outbox";
 import { mappingOf, setEpisodeWatched, setManualLink, setWatchlistState, trackWatched, WATCHLIST_STATES, type WriteOutcome } from "@/server/watchlist";
+import { visibleTitleStates, type TitleState } from "@/server/watchlist-index";
 
 /**
  * Server action: unico punto d'ingresso delle mutazioni dalla UI. Input sempre
@@ -46,7 +47,7 @@ export async function saveProgressAction(
   watchedSeconds = 0,
   flush = false,
   advance = false,
-): Promise<{ queued: boolean }> {
+): Promise<{ queued: boolean; title?: TitleState }> {
   const user = await requireUser();
   const input = z
     .object({
@@ -73,7 +74,8 @@ export async function saveProgressAction(
   if (nowWatched) await trackWatched(user, anilistId, input.episode);
   if (input.flush || nowWatched) await flushProgress(user);
   if ((enteredContinue || nowWatched) && !canAdvance) revalidatePath(`/watch/${anilistId}/${input.episode}`);
-  return { queued: hasWriteRetry(user.id, ["playback", "watch-time", "watchlist", "watched"]) };
+  const title = enteredContinue || nowWatched ? visibleTitleStates(user, [anilistId]).states[anilistId] : undefined;
+  return { queued: hasWriteRetry(user.id, ["playback", "watch-time", "watchlist", "watched"]), title };
 }
 
 export async function refreshPlaybackAction(
@@ -135,14 +137,14 @@ export async function setWatchlistStateAction(mediaId: number, state: string, co
  * segna o toglie la spunta su To:Tally (o solo su AniGate per i titoli senza
  * TMDB) e aggiorna la posizione.
  */
-export async function setEpisodeWatchedAction(mediaId: number, episode: number, watched: boolean): Promise<WriteOutcome> {
+export async function setEpisodeWatchedAction(mediaId: number, episode: number, watched: boolean): Promise<WriteOutcome & { title?: TitleState }> {
   const user = await requireUser();
   const input = z.object({ mediaId: Id, episode: Id, watched: z.boolean() }).parse({ mediaId, episode, watched });
   const anilistId = getMediaById(input.mediaId)?.anilistId;
   if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
   const result = await setEpisodeWatched(user, anilistId, input.episode, input.watched);
   revalidatePath(`/watch/${anilistId}`, "layout");
-  return result;
+  return { ...result, title: visibleTitleStates(user, [anilistId]).states[anilistId] };
 }
 
 const PLAYER_OPTIONS = ["autoplay", "autoplayNext", "autoSkip"] as const;

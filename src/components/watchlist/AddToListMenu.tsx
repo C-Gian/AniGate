@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { setWatchlistStateAction } from "@/app/_actions";
@@ -17,7 +17,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { MessageKey } from "@/i18n";
-import { WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import { stateColors, WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import { useTitleState } from "@/components/media/preview-store";
 
 type Outcome = Awaited<ReturnType<typeof setWatchlistStateAction>>;
 
@@ -51,13 +52,15 @@ export function outcomeText(o: Outcome, t: (key: MessageKey, vars?: Record<strin
  */
 export function AddToListMenu({
   mediaId,
+  anilistId,
   state,
   extraOnly = false,
   variant = "default",
   testId = "add-to-list",
 }: {
   mediaId: number;
-  state: WatchlistState | null;
+  anilistId: number;
+  state?: WatchlistState | null;
   /** Titolo senza ID TMDB (solo su AniGate): "On hold" non si può scegliere. */
   extraOnly?: boolean;
   variant?: "default" | "hero" | "compact";
@@ -65,7 +68,11 @@ export function AddToListMenu({
 }) {
   const [pending, start] = useTransition();
   const { t } = useI18n();
-  const [current, setCurrent] = useOptimistic(state);
+  const { store, title, observe } = useTitleState(anilistId);
+  const [current, setCurrent] = useOptimistic(title ? title.state : state ?? null);
+  useEffect(() => {
+    if (state !== undefined) store.seedTitle(anilistId, { state, extraOnly });
+  }, [store, anilistId, state, extraOnly]);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   useEffect(() => {
     if (!message || message.error) return;
@@ -84,12 +91,26 @@ export function AddToListMenu({
         return;
       }
       // Stato tenuto da To:Tally (task 015): il menu mostra quello vero.
-      if (result.result === "serverState") setCurrent(result.state);
+      const updated = result.result === "serverState" ? result.state
+        : ["saved", "queued", "localOnly"].includes(result.result) ? (next === "none" ? null : next)
+        : undefined;
+      if (updated !== undefined) {
+        store.setTitle(anilistId, {
+          state: updated,
+          extraOnly: result.result === "localOnly" || (result.result === "queued" && (title?.extraOnly ?? extraOnly)),
+        });
+      }
       setMessage(outcomeText(result, t));
     });
   const text = current ? t(WATCHLIST_LABEL_KEYS[current]) : t("list.add");
+  const Icon = WATCHLIST_ICONS[current ?? "none"];
+  const icon = (
+    <span className={cn("inline-grid size-5 shrink-0 place-items-center rounded-full", current && [stateColors[current], "text-surface-0"])}>
+      <Icon aria-hidden className="size-3.5" />
+    </span>
+  );
   return (
-    <span className="relative inline-flex">
+    <span ref={observe} className="relative inline-flex">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           {variant === "hero" ? (
@@ -101,7 +122,7 @@ export function AddToListMenu({
               title={text}
               className={cn("size-11.5 rounded-sm", current && "border-brand bg-brand-soft")}
             >
-              {current ? <Check aria-hidden /> : <Plus aria-hidden />}
+              {icon}
               <span className="sr-only">{text}</span>
             </Button>
           ) : variant === "compact" ? (
@@ -110,13 +131,13 @@ export function AddToListMenu({
               size="sm"
               disabled={pending}
               data-testid={testId}
-              title={t("list.stateTitle")}
+              title={text}
               className={cn(
                 "h-7 gap-1.5 rounded-full border border-line px-2.5 text-caption font-semibold text-ink-muted hover:text-ink",
                 current && "border-brand bg-brand-soft text-ink hover:bg-brand-soft",
               )}
             >
-              {current ? <Check aria-hidden className="size-3.5 text-brand" /> : <Plus aria-hidden className="size-3.5" />}
+              {icon}
               {text}
               <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
             </Button>
@@ -125,9 +146,10 @@ export function AddToListMenu({
               variant="soft"
               disabled={pending}
               data-testid={testId}
+              title={text}
               className={cn(current && "border-brand bg-brand-soft hover:bg-brand-soft")}
             >
-              {current ? <Check aria-hidden className="text-brand" /> : <Plus aria-hidden />}
+              {icon}
               {text}
               <ChevronDown aria-hidden className="text-ink-muted" />
             </Button>
@@ -137,7 +159,7 @@ export function AddToListMenu({
           <DropdownMenuLabel>{t("list.label")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current ?? ""} onValueChange={(v) => choose(v as WatchlistState)}>
             {WATCHLIST_STATES.map((s) => {
-              const off = extraOnly && s === "onhold";
+              const off = (title?.extraOnly ?? extraOnly) && s === "onhold";
               return (
                 <DropdownMenuRadioItem key={s} value={s} disabled={off} title={off ? t("list.onHoldUnavailable") : undefined}>
                   {t(WATCHLIST_LABEL_KEYS[s])}

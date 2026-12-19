@@ -1,13 +1,13 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
-import { WATCHLIST_LABEL_KEYS } from "@/lib/watchlist-states";
+import { stateColors, WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS } from "@/lib/watchlist-states";
 import { cn } from "@/lib/utils";
-import { PreviewPanel, stateColors } from "./PreviewPanel";
-import { createPreviewStore, type CardHint } from "./preview-store";
+import { PreviewPanel } from "./PreviewPanel";
+import { createPreviewStore, PreviewStoreContext, useTitleState, type CardHint } from "./preview-store";
 
 function createSession() {
   let active: { close: () => void; mode: Mode } | null = null;
@@ -29,7 +29,7 @@ const Session = createContext<ReturnType<typeof createSession> | null>(null);
 
 export function PreviewProvider({ children }: { children: ReactNode }) {
   const [session] = useState(createSession);
-  return <Session value={session}>{children}</Session>;
+  return <Session value={session}><PreviewStoreContext value={session.store}>{children}</PreviewStoreContext></Session>;
 }
 
 type Mode = "hover" | "explicit";
@@ -57,8 +57,8 @@ export function PreviewCard({ media, children, compact = false, className }: {
 }) {
   const { t } = useI18n();
   const session = useContext(Session)!;
-  const { store } = session;
   const id = media.anilistId;
+  const { store, title, observe } = useTitleState(id);
   const value = useSyncExternalStore(store.subscribe, () => store.get(id), () => undefined);
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -108,7 +108,9 @@ export function PreviewCard({ media, children, compact = false, className }: {
     };
   }, [close]);
 
-  const state = value?.list?.state;
+  const state = title?.state;
+  const Icon = WATCHLIST_ICONS[state ?? "none"];
+  const stateLabel = state ? t(WATCHLIST_LABEL_KEYS[state]) : undefined;
   return (
     <div
       ref={card}
@@ -133,10 +135,12 @@ export function PreviewCard({ media, children, compact = false, className }: {
     >
       {children}
       <button
+        ref={observe}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={!!mode}
-        aria-label={[t("preview.open", { title: media.title }), state && t(WATCHLIST_LABEL_KEYS[state])].filter(Boolean).join(", ")}
+        aria-label={[t("preview.open", { title: media.title }), stateLabel].filter(Boolean).join(", ")}
+        title={stateLabel}
         onClick={() => mode === "explicit" ? close() : show("explicit")}
         className={cn(
           "absolute right-0 grid size-10 place-items-center rounded-full transition-opacity duration-150",
@@ -144,12 +148,8 @@ export function PreviewCard({ media, children, compact = false, className }: {
           !state && !compact && "opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 any-pointer-coarse:opacity-100",
         )}
       >
-        <span className="glass grid size-7 place-items-center rounded-full border border-line-strong">
-          {state ? (
-            <span className={cn("grid size-5 place-items-center rounded-full text-surface-0", stateColors[state])} title={t(WATCHLIST_LABEL_KEYS[state])}>
-              <Plus aria-hidden className="size-4" />
-            </span>
-          ) : <Plus aria-hidden className="size-4" />}
+        <span className={cn("glass grid size-7 place-items-center rounded-full border border-line-strong", state && [stateColors[state], "text-surface-0"])}>
+          <Icon aria-hidden className="size-4" />
         </span>
       </button>
       {mode && (

@@ -515,10 +515,10 @@ type Reverse = z.infer<typeof ReverseSchema>;
  * `{ anilistId: null }` = negativo valido (AniZip non lo conosce);
  * `undefined` = mai calcolato. Le voci di prima del task 014 (altra forma) non valgono.
  */
-export function cachedReverse(externalId: string): Reverse | undefined {
+export function cachedReverse(externalId: string, { localFallback = true } = {}): Reverse | undefined {
   const parsed = ReverseSchema.safeParse(kvGet<unknown>(reverseKey(externalId)));
   if (!parsed.success) return undefined;
-  return parsed.data.anilistId === null ? { anilistId: linkedAnilistId(externalId) } : parsed.data;
+  return localFallback && parsed.data.anilistId === null ? { anilistId: linkedAnilistId(externalId) } : parsed.data;
 }
 
 /**
@@ -541,7 +541,7 @@ export const EXTERNAL_ID = /^(tv|movie):[1-9]\d{0,9}$/;
  * `?themoviedb_id=` dà una sola voce AniList, di solito la prima stagione.
  * In `kv_cache` (`totally:rev:<externalId>`) per 7 giorni, anche il negativo
  * (404 di AniZip o nessun AniList); errori di rete, 5xx e 429 mai. Si calcola
- * solo per un titolo mostrato o aperto, mai per tutta la libreria.
+ * per un titolo mostrato o aperto. L'indice delle card usa la coda lazy.
  */
 export function reverseAnilist(externalId: string, options: { refresh?: boolean } = {}): Promise<number | null> {
   if (options.refresh) kvDelete(reverseKey(externalId));

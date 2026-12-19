@@ -29,7 +29,7 @@ async function TitleActions({ user, detail, mediaId }: { user: User; detail: Med
   const { anilistId, title } = detail;
   const [next, list, manual, { t }] = await Promise.all([
     nextEpisodeFor(user, anilistId).catch(() => ({ episode: 1, resume: false })),
-    getTitleState(user, anilistId).catch(() => ({ state: null, extraOnly: false })),
+    getTitleState(user, anilistId).catch(() => undefined),
     manualLinkOf(user, anilistId).catch(() => null),
     getI18n(),
   ]);
@@ -43,8 +43,8 @@ async function TitleActions({ user, detail, mediaId }: { user: User; detail: Med
           </Link>
         </Button>
       )}
-      <AddToListMenu mediaId={mediaId} state={list.state} extraOnly={list.extraOnly} variant="compact" />
-      <LinkToTotally anilistId={anilistId} query={title} extraOnly={list.extraOnly} manual={manual} />
+      <AddToListMenu mediaId={mediaId} anilistId={anilistId} state={list?.state} extraOnly={list?.extraOnly} variant="compact" />
+      <LinkToTotally anilistId={anilistId} query={title} extraOnly={list?.extraOnly ?? false} manual={manual} />
     </>
   );
 }

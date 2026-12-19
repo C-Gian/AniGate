@@ -270,9 +270,9 @@ function pumpCatalog(): void {
   });
 }
 
-function inCatalogQueue<T>(priority: CatalogPriority, run: () => Promise<T>): Promise<T> {
+export function inCatalogQueue<T>(priority: CatalogPriority, run: () => Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    state().catalog[priority].push(() => run().then(resolve, reject));
+    state().catalog[priority].push(() => Promise.resolve().then(run).then(resolve, reject));
     pumpCatalog();
   });
 }

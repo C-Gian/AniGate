@@ -25,8 +25,10 @@ import { enqueue } from "./totally/outbox";
 import { cachedRead, invalidateRead, invalidateReadPrefix } from "./totally/read-cache";
 import type { LibraryItem, TotallyStatus } from "./totally/schemas";
 import { getUserSetting, setUserSetting } from "./user-settings";
+import { forgetTitleLink, rememberTitleState, refreshTitleStates, STATUS_TO_STATE, type TitleState } from "./watchlist-index";
 
 export { isWatchlistState, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+export type { TitleState } from "./watchlist-index";
 
 /**
  * Watchlist su To:Tally (task 013, corretta nel task 014).
@@ -38,17 +40,10 @@ export { isWatchlistState, WATCHLIST_STATES, type WatchlistState } from "@/lib/w
  * - Solo i titoli senza ID TMDB (`kind: "none"`) vanno nella extra-watchlist
  *   del modulo AniGate (privata, niente "On hold"); gli episodi non abbinati
  *   non cambiano nulla.
- * - Nessuna funzione legge tutta la libreria: ogni pagina chiede solo quello
- *   che mostra (un titolo, un `lookup`, i conteggi, una pagina da 50).
+ * - Le letture destinate alle pagine sono puntuali. L'indice delle card si
+ *   aggiorna in background.
  */
 
-const STATUS_TO_STATE: Record<TotallyStatus, WatchlistState> = {
-  inProgress: "watching",
-  planned: "planning",
-  completed: "completed",
-  onHold: "onhold",
-  dropped: "dropped",
-};
 const STATE_TO_STATUS: Record<WatchlistState, TotallyStatus> = {
   watching: "inProgress",
   planning: "planned",
@@ -56,9 +51,6 @@ const STATE_TO_STATUS: Record<WatchlistState, TotallyStatus> = {
   onhold: "onHold",
   dropped: "dropped",
 };
-
-/** Stato di un titolo e se è "solo AniGate" (senza ID TMDB: niente "On hold"). */
-export type TitleState = { state: WatchlistState | null; extraOnly: boolean };
 
 const noTmdb = (m: Mapping) => m.kind === "none" || !m.externalId;
 
@@ -85,6 +77,7 @@ const entryKey = (externalId: string) => `entry:${externalId}`;
 /** Voce della libreria di un solo titolo (`GET /library/by-catalog`), o null. */
 const entryFor = (user: User, externalId: string) => cachedRead(user, entryKey(externalId), () => libraryByCatalog(callerOf(user), externalId));
 const extraList = (user: User) => cachedRead(user, "extra", () => getExtraWatchlist(callerOf(user)));
+export const refreshWatchlistIndex = (user: User) => refreshTitleStates(user, () => extraList(user));
 
 /** Episodi visti (trackingId) di una voce: cambiano solo con l'attività della voce. */
 async function watchedOf(user: User, item: LibraryItem): Promise<Set<string>> {
@@ -100,12 +93,27 @@ async function watchedOf(user: User, item: LibraryItem): Promise<Set<string>> {
 export async function getTitleState(user: User, anilistId: number): Promise<TitleState> {
   const [mapping, extras] = await Promise.all([mappingOf(user, anilistId), extraList(user)]);
   const extra = extras.find((e) => e.anilistId === anilistId);
-  if (noTmdb(mapping)) return { state: extra && isWatchlistState(extra.state) ? extra.state : null, extraOnly: true };
-  if (extra) await moveExtraToLibrary(callerOf(user), user, anilistId, mapping.externalId as string, extra.state).catch((error: unknown) => {
-    logProblem("totally", "Spostamento nella libreria non riuscito", { anilistId, ...problemContext(error) });
-  });
-  const entry = await entryFor(user, mapping.externalId as string);
-  return { state: entry ? STATUS_TO_STATE[entry.status] : null, extraOnly: false };
+  const extraState = extra && isWatchlistState(extra.state) ? extra.state : null;
+  const externalId = noTmdb(mapping) ? null : mapping.externalId;
+  if (!externalId) {
+    rememberTitleState(user, anilistId, null, extraState);
+    return { state: extraState, extraOnly: true };
+  }
+  if (extra) {
+    try {
+      await moveExtraToLibrary(callerOf(user), user, anilistId, externalId, extra.state);
+    } catch (error) {
+      logProblem("totally", "Spostamento nella libreria non riuscito", { anilistId, ...problemContext(error) });
+      if (extraState) {
+        rememberTitleState(user, anilistId, null, extraState);
+        return { state: extraState, extraOnly: true };
+      }
+    }
+  }
+  const entry = await entryFor(user, externalId);
+  const state = entry ? STATUS_TO_STATE[entry.status] : null;
+  rememberTitleState(user, anilistId, externalId, state);
+  return { state, extraOnly: false };
 }
 
 /** Titolo e stato di una voce della libreria (pagina `/totally/open/<externalId>`), o null. */
@@ -311,6 +319,7 @@ export async function applyWatchlistState(
     if (automatic) {
       const current = (await getExtraWatchlist(caller)).find((e) => e.anilistId === anilistId)?.state;
       if (current === "watching" || current === "completed") {
+        rememberTitleState(user, anilistId, null, current);
         invalidateRead(user, "extra");
         return { where: "extra" };
       }
@@ -318,38 +327,41 @@ export async function applyWatchlistState(
     if (state === "none") await deleteExtraWatchlist(caller, anilistId);
     else if (!isExtraState(state)) throw new OnHoldNotAllowedError();
     else await putExtraWatchlist(caller, anilistId, state);
+    rememberTitleState(user, anilistId, null, state === "none" ? null : state);
     invalidateUser(user);
     return { where: "extra" };
   }
   const externalId = mapping.externalId as string;
   const inExtra = (await getExtraWatchlist(caller)).find((e) => e.anilistId === anilistId);
   const entry = await libraryByCatalog(caller, externalId);
-  let actual: WatchlistState | undefined;
+  let actual: WatchlistState | null = null;
   if (state === "none") {
     if (entry) await deleteLibraryItem(caller, entry.id);
   } else {
     const status = STATE_TO_STATUS[state as WatchlistState];
     let item = entry;
     if (automatic && !item && inExtra?.state === "completed") {
+      rememberTitleState(user, anilistId, null, "completed");
       invalidateUser(user, externalId);
       return { where: "library" };
     }
     if (!item) {
       const added = await addToLibrary(caller, externalId, status);
-      item = added.created ? null : added.item;
+      item = added.item;
     }
+    actual = STATUS_TO_STATE[item.status];
     if (item && item.status !== status && (!automatic || item.status !== "completed")) {
       if (!automatic) await leaveCompleted(caller, item, externalId, status);
-      await setLibraryStatus(caller, item.id, status);
-      const after = await libraryByCatalog(caller, externalId);
-      if (after && after.status !== status) actual = STATUS_TO_STATE[after.status];
+      const after = await setLibraryStatus(caller, item.id, status) ?? await libraryByCatalog(caller, externalId);
+      actual = STATUS_TO_STATE[after?.status ?? status];
     }
   }
   if (inExtra) {
     await deleteExtraWatchlist(caller, anilistId);
   }
+  rememberTitleState(user, anilistId, externalId, actual);
   invalidateUser(user, externalId);
-  return { where: "library", actual };
+  return { where: "library", actual: actual && actual !== state ? actual : undefined };
 }
 
 /** Esito di una scrittura dell'utente, mostrato sotto il menu o sul controllo. */
@@ -417,8 +429,12 @@ export async function markEpisodeWatched(caller: Caller, user: { id: string }, a
   const externalId = mapping.externalId as string;
   let entry = await libraryByCatalog(caller, externalId);
   if (!entry && watched) entry = (await addToLibrary(caller, externalId, "inProgress")).item;
-  if (entry && watched && (await watchedEpisodeIds(caller, entry.id)).includes(ep.trackingId)) return true;
-  if (entry) await setEpisodesWatched(caller, entry.id, [ep.trackingId], watched);
+  if (entry && (!watched || !(await watchedEpisodeIds(caller, entry.id)).includes(ep.trackingId))) {
+    await setEpisodesWatched(caller, entry.id, [ep.trackingId], watched);
+    // Il tracking può cambiare lo stato della serie in To:Tally.
+    entry = await libraryByCatalog(caller, externalId);
+  }
+  rememberTitleState(user, anilistId, externalId, entry ? STATUS_TO_STATE[entry.status] : null);
   invalidateUser(user, externalId);
   return true;
 }
@@ -518,7 +534,8 @@ export async function setManualLink(user: User, anilistId: number, externalId: s
     await setUserSetting(user, tmdbLinkKey(anilistId), externalId ?? undefined);
     const mapping = await getMapping(callerOf(user), anilistId, { refresh: true, priority: "user", manual: externalId });
     invalidateUser(user, mapping.externalId);
-    if (!noTmdb(mapping)) await getTitleState(user, anilistId);
+    if (noTmdb(mapping)) forgetTitleLink(user, anilistId);
+    else await getTitleState(user, anilistId);
     return { result: noTmdb(mapping) ? "localOnly" : "saved" };
   } catch (error) {
     logProblem("totally", "Collegamento manuale non salvato", { anilistId, ...problemContext(error) });

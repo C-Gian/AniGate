@@ -1,3 +1,5 @@
+import { Check, Clock, Pause, Play, Plus, X } from "lucide-react";
+
 /**
  * Le 5 liste della watchlist, le stesse di To:Tally con gli stessi nomi
  * dell'app (task 014), nell'ordine delle schede. Solo dati: usabile anche dai
@@ -24,6 +26,23 @@ export const WATCHLIST_LABEL_KEYS = {
   onhold: "list.state.onhold",
   dropped: "list.state.dropped",
 } as const satisfies Record<WatchlistState, string>;
+
+export const stateColors = {
+  watching: "bg-brand",
+  planning: "bg-info",
+  completed: "bg-success",
+  onhold: "bg-warning",
+  dropped: "bg-danger",
+} as const satisfies Record<WatchlistState, string>;
+
+export const WATCHLIST_ICONS = {
+  none: Plus,
+  watching: Play,
+  planning: Clock,
+  completed: Check,
+  onhold: Pause,
+  dropped: X,
+} as const;
 
 export function isWatchlistState(v: unknown): v is WatchlistState {
   return typeof v === "string" && (WATCHLIST_STATES as readonly string[]).includes(v);
