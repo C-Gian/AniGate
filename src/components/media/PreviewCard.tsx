@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useI18n } from "@/components/i18n/I18nProvider";
-import { stateColors, WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS } from "@/lib/watchlist-states";
+import { WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS } from "@/lib/watchlist-states";
 import { cn } from "@/lib/utils";
 import { PreviewPanel } from "./PreviewPanel";
 import { createPreviewStore, PreviewStoreContext, useTitleState, type CardHint } from "./preview-store";
@@ -148,7 +148,7 @@ export function PreviewCard({ media, children, compact = false, className }: {
           !state && !compact && "opacity-0 group-hover/preview:opacity-100 focus-visible:opacity-100 any-pointer-coarse:opacity-100",
         )}
       >
-        <span className={cn("glass grid size-7 place-items-center rounded-full border border-line-strong", state && [stateColors[state], "text-surface-0"])}>
+        <span className={cn("grid size-7 place-items-center rounded-full border border-line-strong text-white", compact ? "bg-glass" : "glass")}>
           <Icon aria-hidden className="size-4" />
         </span>
       </button>

@@ -388,6 +388,8 @@ export const en = {
   "player.episodeNavigation": "Episode navigation",
   "player.previous": "Previous episode",
   "player.next": "Next episode",
+  "player.previousShort": "Prev",
+  "player.nextShort": "Next",
   "player.episodeShort": "Ep. {n}",
   "player.saveFailed": "Could not save your progress. Try again.",
   "continue.remove": "Remove {title} from Continue watching",

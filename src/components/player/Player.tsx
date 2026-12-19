@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 
 /** Pulsanti dei controlli sopra il video (task 007): bianchi su scrim scuro. */
 const CTL = "size-8 rounded-full text-white hover:bg-white/15 hover:text-white sm:size-9";
+const EPISODE_CTL = "h-8 gap-1 rounded-full px-2 text-caption text-white hover:bg-white/15 hover:text-white sm:h-9";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -889,16 +890,6 @@ export function Player({
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? t("player.pause") : t("player.play")} data-testid="play-toggle">
               {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
             </Button>
-            <Button type="button" variant="ghost" size="icon-sm" className={CTL} disabled={!previousHref}
-              onClick={() => navigateEpisode.current?.("previous")} aria-label={t("player.previous")}
-              title={previousHref ? t("player.episodeShort", { n: episode - 1 }) : undefined}>
-              <SkipBack aria-hidden />
-            </Button>
-            <Button type="button" variant="ghost" size="icon-sm" className={CTL} disabled={!nextHref}
-              onClick={() => navigateEpisode.current?.("next")} aria-label={t("player.next")}
-              title={nextEpisode ? t("player.episodeShort", { n: nextEpisode }) : undefined}>
-              <SkipForward aria-hidden />
-            </Button>
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? t("player.unmute") : t("player.mute")}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
@@ -915,7 +906,21 @@ export function Player({
             <span className="px-2 font-mono text-caption font-semibold text-white/90 tabular-nums" data-testid="player-time">
               {formatSeconds(Math.floor(time))} / {formatSeconds(Math.floor(duration))}
             </span>
-            <div className="ml-auto flex items-center gap-0.5">
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-0.5">
+              <div role="group" aria-label={t("player.episodeNavigation")} className="flex items-center gap-0.5">
+                <Button type="button" variant="ghost" size="sm" className={EPISODE_CTL} disabled={!previousHref}
+                  onClick={() => navigateEpisode.current?.("previous")} aria-label={t("player.previous")}
+                  title={previousHref ? t("player.episodeShort", { n: episode - 1 }) : undefined}>
+                  {t("player.previousShort")}
+                  <SkipBack aria-hidden />
+                </Button>
+                <Button type="button" variant="ghost" size="sm" className={EPISODE_CTL} disabled={!nextHref}
+                  onClick={() => navigateEpisode.current?.("next")} aria-label={t("player.next")}
+                  title={nextEpisode ? t("player.episodeShort", { n: nextEpisode }) : undefined}>
+                  {t("player.nextShort")}
+                  <SkipForward aria-hidden />
+                </Button>
+              </div>
               <Button variant="ghost" size="icon-sm" className={cn(CTL, "relative")} onClick={() => seekBy(-SEEK_STEP)} aria-label={t("player.backStep", { n: SEEK_STEP })}>
                 <Undo2 aria-hidden className="-translate-y-0.5" />
                 <span aria-hidden className="absolute right-1 bottom-1 rounded bg-black px-0.5 text-micro leading-none">{SEEK_STEP}</span>

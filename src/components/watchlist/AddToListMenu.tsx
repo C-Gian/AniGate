@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { MessageKey } from "@/i18n";
-import { stateColors, WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import { WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
 import { useTitleState } from "@/components/media/preview-store";
 
 type Outcome = Awaited<ReturnType<typeof setWatchlistStateAction>>;
@@ -104,11 +104,6 @@ export function AddToListMenu({
     });
   const text = current ? t(WATCHLIST_LABEL_KEYS[current]) : t("list.add");
   const Icon = WATCHLIST_ICONS[current ?? "none"];
-  const icon = (
-    <span className={cn("inline-grid size-5 shrink-0 place-items-center rounded-full", current && [stateColors[current], "text-surface-0"])}>
-      <Icon aria-hidden className="size-3.5" />
-    </span>
-  );
   return (
     <span ref={observe} className="relative inline-flex">
       <DropdownMenu>
@@ -120,9 +115,9 @@ export function AddToListMenu({
               disabled={pending}
               data-testid={testId}
               title={text}
-              className={cn("size-11.5 rounded-sm", current && "border-brand bg-brand-soft")}
+              className="size-11.5 rounded-sm text-white hover:bg-black/80 aria-expanded:bg-black/80"
             >
-              {icon}
+              <Icon aria-hidden className="size-4.5" />
               <span className="sr-only">{text}</span>
             </Button>
           ) : variant === "compact" ? (
@@ -132,14 +127,11 @@ export function AddToListMenu({
               disabled={pending}
               data-testid={testId}
               title={text}
-              className={cn(
-                "h-7 gap-1.5 rounded-full border border-line px-2.5 text-caption font-semibold text-ink-muted hover:text-ink",
-                current && "border-brand bg-brand-soft text-ink hover:bg-brand-soft",
-              )}
+              className="h-7 gap-1.5 rounded-full border border-line-strong bg-glass px-2.5 text-caption font-semibold text-white hover:bg-black/80 hover:text-white aria-expanded:bg-black/80 aria-expanded:text-white"
             >
-              {icon}
+              <Icon aria-hidden className="size-3.5" />
               {text}
-              <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
+              <ChevronDown aria-hidden className="size-3.5 text-white/70" />
             </Button>
           ) : (
             <Button
@@ -147,11 +139,11 @@ export function AddToListMenu({
               disabled={pending}
               data-testid={testId}
               title={text}
-              className={cn(current && "border-brand bg-brand-soft hover:bg-brand-soft")}
+              className="border-line-strong bg-glass text-white hover:bg-black/80 aria-expanded:bg-black/80"
             >
-              {icon}
+              <Icon aria-hidden />
               {text}
-              <ChevronDown aria-hidden className="text-ink-muted" />
+              <ChevronDown aria-hidden className="text-white/70" />
             </Button>
           )}
         </DropdownMenuTrigger>
@@ -161,7 +153,7 @@ export function AddToListMenu({
             {WATCHLIST_STATES.map((s) => {
               const off = (title?.extraOnly ?? extraOnly) && s === "onhold";
               return (
-                <DropdownMenuRadioItem key={s} value={s} disabled={off} title={off ? t("list.onHoldUnavailable") : undefined}>
+                <DropdownMenuRadioItem key={s} value={s} disabled={off} indicatorClassName="bg-white" title={off ? t("list.onHoldUnavailable") : undefined}>
                   {t(WATCHLIST_LABEL_KEYS[s])}
                 </DropdownMenuRadioItem>
               );

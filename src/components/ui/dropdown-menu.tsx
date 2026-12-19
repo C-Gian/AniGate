@@ -72,8 +72,9 @@ function DropdownMenuRadioGroup(props: React.ComponentProps<typeof DropdownMenuP
 function DropdownMenuRadioItem({
   className,
   children,
+  indicatorClassName,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & { indicatorClassName?: string }) {
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
@@ -82,7 +83,7 @@ function DropdownMenuRadioItem({
     >
       <span className="pointer-events-none absolute left-2.5 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <span className="block size-2 rounded-full bg-brand" />
+          <span className={cn("block size-2 rounded-full bg-brand", indicatorClassName)} />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}

@@ -386,6 +386,8 @@ export const it: Messages = {
   "player.episodeNavigation": "Navigazione episodi",
   "player.previous": "Episodio precedente",
   "player.next": "Episodio successivo",
+  "player.previousShort": "Prev",
+  "player.nextShort": "Next",
   "player.episodeShort": "Ep. {n}",
   "player.saveFailed": "Impossibile salvare il progresso. Riprova.",
   "continue.remove": "Togli {title} da Continua a guardare",

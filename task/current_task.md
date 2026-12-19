@@ -19,13 +19,14 @@ ha la sua icona (`library_status_selector.dart`):
 | On hold | `pause` | `Pause` |
 | Dropped | `close` | `X` |
 
-- **Una sola mappa** stato → icona (insieme a etichette e colori già esistenti, es. in
+- **Una sola mappa** stato → icona (insieme alle etichette già esistenti, es. in
   `src/lib/watchlist-states.ts`), usata da **tutti** i punti dove oggi c'è il meccanismo
   "+": card con anteprima (`PreviewCard`), riquadri di **stagioni e correlati**
   (`RelatedMedia`), righe/griglie della home, ricerca, schedule, top anime, menu
   "Aggiungi alla lista" (`AddToListMenu`, comprese le varianti `hero`/compatte che oggi
   mostrano `Check`), i 5 pulsanti di stato del pannello di anteprima, pagina dettaglio e
-  pagina watch. Colori di stato: quelli che AniGate usa già (`stateColors`).
+  pagina watch. Usa lo sfondo nero semitrasparente dei badge di voto ed episodio,
+  con icone bianche per tutti gli stati.
 - "+" **solo** se il titolo non è in nessuna lista (né libreria To:Tally né
   extra-watchlist). Se è in lista l'icona di stato è **sempre visibile** (non solo al
   passaggio del mouse) e il suo `title`/`aria-label` dice lo stato.
@@ -90,8 +91,9 @@ apposta con `if (e.key === " " && e.target instanceof HTMLButtonElement) return;
 
 ## 4. Precedente/Successivo di nuovo **dentro** il player, senza perdere lo schermo intero
 Gian ci ha ripensato rispetto al task 016/017: Precedente e Successivo tornano **nei
-controlli del player** (accanto a play/volume, a sinistra; icone `SkipBack`/`SkipForward`
-con tooltip "Ep. N"), visibili anche a schermo intero; disattivati se non c'è un episodio
+controlli del player**. I pulsanti "Prev" e "Next" con le icone `SkipBack` e `SkipForward`
+aprono il gruppo di destra e hanno tooltip "Ep. N". Sono visibili anche a schermo intero
+e disattivati se non c'è un episodio
 precedente/successivo (o se il successivo non è ancora uscito, task 016). Nella barra
 sotto il player restano Auto play, Auto next, Auto skip e "Prossimo episodio"; da lì
 Precedente/Successivo si tolgono.
@@ -121,10 +123,10 @@ parte a schermo intero, e lo stesso con Auto next a fine episodio.
 
 ## Esito
 
-1. **Stato di lista.** Card, anteprime e menu usano la stessa mappa di icone e colori. Il browser chiede gli stati dei titoli visibili in blocchi da 50 e aggiorna lo store condiviso. La rotta risponde dalla cache SQLite. L'indice per utente si aggiorna in background ogni cinque minuti quando viene consultato con cache scaduta. Le traduzioni inverse mancanti passano per la coda lazy. Le letture puntuali e le scritture aggiornano la singola voce, anche quando il player passa a Watching o To:Tally ricalcola Completed.
+1. **Stato di lista.** Card, anteprime e menu usano la stessa mappa di icone, bianche su fondo scuro semitrasparente. Il browser chiede gli stati dei titoli visibili in blocchi da 50 e aggiorna lo store condiviso. La rotta risponde dalla cache SQLite. L'indice per utente si aggiorna in background ogni cinque minuti quando viene consultato con cache scaduta. Le traduzioni inverse mancanti passano per la coda lazy. Le letture puntuali e le scritture aggiornano la singola voce, anche quando il player passa a Watching o To:Tally ricalcola Completed.
 2. **Salti da 10 secondi.** Col focus sulla timeline, il gestore precedente saltava le frecce perché il controllo è un input. Il browser usava quindi il passo nativo di 1 secondo. Anche l'auto skip poteva sovrascrivere una posizione appena scelta dentro la sigla. Ora pulsanti, frecce, J e L applicano ogni pressione all'ultimo obiettivo di seek. Il cursore lo mostra subito e il seek resta pendente fino alla conferma del video.
 3. **Spazio e K.** Play/pausa intercetta la pressione in capture e sopprime il rilascio corrispondente. Una pressione prolungata fa un solo toggle. I campi di testo e i menu conservano i propri comandi. I clic del mouse lasciano libero il focus del pulsante, mentre il focus da tastiera resta visibile.
-4. **Navigazione episodi.** Precedente e Successivo sono accanto a play/volume. Il layout di `/watch/[anilistId]` possiede il nodo a schermo intero, che sopravvive al cambio di `[episode]`. Cambiano il video, l'URL, l'elenco degli episodi e la riga dei server. Il player salva la posizione prima di navigare e Successivo conserva il flusso di marcatura come visto.
+4. **Navigazione episodi.** I pulsanti con testo e icona Prev e Next aprono il gruppo a destra, prima dei salti di 10 secondi. Il layout di `/watch/[anilistId]` possiede il nodo a schermo intero, che sopravvive al cambio di `[episode]`. Cambiano il video, l'URL, l'elenco degli episodi e la riga dei server. Il player salva la posizione prima di navigare e Next conserva il flusso di marcatura come visto.
 
 ### Misure e verifiche
 

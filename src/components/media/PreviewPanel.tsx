@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { outcomeText } from "@/components/watchlist/AddToListMenu";
 import { animeHref } from "@/lib/links";
 import { cn } from "@/lib/utils";
-import { stateColors, WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
+import { WATCHLIST_ICONS, WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
 import { ScoreBadge } from "./ScoreBadge";
 import type { CardHint, Preview, PreviewStore } from "./preview-store";
 
@@ -34,11 +34,12 @@ function ListActions({ value, store }: { value: Preview; store: PreviewStore }) 
     }
   }
   if (!list) return null;
+  const StateIcon = WATCHLIST_ICONS[list.state ?? "none"];
   return (
     <div className="space-y-2 border-t border-line pt-3" aria-busy={pending}>
       <div className="flex items-center justify-between gap-1">
-        <p className="flex items-center gap-2 text-body-sm font-semibold" aria-live="polite">
-          {list.state && <span className={cn("size-2 rounded-full", stateColors[list.state])} />}
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-glass px-2.5 py-1 text-caption font-semibold text-white" aria-live="polite">
+          <StateIcon aria-hidden className="size-3.5" />
           {list.state ? t(WATCHLIST_LABEL_KEYS[list.state]) : t("preview.none")}
         </p>
         {list.state && (
@@ -58,8 +59,8 @@ function ListActions({ value, store }: { value: Preview; store: PreviewStore }) 
               title={off ? t("list.onHoldUnavailable") : undefined}
               onClick={() => choose(state)}
               className={cn(
-                "inline-flex min-h-8 items-center justify-center gap-1 rounded-full border border-line-strong px-2.5 text-caption font-semibold transition-colors duration-150 disabled:opacity-40 pointer-coarse:min-h-10",
-                active ? [stateColors[state], "text-surface-0"] : "bg-surface-200 hover:bg-surface-400",
+                "inline-flex min-h-8 items-center justify-center gap-1 rounded-full border bg-glass px-2.5 text-caption font-semibold text-white transition-colors duration-150 hover:bg-black/80 disabled:opacity-40 pointer-coarse:min-h-10",
+                active ? "border-white/60" : "border-line-strong",
               )}>
               <Icon aria-hidden className="size-3.5" />
               {t(WATCHLIST_LABEL_KEYS[state])}

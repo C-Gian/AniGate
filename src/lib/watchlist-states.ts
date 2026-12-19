@@ -27,14 +27,6 @@ export const WATCHLIST_LABEL_KEYS = {
   dropped: "list.state.dropped",
 } as const satisfies Record<WatchlistState, string>;
 
-export const stateColors = {
-  watching: "bg-brand",
-  planning: "bg-info",
-  completed: "bg-success",
-  onhold: "bg-warning",
-  dropped: "bg-danger",
-} as const satisfies Record<WatchlistState, string>;
-
 export const WATCHLIST_ICONS = {
   none: Plus,
   watching: Play,
