@@ -22,7 +22,7 @@ import { WATCHLIST_LABEL_KEYS, WATCHLIST_STATES, type WatchlistState } from "@/l
 type Outcome = Awaited<ReturnType<typeof setWatchlistStateAction>>;
 
 /** Testo breve dell'esito di una scrittura (task 014, punto 6). */
-function outcomeText(o: Outcome, t: (key: MessageKey, vars?: Record<string, string | number>) => string): { text: string; error: boolean } | null {
+export function outcomeText(o: Outcome, t: (key: MessageKey, vars?: Record<string, string | number>) => string): { text: string; error: boolean } | null {
   switch (o.result) {
     // Task 015: se va tutto bene nessun messaggio, cambia solo lo stato.
     case "serverState":

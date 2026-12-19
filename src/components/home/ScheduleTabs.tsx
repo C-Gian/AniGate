@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronDown } from "lucide-react";
 import Image from "next/image";
+import { PreviewCard } from "@/components/media/PreviewCard";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { loadMoreScheduleAction } from "@/app/_actions";
@@ -105,12 +106,12 @@ export function ScheduleTabs({ days, nowIso }: { days: ScheduleDay[]; nowIso: st
                         <span className="relative h-14.5 w-10.5 overflow-hidden rounded-sm bg-surface-200">
                           {it.coverUrl && <Image src={it.coverUrl} alt="" fill sizes="42px" className="object-cover" />}
                         </span>
-                        <span className="min-w-0">
+                        <PreviewCard media={it} compact className="pr-10">
                           <Link href={animeHref(it.anilistId)} className="block truncate text-title-sm text-ink hover:underline">
                             {it.title}
                           </Link>
                           <span className="mt-0.5 block text-caption text-ink-subtle">{t("common.episodeN", { n: it.episode })}</span>
-                        </span>
+                        </PreviewCard>
                         <span
                           className={cn(
                             "col-start-3 text-body-sm whitespace-nowrap sm:col-start-auto sm:text-right",

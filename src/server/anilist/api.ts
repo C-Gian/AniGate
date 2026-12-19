@@ -2,7 +2,7 @@ import { logProblem, problemContext } from "../log";
 import { z } from "zod";
 import { kvGet, kvSet } from "../cache";
 import { searchLocalCatalog } from "../catalog";
-import { upsertMany, upsertMedia } from "../media";
+import { getMediaByAnilistId, upsertMany, upsertMedia } from "../media";
 import { DAY, HOUR, isoIn, nowIso } from "../time";
 import * as Q from "./queries";
 import {
@@ -12,6 +12,7 @@ import {
   DetailDataSchema,
   DurationsDataSchema,
   GenresDataSchema,
+  HeroDataSchema,
   HomeDataSchema,
   ListDataSchema,
   ScheduleDataSchema,
@@ -24,7 +25,8 @@ import {
   type RelNodeRaw,
   type TrendRowRaw,
 } from "./schemas";
-import { ANILIST_TTL, AniListError, anilistQuery, STALE_KEEP_MS, type AniListDeps } from "./transport";
+import { seasonLabels } from "@/lib/seasons";
+import { latestKeyFor, ANILIST_TTL, AniListError, anilistQuery, STALE_KEEP_MS, type AniListDeps } from "./transport";
 import type {
   AiringItem,
   HeroItem,
@@ -619,6 +621,31 @@ const StoredSchema = z.object({
   ),
   freshUntil: z.string(),
 });
+
+// Solo lettura: l'anteprima non avvia né aggiorna la catena delle stagioni.
+export function cachedSeasons(id: number) {
+  const cached = StoredSchema.safeParse(kvGet<unknown>(franchiseKey(id)));
+  if (!cached.success) return null;
+  const labels = seasonLabels(cached.data.items);
+  const label = labels.get(id);
+  const count = [...labels.values()].filter((item) => item.kind === "season").length;
+  return label?.kind === "season" ? { number: label.number, count } : null;
+}
+
+/** Riusa la sinossi del dettaglio o dell'hero senza caricare le liste della home. */
+export async function previewInfo(id: number) {
+  const row = getMediaByAnilistId(id);
+  if (row) {
+    const home = kvGet<{ data?: { hero?: unknown } }>(latestKeyFor(Q.HOME, {}));
+    const hero = HeroDataSchema.safeParse({ Page: home?.data?.hero });
+    const item = hero.success ? hero.data.Page.media.find((m) => m.id === id && !m.isAdult) : undefined;
+    if (item?.description) return { mediaId: row.id, media: toCard(item), description: plainText(item.description) };
+  }
+  const result = await getAnimeDetail(id);
+  if (!result) return null;
+  const { description, title, anilistId, format, status, seasonYear, score, genres, nextEpisode, episodes } = result.detail;
+  return { mediaId: result.mediaId, media: { title, anilistId, format, status, seasonYear, score, genres, nextEpisode, episodes }, description };
+}
 
 const franchiseKey = (anilistId: number) => `franchise:${anilistId}`;
 

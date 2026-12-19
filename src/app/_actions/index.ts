@@ -115,13 +115,18 @@ export async function discardPlaybackAction(mediaId: number, episode: number): P
  * To:Tally (anche dall'app, con gli episodi visti): serve `confirmed`.
  * Restituisce l'esito, che il menu mostra sotto di sé.
  */
-export async function setWatchlistStateAction(mediaId: number, state: string, confirmed = false): Promise<WriteOutcome> {
+export async function setWatchlistStateAction(mediaId: number, state: string, confirmed = false, preview = false): Promise<WriteOutcome> {
   const user = await requireUser();
   const input = z.object({ mediaId: Id, state: z.enum([...WATCHLIST_STATES, "none"]), confirmed: z.boolean() }).parse({ mediaId, state, confirmed });
   const anilistId = getMediaById(input.mediaId)?.anilistId;
   if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
   const result = await setWatchlistState(user, anilistId, input.state, { confirmed: input.confirmed });
-  if (result.result !== "needsConfirm") revalidatePath("/", "layout");
+  if (result.result !== "needsConfirm") {
+    if (preview === true) {
+      revalidatePath(`/anime/${anilistId}`);
+      revalidatePath("/watchlist");
+    } else revalidatePath("/", "layout");
+  }
   return result;
 }
 

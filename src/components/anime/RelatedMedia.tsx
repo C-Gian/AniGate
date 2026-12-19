@@ -1,5 +1,6 @@
 "use client";
 
+import { PreviewCard } from "@/components/media/PreviewCard";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { FranchiseItem } from "@/server/anilist/api";
@@ -26,20 +27,22 @@ export function SeasonTiles({ items }: { items: FranchiseItem[] }) {
         const year = m.startDate?.slice(0, 4) ?? (m.seasonYear ? String(m.seasonYear) : null);
         return (
           <li key={m.anilistId} className="shrink-0 snap-start">
-            <Link
-              href={animeHref(m.anilistId)}
-              title={m.title}
-              aria-current={m.current ? "true" : undefined}
-              data-testid="season-tile"
-              className={cn(
-                "flex min-h-16 min-w-30 flex-col justify-center gap-0.5 rounded-md border px-4 py-2.5 transition-colors duration-150",
-                m.current ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface-200 text-ink-muted hover:border-line-strong hover:text-ink",
-              )}
-            >
-              <span className="text-body-sm font-bold text-ink">{text}</span>
-              <span className="text-caption">{year ?? "—"}</span>
-              <span className="sr-only">: {m.title}</span>
-            </Link>
+            <PreviewCard media={m} compact>
+              <Link
+                href={animeHref(m.anilistId)}
+                title={m.title}
+                aria-current={m.current ? "true" : undefined}
+                data-testid="season-tile"
+                className={cn(
+                  "flex min-h-16 min-w-30 flex-col justify-center gap-0.5 rounded-md border py-2.5 pr-10 pl-3 transition-colors duration-150",
+                  m.current ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface-200 text-ink-muted hover:border-line-strong hover:text-ink",
+                )}
+              >
+                <span className="text-body-sm font-bold text-ink">{text}</span>
+                <span className="text-caption">{year ?? "—"}</span>
+                <span className="sr-only">: {m.title}</span>
+              </Link>
+            </PreviewCard>
           </li>
         );
       })}
