@@ -189,7 +189,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       listState={listState.state}
       listExtraOnly={listState.extraOnly}
       link={{ anilistId, query: detail.title, manual }}
-      nextAiringAt={detail.nextEpisode?.airingAt ?? null}
+      nextAiring={detail.nextEpisode}
       suppressAutoplay={info}
     />
   );

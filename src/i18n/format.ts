@@ -35,10 +35,10 @@ export function createFormatters(locale: Locale, t: (key: MessageKey, vars?: Var
     },
     dateTime: (iso: string) => dateTime.format(new Date(iso)),
     slashDate,
-    /** "dd/MM/yyyy - HH:mm" in ora locale (prossimo episodio, task 009): uguale in tutte le lingue. */
+    /** "dd/MM/yyyy HH:mm" in ora locale: uguale in tutte le lingue. */
     slashDateTime(iso: string): string {
       const d = new Date(iso);
-      return `${slashDate(d)} - ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return `${slashDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     },
     weekdayShort: (d: Date) => weekdayShort.format(d),
     dayMonth: (d: Date) => dayMonth.format(d),

@@ -45,8 +45,8 @@ type Props = {
   listExtraOnly: boolean;
   /** Task 015: collegamento a To:Tally del titolo (query della ricerca = titolo; manuale se scelto a mano). */
   link: { anilistId: number; query: string; manual: string | null };
-  /** Uscita del prossimo episodio (ISO UTC), se AniList la conosce (task 009). */
-  nextAiringAt: string | null;
+  /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
+  nextAiring: { episode: number; airingAt: string } | null;
   /** Aperta dal pulsante Info (task 009): niente autoplay solo per questa apertura, la preferenza resta com'è. */
   suppressAutoplay?: boolean;
 };
@@ -87,7 +87,7 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
  * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
  * (stessa azione della watchlist, quindi sincronizzato).
  */
-export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, listExtraOnly, link, nextAiringAt, suppressAutoplay = false }: Props) {
+export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, listExtraOnly, link, nextAiring, suppressAutoplay = false }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
     autoplayNext: options.autoplayNext,
@@ -123,10 +123,13 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
           ))}
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-          {nextAiringAt && (
-            // Ora locale del PC, 24 ore (server e browser sono sulla stessa macchina).
-            <p className="text-caption font-semibold text-ink-muted" data-testid="next-episode" suppressHydrationWarning>
-              {t("player.nextEpisode", { date: f.slashDateTime(nextAiringAt) })}
+          {nextAiring && (
+            <p className="flex flex-wrap items-baseline gap-x-1.5" data-testid="next-episode">
+              <span className="text-caption text-ink-muted">{t("player.nextEpisode")}</span>
+              <span aria-hidden className="text-caption text-ink-muted">·</span>
+              <time dateTime={nextAiring.airingAt} className="text-body-sm font-semibold text-ink" suppressHydrationWarning>
+                {t("player.nextAiring", { n: nextAiring.episode, date: f.slashDateTime(nextAiring.airingAt) })}
+              </time>
             </p>
           )}
           <LinkToTotally anilistId={link.anilistId} query={link.query} extraOnly={listExtraOnly} manual={link.manual} />
