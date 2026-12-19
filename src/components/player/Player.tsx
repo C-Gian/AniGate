@@ -2,6 +2,7 @@
 
 import Hls, { type ErrorData } from "hls.js";
 import {
+  Captions,
   Maximize,
   Minimize,
   Pause,
@@ -19,7 +20,7 @@ import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@
 import { Button } from "@/components/ui/button";
 
 /** Pulsanti dei controlli sopra il video (task 007): bianchi su scrim scuro. */
-const CTL = "size-9 rounded-full text-white hover:bg-white/15 hover:text-white";
+const CTL = "size-8 rounded-full text-white hover:bg-white/15 hover:text-white sm:size-9";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,7 +84,7 @@ const SAVE_EVERY_MS = 5_000;
 const PREFETCH_AT = 0.8;
 /** Avanzamento massimo (s) tra due `timeupdate` contato come riproduzione: oltre è un salto (task 011). */
 const MAX_PLAY_STEP = 3;
-const SEEK_STEP = 10;
+const SEEK_STEP = 5;
 /** Auto skip: durata dell'opening saltata a partire da `openingAt`. */
 const SKIP_OPENING = 85;
 /** Task 008: in riproduzione i controlli (e le sorgenti) spariscono dopo 3 s senza mouse né tastiera. */
@@ -98,9 +99,8 @@ function isTyping(target: EventTarget | null): boolean {
 
 /**
  * Player HLS interno (SPEC §3.5–3.7, task 006) con controlli propri: play/pausa,
- * volume, tempo, ±10 s, impostazioni (qualità, velocità, sottotitoli), PiP,
- * schermo intero e scorciatoie da tastiera (non scritte, task 008). In alto a
- * sinistra le sorgenti. Controlli e sorgenti sono visibili in pausa, con il
+ * volume, tempo, salti, qualità, velocità, sottotitoli, PiP,
+ * schermo intero e scorciatoie da tastiera. I controlli sono visibili in pausa, con il
  * mouse sul video o usando la tastiera; in riproduzione spariscono dopo 3 s.
  * Carica solo path locali /api/proxy.
  */
@@ -578,12 +578,6 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? t("player.pause") : t("player.play")} data-testid="play-toggle">
               {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
             </Button>
-            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(-SEEK_STEP)} aria-label={t("player.back10")}>
-              <Undo2 aria-hidden />
-            </Button>
-            <Button variant="ghost" size="icon-sm" className={CTL} onClick={() => seekBy(SEEK_STEP)} aria-label={t("player.forward10")}>
-              <Redo2 aria-hidden />
-            </Button>
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? t("player.unmute") : t("player.mute")}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
             </Button>
@@ -595,12 +589,38 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
               step={0.05}
               value={muted ? 0 : volume}
               onChange={(e) => changeVolume(Number(e.target.value))}
-              className="h-1 w-20 cursor-pointer accent-ink"
+              className="hidden h-1 w-16 cursor-pointer accent-ink sm:block"
             />
             <span className="px-2 font-mono text-caption font-semibold text-white/90 tabular-nums" data-testid="player-time">
               {formatSeconds(Math.floor(time))} / {formatSeconds(Math.floor(duration))}
             </span>
             <div className="ml-auto flex items-center gap-0.5">
+              <Button variant="ghost" size="icon-sm" className={cn(CTL, "relative")} onClick={() => seekBy(-SEEK_STEP)} aria-label={t("player.backStep", { n: SEEK_STEP })}>
+                <Undo2 aria-hidden className="-translate-y-0.5" />
+                <span aria-hidden className="absolute right-1 bottom-1 rounded bg-black px-0.5 text-[9px] leading-none">{SEEK_STEP}</span>
+              </Button>
+              <Button variant="ghost" size="icon-sm" className={cn(CTL, "relative")} onClick={() => seekBy(SEEK_STEP)} aria-label={t("player.forwardStep", { n: SEEK_STEP })}>
+                <Redo2 aria-hidden className="-translate-y-0.5" />
+                <span aria-hidden className="absolute bottom-1 left-1 rounded bg-black px-0.5 text-[9px] leading-none">{SEEK_STEP}</span>
+              </Button>
+              <DropdownMenu onOpenChange={changeMenuOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" className={cn(CTL, subtitle >= 0 && "text-brand")} aria-label={t("player.subtitles")}>
+                    <Captions aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" container={box}>
+                  <DropdownMenuLabel>{t("player.subtitles")}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={String(subtitle)} onValueChange={(v) => setSubtitle(Number(v))}>
+                    <DropdownMenuRadioItem value="-1">{t("player.off")}</DropdownMenuRadioItem>
+                    {subs.map((s, i) => (
+                      <DropdownMenuRadioItem key={s.src} value={String(i)}>
+                        {s.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <DropdownMenu onOpenChange={changeMenuOpen}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" className={CTL} aria-label={t("player.settings")}>
@@ -623,16 +643,6 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
                     {SPEEDS.map((s) => (
                       <DropdownMenuRadioItem key={s} value={String(s)}>
                         {s === 1 ? t("player.normal") : `${s}×`}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel>{t("player.subtitles")}</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value={String(subtitle)} onValueChange={(v) => setSubtitle(Number(v))}>
-                    <DropdownMenuRadioItem value="-1">{t("player.off")}</DropdownMenuRadioItem>
-                    {subs.map((s, i) => (
-                      <DropdownMenuRadioItem key={s.src} value={String(i)}>
-                        {s.label}
                       </DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
