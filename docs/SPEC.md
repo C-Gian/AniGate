@@ -422,7 +422,9 @@ di Claude Design, export in `docs/design/`, fuori da git):
   per il contenuto delle pagine.
 - Card di un anime ovunque: copertina, punteggio, numero episodi (senza
   icona elenco, task 009), titolo, tipo e anno; link alla scheda. Ogni "Vedi tutti" apre `/search` con i
-  filtri già impostati.
+  filtri già impostati. Task 016: per i titoli in corso con un prossimo
+  episodio noto il conteggio si ferma all'episodio precedente. I titoli in
+  arrivo hanno zero episodi usciti.
 - `/` home, dall'alto: hero carousel (trending con episodi in uscita:
   banner via next/image, titolo, tipo, anno, punteggio, episodi, sinossi
   breve, Play / Info / Aggiungi alla lista, scorrimento automatico, frecce,
@@ -438,8 +440,10 @@ di Claude Design, export in `docs/design/`, fuori da git):
   se quella fallisce, tutte le sezioni che ne dipendono mostrano il proprio
   errore; Continua a guardare (dati locali) e Schedule (richiesta a parte)
   restano indipendenti. Task 015: un episodio entra in Continua a guardare
-  solo dopo almeno 60 s di riproduzione reale di quell'episodio, oppure con
-  la posizione oltre i 3 minuti, oppure al 75% (§20).
+  solo dopo almeno 60 s di riproduzione reale di quell'episodio, con la
+  posizione oltre i 3 minuti o quando viene segnato visto (§20). Task 016:
+  si mostrano solo episodi usciti, anche se To:Tally ha posizioni più recenti
+  su episodi futuri.
   Top anime: AniList non ha classifiche per periodo. Oggi = trend AniList
   (`mediaTrends`) del giorno più recente disponibile (finestra dalla
   mezzanotte UTC di due giorni fa); Settimana = somma dei trend degli ultimi
@@ -502,19 +506,19 @@ di Claude Design, export in `docs/design/`, fuori da git):
   visto), altrimenti il primo. Con `?info=1` (task 009) rimanda a
   `/watch/<anilistId>/<ep>?info=1#info`.
 - `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
-  Niente breadcrumb (task 009). Da 1536 px (task 012) il player a
+  Niente breadcrumb (task 009). Da 900 px CSS (task 016) il player a
   sinistra e gli episodi a destra, alti uguali, e sotto, a tutta larghezza,
-  la scheda; sotto i 1536 px (telefono, tablet, portatile piccolo) una
+  la scheda; sotto i 900 px una
   colonna: player a tutta larghezza, scheda, episodi (pannello alto al
   massimo 36rem, numeri in colonne secondo la larghezza).
-  La scheda (task 012) in tre colonne da 1280 px: a sinistra solo la
+  La scheda in tre colonne da 900 px: a sinistra solo la
   copertina; al centro titolo, generi, sinossi e, staccati di 28 px, i
   riquadri delle stagioni; a destra un pannello a parte con i badge di
   formato e stato in alto (etichette leggibili, niente episodio corrente:
   task 011) e sotto la lista Uscita, Episodi, Punteggio (evidenziato:
   stella, valore grande, "/ 10"), Preferiti, Studio, Durata (una riga per
   voce, etichetta attenuata a sinistra e valore a destra, separatori
-  sottili). Sotto i 1280 px una sotto l'altra: copertina e titolo
+  sottili). Sotto i 900 px una sotto l'altra: copertina e titolo
   affiancati, pannello, sinossi, stagioni. Niente menu watchlist né
   prossimo episodio nella scheda.
   Apertura veloce (task 009): la pagina aspetta solo il dettaglio AniList
@@ -552,10 +556,18 @@ di Claude Design, export in `docs/design/`, fuori da git):
   compare nell'app. Usa Collega a To:Tally per sceglierla.") e il pulsante
   "Collega a To:Tally" (piccola ricerca nel catalogo To:Tally con la query
   già scritta col titolo; risultati con titolo, anno e copertina); con un
-  collegamento scelto a mano, "Scollega". Accanto, se AniList
-  ha il prossimo episodio, "Next episode: dd/MM/yyyy - HH:mm" (in italiano
-  "Prossimo episodio: …"; ora locale, 24 h); altrimenti niente.
-  Episodi:
+  collegamento scelto a mano, "Scollega". Se AniList ha il prossimo episodio,
+  la riga mostra un'etichetta secondaria "Next episode" ("Prossimo episodio")
+  e in evidenza "Episode N — dd/MM/yyyy HH:mm" ("Episodio N — …", ora
+  locale, 24 h). Sulla stessa riga "‹ Previous" e "Next ›"
+  ("‹ Precedente" e "Successivo ›") portano a N−1 e N+1, con area di
+  tocco di almeno 40 px e stato disattivato quando manca l'episodio.
+  Task 016: dopo `ensureEpisodes` si escludono gli episodi dal prossimo
+  numero noto in poi per `RELEASING` e tutti per `NOT_YET_RELEASED`.
+  Un URL diretto a un episodio non uscito mostra al posto del player la
+  data e l'ora locale se AniList le conosce per quell'episodio, altrimenti
+  l'avviso "L'episodio N non è ancora uscito".
+  Episodi usciti:
   numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
   sono, altrimenti "Episodio N"; niente miniature: sono su host esterni non
   ammessi, §9, decisione confermata nel task 008), corrente
@@ -649,13 +661,15 @@ Layout e misure (task 012, zoom 100%):
   `globals.css` (niente `text-[Npx]` nei componenti). Scala
   dell'interfaccia: `font-size` di `html` 16 px fino a 1599 px di finestra,
   poi 18 px (da 1600), 20 px (da 1900), 22 px (da 2400); testi, spazi,
-  card, hero e player crescono insieme, i breakpoint restano quelli di
-  Tailwind.
+  card, hero e player crescono insieme. La variante di layout `columns`
+  in `globals.css` fissa a 900 px CSS il passaggio alle colonne per watch,
+  scheda, home, impostazioni e filtri della ricerca. Le colonne si
+  restringono in proporzione e il player mantiene il suo formato.
 - Griglie di card a colonne automatiche (`auto-fill`, card larghe almeno
   6.5rem su telefono, 9.5rem dopo): il numero di card segue la larghezza;
   i consigliati al massimo 7 colonne. Righe orizzontali a scorrimento.
 - Nessuno scorrimento orizzontale della pagina a 2560×1440, 1920×1080,
-  1366×768 e 390×844: righe e tabelle scorrono dentro il loro riquadro.
+  1366×768, 1280×720 e 390×844. Righe e tabelle scorrono dentro il loro riquadro.
   Su telefono le aree di tocco sono di almeno 40 px. Animazioni ammesse, tutte
 spente con `prefers-reduced-motion`: hover, pressione, menu e schede
 150–200 ms; slide del carousel 400 ms; sheen degli skeleton 1,4 s;
@@ -1026,7 +1040,7 @@ dato si perde; ogni migrazione è automatica e si fa una volta sola:
 Test: nessuno dedicato (dieta dei test del 2026-12-18, §12). Le migrazioni
 sono state verificate dai test del task 010 prima che venissero tolti.
 
-## 20. To:Tally (task 013, corretto nei task 014 e 015)
+## 20. To:Tally (task 013, corretto nei task 014–016)
 
 Contratto: `docs/contratto_totally.md` (v1.1, con l'appendice delle API
 esistenti di To:Tally usate da AniGate). Rotte sotto `/api/v1`, solo dal server.
@@ -1120,10 +1134,12 @@ cache. I titoli si mostrano solo nella pagina Watchlist, a pagine.
   leggendo prima la cache; il link della riga va subito a
   `/totally/open/<externalId>`, che risolve al momento e reindirizza (o
   mostra "Titolo non trovato su AniList" con titolo e stato).
-- **Episodi visti (task 014)**: soglia 75% della durata. Scatta da sola la
-  prima volta che la posizione supera il 75% (da sotto a sopra): posizione
-  con `watchedAtUtc` e `PUT episodes/watched` partono subito. Non scatta di
-  nuovo sullo stesso episodio; aprire un episodio non lo segna mai.
+- **Episodi visti (task 014, aggiornato nel task 016)**: posizione con
+  `watchedAtUtc` e `PUT episodes/watched` partono subito al primo
+  raggiungimento dal basso di `WATCHED_FRACTION` (75% della durata), o al
+  passaggio con "Successivo" o Auto next. Una spunta già registrata resta
+  valida. "Precedente", l'apertura di un episodio e la scelta dalla lista
+  non segnano l'episodio visto.
   Controllo "Visto / Non visto" nella lista episodi: episodio tradotto →
   `PUT episodes/watched` con `watched: true|false`; segnare visto mette
   anche `watchedAtUtc` nella posizione, togliere lo lascia nella cronologia
@@ -1138,11 +1154,18 @@ cache. I titoli si mostrano solo nella pagina Watchlist, a pagine.
   `CONTINUE_MIN_PLAYED_SECONDS` = 60 s di riproduzione reale di
   quell'episodio (gli stessi secondi del calendario, sommati per episodio),
   oppure con la posizione oltre `CONTINUE_MIN_POSITION_SECONDS` = 180 s,
-  oppure al 75% (visto). Prima resta solo in `kv_cache`
+  oppure quando l'episodio viene segnato visto. Prima resta solo in `kv_cache`
   (`local-playback:<utente>:<anilistId>:<episodio>`, 30 giorni) per
   riprendere su questo PC. Gli episodi che hanno già una posizione su
   To:Tally restano come sono (niente migrazione). I secondi guardati vanno
   comunque al calendario.
+- **Watching automatico (task 016)**: al primo ingresso di un episodio
+  in Continua a guardare, i titoli senza lista o in Planned, On hold o
+  Dropped passano a Watching con la scrittura del menu lista (libreria
+  To:Tally o extra-watchlist). Watching e Completed restano tali, anche
+  quando la scrittura viene ritentata dalla coda. Il menu mostra il nuovo
+  stato senza un messaggio di conferma. La scrittura usa il log del client
+  To:Tally.
 - **Posizioni, calendario, impostazioni, profilo, notifiche**: `playback`
   (inviato al massimo ogni 30 s, alla pausa, a fine episodio, al cambio
   episodio e all'uscita), `watch-time` (`eventId` UUID per invio),
