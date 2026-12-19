@@ -53,9 +53,9 @@ export default async function HomePage() {
           </Suspense>
         </Section>
 
-        <Section id="h-latest" title={t("home.latest")}>
-          <Suspense fallback={<PosterRowSkeleton />}><LatestEpisodesSection /></Suspense>
-        </Section>
+        <Suspense fallback={<Section id="h-latest" title={t("home.latest")}><PosterRowSkeleton /></Section>}>
+          <LatestEpisodesSection />
+        </Suspense>
 
         <Section
           id="h-trending"

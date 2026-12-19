@@ -85,6 +85,8 @@ export const en = {
   "media.empty": "No titles.",
   "hero.empty": "No featured titles.",
   "home.latest": "Latest episodes",
+  "home.latestPrevious": "Latest episodes, scroll back",
+  "home.latestNext": "Latest episodes, scroll forward",
   "detail.watch": "Watch Ep. {n}",
   "detail.resume": "Resume Ep. {n}",
   "detail.episodes": "Available episodes",

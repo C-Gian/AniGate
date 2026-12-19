@@ -83,6 +83,8 @@ export const it: Messages = {
   "media.empty": "Nessun titolo.",
   "hero.empty": "Nessun titolo in evidenza.",
   "home.latest": "Ultimi episodi",
+  "home.latestPrevious": "Ultimi episodi, scorri indietro",
+  "home.latestNext": "Ultimi episodi, scorri avanti",
   "detail.watch": "Guarda Ep. {n}",
   "detail.resume": "Riprendi Ep. {n}",
   "detail.episodes": "Episodi disponibili",

@@ -2,14 +2,15 @@ import { ContinueWatchingList } from "@/components/home/ContinueWatchingList";
 import { DiscoverTabs } from "@/components/home/DiscoverTabs";
 import { HeroCarousel, type HeroSlide } from "@/components/home/HeroCarousel";
 import { HeroFrame } from "@/components/home/HeroFrame";
+import { LatestEpisodesRow } from "@/components/home/LatestEpisodesRow";
 import { ScheduleTabs, type ScheduleDay } from "@/components/home/ScheduleTabs";
 import { TopAnimeTabs } from "@/components/home/TopAnimeTabs";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { MediaRow } from "@/components/media/MediaRow";
-import { MediaCard } from "@/components/media/MediaCard";
+import { Section } from "@/components/media/Section";
 import { EmptyState, ErrorState } from "@/components/states/StateBlocks";
 import { cache } from "react";
-import { currentSeason, getContinueArt, getHomeLists, getSchedule, scheduleStart, type HomeLists } from "@/server/anilist/api";
+import { currentSeason, getContinueArt, getHomeLists, getSchedule, LATEST_SCHEDULE_DAYS, LATEST_SCHEDULE_SCOPE, scheduleStart, type HomeLists } from "@/server/anilist/api";
 import { HERO_SIZE } from "@/server/anilist/queries";
 import { withWideBanner } from "@/server/banner";
 import type { MediaCardData } from "@/server/anilist/types";
@@ -101,31 +102,26 @@ async function row(load: () => Promise<MediaCardData[]>, badge?: string) {
 export const TrendingSection = () => row(pick("trending"));
 
 export async function LatestEpisodesSection() {
+  const { t } = await getI18n();
   const now = new Date();
   const start = scheduleStart(now);
-  start.setDate(start.getDate() - 6);
-  const result = await attempt(() => getSchedule(start.getTime(), 7, undefined, "latest"));
-  if (!result.ok) return <ErrorState detail={result.error} />;
+  start.setDate(start.getDate() - LATEST_SCHEDULE_DAYS + 1);
+  const result = await attempt(() => getSchedule(start.getTime(), LATEST_SCHEDULE_DAYS, undefined, LATEST_SCHEDULE_SCOPE));
+  if (!result.ok) {
+    return <Section id="h-latest" title={t("home.latest")}><ErrorState detail={result.error} /></Section>;
+  }
   const latest = new Map<number, (typeof result.value)[number]>();
   for (const item of result.value) {
     if (Date.parse(item.airingAt) > now.getTime()) continue;
     const previous = latest.get(item.media.anilistId);
     if (!previous || item.episode > previous.episode) latest.set(item.media.anilistId, item);
   }
-  const items = [...latest.values()].sort((a, b) => b.airingAt.localeCompare(a.airingAt)).slice(0, 12);
+  const items = [...latest.values()].sort((a, b) => b.airingAt.localeCompare(a.airingAt)).slice(0, 12)
+    .map(({ media, episode }) => ({ media, episode }));
   if (!items.length) {
-    const { t } = await getI18n();
-    return <EmptyState text={t("episodes.noneFound")} />;
+    return <Section id="h-latest" title={t("home.latest")}><EmptyState text={t("episodes.noneFound")} /></Section>;
   }
-  return (
-    <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-none py-1">
-      {items.map(({ media, episode }) => (
-        <li key={media.anilistId} className="w-poster-sm shrink-0 snap-start sm:w-poster">
-          <MediaCard media={media} episode={episode} sizes="(min-width: 640px) 230px, 124px" />
-        </li>
-      ))}
-    </ul>
-  );
+  return <LatestEpisodesRow items={items} />;
 }
 
 async function grid(load: () => Promise<MediaCardData[]>) {
