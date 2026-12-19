@@ -142,6 +142,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   const [notice, setNotice] = useState<string | null>(null);
   const [idle, setIdle] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /** Mouse o tastiera: controlli visibili, e di nuovo nascosti dopo 3 s di inattività. */
@@ -150,18 +151,18 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => setIdle(true), HIDE_CONTROLS_MS);
   }, []);
-  // Parte la riproduzione (anche da sola, con Auto play): i controlli si nascondono dopo 3 s.
+  // La riproduzione (anche automatica) avvia il conto alla rovescia dei controlli.
   useEffect(() => {
-    if (!playing) return;
     clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => setIdle(true), HIDE_CONTROLS_MS);
+    if (playing) idleTimer.current = setTimeout(() => setIdle(true), HIDE_CONTROLS_MS);
     return () => clearTimeout(idleTimer.current);
   }, [playing]);
-  const controlsVisible = !playing || !idle || menuOpen;
-  /** Nascosti: trasparenti e non cliccabili, ma tornano visibili se un controllo ha il focus da tastiera. */
-  const hiddenWhenIdle = controlsVisible
-    ? "opacity-100"
-    : "pointer-events-none opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100";
+  const controlsVisible = !playing || !idle || menuOpen || keyboardFocus;
+  const hiddenWhenIdle = controlsVisible ? "opacity-100" : "pointer-events-none opacity-0";
+  const changeMenuOpen = (open: boolean) => {
+    setMenuOpen(open);
+    wake();
+  };
 
   // Caricamento sorgente, ripresa e recupero da 403/410 (un solo nuovo tentativo, SPEC §8).
   useEffect(() => {
@@ -445,6 +446,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   // Scorciatoie da tastiera (fuori dai campi di testo).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof Node && box?.contains(e.target)) wake();
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       const v = videoRef.current;
       if (!v) return;
@@ -471,7 +473,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, wake]);
+  }, [box, togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, wake]);
 
   const changeLevel = (value: number) => {
     setLevel(value);
@@ -493,9 +495,9 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
         data-saved-position={lastSaved ?? undefined}
         data-resume-from={startAt}
         onPointerMove={wake}
-        onPointerDown={wake}
-        onPointerLeave={() => {
-          if (playing && !menuOpen) setIdle(true);
+        onPointerDownCapture={() => {
+          setKeyboardFocus(false);
+          wake();
         }}
       >
         <video
@@ -588,6 +590,11 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
           )}
           role="toolbar"
           aria-label={t("player.controls")}
+          onFocusCapture={(event) => {
+            setKeyboardFocus(event.target.matches(":focus-visible"));
+            wake();
+          }}
+          onBlurCapture={() => setKeyboardFocus(false)}
         >
           <div className="relative w-full">
             {duration > 0 && (intro || outro) && (
@@ -655,7 +662,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
               {formatSeconds(Math.floor(time))} / {formatSeconds(Math.floor(duration))}
             </span>
             <div className="ml-auto flex items-center gap-0.5">
-              <DropdownMenu onOpenChange={setMenuOpen}>
+              <DropdownMenu onOpenChange={changeMenuOpen}>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" className={CTL} aria-label={t("player.settings")}>
                     <Settings aria-hidden />
