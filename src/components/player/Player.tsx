@@ -10,6 +10,8 @@ import {
   Play,
   Redo2,
   Settings,
+  SkipBack,
+  SkipForward,
   TriangleAlert,
   Undo2,
   Volume2,
@@ -17,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { discardPlaybackAction, prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
 import { reportPlayerProblem } from "@/app/_actions/log";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ import { markProgressSaved } from "@/lib/progress-saved";
 import { cn } from "@/lib/utils";
 import type { Preferences } from "@/server/preferences";
 import { AppLoader } from "@/components/brand/AppLoader";
+import { PreviewStoreContext } from "@/components/media/preview-store";
+import { WatchScreenContext } from "@/components/watch/WatchScreen";
 import { bindHlsRecovery, HLS_LOAD_POLICIES, newIncident, type PlaybackSnapshot, type ReportPlayer } from "./hls-recovery";
 
 export type PlayerSub = { lang: string; label: string; src: string };
@@ -55,6 +59,7 @@ export type PlayerOptions = {
 
 type Props = {
   mediaId: number;
+  anilistId: number;
   episode: number;
   src: string | null;
   subs: PlayerSub[];
@@ -72,9 +77,9 @@ type Props = {
   openingAt: number | null;
   intro: { start: number; end: number } | null;
   outro: { start: number; end: number } | null;
+  previousHref: string | null;
   nextHref: string | null;
   nextEpisode: number | null;
-  advanceRef: RefObject<(() => void) | null>;
 };
 
 type Level = { index: number; label: string; height: number; bitrate: number };
@@ -115,7 +120,7 @@ const SAVE_EVERY_MS = 5_000;
 const PREFETCH_AT = 0.8;
 /** Avanzamento massimo (s) tra due `timeupdate` contato come riproduzione: oltre è un salto (task 011). */
 const MAX_PLAY_STEP = 3;
-const SEEK_STEP = 5;
+const SEEK_STEP = 10;
 /** Auto skip: durata dell'opening saltata a partire da `openingAt`. */
 const SKIP_OPENING = 85;
 /** Task 008: in riproduzione i controlli (e le sorgenti) spariscono dopo 3 s senza mouse né tastiera. */
@@ -125,7 +130,8 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+  return target.isContentEditable || target instanceof HTMLTextAreaElement
+    || target instanceof HTMLInputElement && /^(text|search|email|password|url|tel|number|date|datetime-local|month|week|time)$/.test(target.type);
 }
 
 /**
@@ -136,15 +142,19 @@ function isTyping(target: EventTarget | null): boolean {
  * Carica solo path locali /api/proxy.
  */
 export function Player({
-  mediaId, episode, src: initialSrc, subs: initialSubs, startAt, options, openingAt, intro, outro,
-  nextHref, nextEpisode, advanceRef, initialError, initialNotice, optionNotice, onChangeServer, sourceKey,
+  mediaId, anilistId, episode, src: initialSrc, subs: initialSubs, startAt, options, openingAt, intro, outro,
+  previousHref, nextHref, nextEpisode, initialError, initialNotice, optionNotice, onChangeServer, sourceKey,
   onSourceResolved, selectSourceRef, serverNumber,
 }: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
+  const { getHost, takeStart, setStart } = useContext(WatchScreenContext)!;
+  const previewStore = useContext(PreviewStoreContext);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const navigateEpisode = useRef<((direction: "previous" | "next") => void) | null>(null);
+  const continued = useRef(false);
   // Auto play conta solo all'avvio: cambiarlo non deve ricaricare lo stream.
   const autoplayRef = useRef(autoplay);
   useEffect(() => {
@@ -189,6 +199,31 @@ export function Player({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState<{ start: number; end: number }[]>([]);
+  const seekTarget = useRef<number | null>(null);
+  const openingStart = stream.intro?.start ?? openingAt;
+  const openingEnd = stream.intro?.end ?? (openingAt === null ? null : openingAt + SKIP_OPENING);
+  const seekTo = useCallback((time: number, manual = true) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const max = Number.isFinite(video.duration) ? video.duration : Infinity;
+    const target = Math.max(0, Math.min(max, time));
+    if (manual) {
+      if (openingStart !== null && openingEnd !== null && target >= openingStart && target < openingEnd) openingSkipped.current = true;
+      if (resumeOnLoad.current) resumeOnLoad.current.time = target;
+      if (recovery.current) {
+        recovery.current.snapshot.time = target;
+        recovery.current.target = target;
+      }
+    }
+    setTime(target);
+    if (!video.seeking && video.readyState && video.currentTime === target) {
+      seekTarget.current = null;
+      return;
+    }
+    seekTarget.current = target;
+    if (video.readyState) video.currentTime = target;
+  }, [openingStart, openingEnd]);
+  const applyInitialSeek = useEffectEvent((target: number) => seekTo(target, false));
   const syncBuffer = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -249,7 +284,7 @@ export function Player({
     const video = videoRef.current;
     if (resumeOnLoad.current) return resumeOnLoad.current;
     return {
-      time: video?.readyState ? video.currentTime : startAt,
+      time: seekTarget.current ?? (video?.readyState ? video.currentTime : startAt),
       playing: video?.readyState ? !video.paused : autoplayRef.current,
       speed: video?.playbackRate ?? 1,
     };
@@ -327,16 +362,21 @@ export function Player({
     if (!video || !src) return;
     // Un aggiornamento della scheda durante la visione non deve riavviare il video.
     const { startAt, t } = readPlaybackSetup();
-    const position = resumeOnLoad.current?.time ?? startAt;
+    const upcoming = takeStart(window.location.pathname);
+    if (upcoming) {
+      continued.current = true;
+      video.volume = upcoming.volume;
+      video.muted = upcoming.muted;
+    }
+    const position = seekTarget.current ?? resumeOnLoad.current?.time ?? startAt;
     let firstMetadata = true;
     const useHls = Hls.isSupported();
     const onMeta = () => {
       const desired = resumeOnLoad.current;
       if (!firstMetadata && !desired) return;
       firstMetadata = false;
-      const target = desired?.time ?? position;
-      const limit = Number.isFinite(video.duration) ? video.duration : target;
-      if (target > 0) video.currentTime = Math.min(target, limit);
+      const target = seekTarget.current ?? desired?.time ?? position;
+      if (target > 0 || seekTarget.current !== null) applyInitialSeek(target);
       resumeOnLoad.current = null;
       changingStream.current = false;
       if (desired) {
@@ -344,7 +384,7 @@ export function Player({
         video.playbackRate = desired.speed;
         if (desired.playing) video.play().catch(() => undefined);
         else video.pause();
-      } else if (!useHls && autoplayRef.current) {
+      } else if (!useHls && (continued.current || autoplayRef.current)) {
         video.play().catch(() => undefined);
       }
     };
@@ -421,7 +461,7 @@ export function Player({
       hls.startLevel = preferred;
       if (preferred >= 0) hls.loadLevel = preferred;
       setLevel(preferred);
-      if (!resumeOnLoad.current && autoplayRef.current) video.play().catch(() => undefined);
+      if (!resumeOnLoad.current && (continued.current || autoplayRef.current)) video.play().catch(() => undefined);
     });
     const cleanRecovery = bindHlsRecovery({
       hls, video, src, incident: recovery, report, prepare: preparePlayback,
@@ -437,7 +477,7 @@ export function Player({
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, stream, preferredQuality, report, preparePlayback, syncBuffer]);
+  }, [src, stream, preferredQuality, report, preparePlayback, syncBuffer, takeStart]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -445,14 +485,21 @@ export function Player({
     if (!video) return;
     const sync = () => {
       setPlaying(!video.paused);
-      setTime(video.currentTime);
+      setTime(seekTarget.current ?? video.currentTime);
       setDuration(Number.isFinite(video.duration) ? video.duration : 0);
       setVolume(video.volume);
       setMuted(video.muted);
       setSpeed(video.playbackRate);
     };
-    const updateTime = () => setTime(video.currentTime);
+    const updateTime = () => setTime(seekTarget.current ?? video.currentTime);
+    const onSeeked = () => {
+      const target = seekTarget.current;
+      if (video.seeking || (target !== null && Math.abs(video.currentTime - target) > 0.1)) return;
+      seekTarget.current = null;
+      updateTime();
+    };
     video.addEventListener("timeupdate", updateTime);
+    video.addEventListener("seeked", onSeeked);
     const events = ["play", "pause", "durationchange", "volumechange", "ratechange", "loadedmetadata"];
     for (const e of events) video.addEventListener(e, sync);
     const bufferEvents = ["progress", "playing", "seeked", "loadstart", "durationchange"];
@@ -463,17 +510,19 @@ export function Player({
     const readyEvents = ["canplay", "playing", "seeked", "error"];
     for (const e of busyEvents) video.addEventListener(e, busy);
     for (const e of readyEvents) video.addEventListener(e, ready);
-    const onFs = () => setFullscreen(document.fullscreenElement !== null);
+    const onFs = () => setFullscreen(!!document.fullscreenElement && document.fullscreenElement === getHost());
+    onFs();
     document.addEventListener("fullscreenchange", onFs);
     return () => {
       for (const e of busyEvents) video.removeEventListener(e, busy);
       for (const e of readyEvents) video.removeEventListener(e, ready);
       video.removeEventListener("timeupdate", updateTime);
+      video.removeEventListener("seeked", onSeeked);
       for (const e of events) video.removeEventListener(e, sync);
       for (const event of bufferEvents) video.removeEventListener(event, syncBuffer);
       document.removeEventListener("fullscreenchange", onFs);
     };
-  }, [syncBuffer]);
+  }, [syncBuffer, getHost]);
 
   // Sottotitoli: una traccia alla volta (o nessuna).
   useEffect(() => {
@@ -511,11 +560,11 @@ export function Player({
       lastPos = video.currentTime;
     };
     // Task 013: `flush` (pausa, fine, cambio episodio, uscita) manda subito la posizione a To:Tally.
-    const save = async (flush = false, advance = false) => {
+    const save = async (flush = false, advance = false, departing = false) => {
       if (changingStream.current && !advance) return true;
       const pos = Math.floor(video.currentTime);
       const seconds = Math.floor(watched);
-      if (!advance && (advancing || pos <= 0 || (pos === lastSent && seconds === 0 && !flush))) return true;
+      if (!advance && ((advancing && !departing) || pos <= 0 || (pos === lastSent && seconds === 0 && !flush))) return true;
       // Pausa, fine e smontaggio possono segnalare la stessa posizione.
       if (flush && !advance && pos === lastFlushed && seconds === 0) return true;
       lastFlushed = flush ? pos : -1;
@@ -523,7 +572,8 @@ export function Player({
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
       watched -= seconds;
       try {
-        const { queued } = await saveProgressAction(mediaId, episode, pos, total, seconds, flush, advance);
+        const { queued, title } = await saveProgressAction(mediaId, episode, pos, total, seconds, flush, advance);
+        if (title) previewStore?.setTitle(anilistId, title);
         if (!disposed) {
           setLastSaved(pos);
           if (queued && !warnedAboutQueue) {
@@ -544,20 +594,25 @@ export function Player({
         return false;
       }
     };
-    const goNext = async () => {
-      if (!nextHref || advancing) return;
+    const navigate = async (direction: "previous" | "next") => {
+      const next = direction === "next";
+      const href = next ? nextHref : previousHref;
+      if (!href || advancing) return;
       advancing = true;
       video.pause();
-      const saved = await save(true, true);
+      const saved = await save(true, next, true);
       if (disposed) return;
-      if (saved) router.push(nextHref);
-      else {
-        advancing = false;
-        addNotice(saveFailed);
+      if (saved) {
+        if (next && document.fullscreenElement && document.fullscreenElement === getHost()) {
+          setStart({ href, muted: video.muted, volume: video.volume });
+        }
+        router.push(href, { scroll: false });
+        return;
       }
+      advancing = false;
+      addNotice(saveFailed);
     };
-    const advance = () => { void goNext(); };
-    advanceRef.current = nextHref ? advance : null;
+    navigateEpisode.current = (direction) => { void navigate(direction); };
     const timer = setInterval(() => {
       if (!video.paused) void save();
       if (!prefetched && nextEpisode && video.duration > 0 && video.currentTime / video.duration >= PREFETCH_AT) {
@@ -568,7 +623,7 @@ export function Player({
     const onPause = () => { if (!video.ended) void save(true); };
     const onLeave = () => { void save(true); };
     const onEnded = () => {
-      if (nextHref && autoplayNextRef.current) advance();
+      if (nextHref && autoplayNextRef.current) void navigate("next");
       else void save(true);
     };
     video.addEventListener("timeupdate", onTick);
@@ -580,7 +635,7 @@ export function Player({
     return () => {
       disposed = true;
       void save(true);
-      advanceRef.current = null;
+      navigateEpisode.current = null;
       window.removeEventListener("pagehide", onLeave);
       clearInterval(timer);
       video.removeEventListener("timeupdate", onTick);
@@ -589,26 +644,24 @@ export function Player({
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
-  }, [mediaId, episode, nextEpisode, nextHref, router, advanceRef, saveFailed, saveQueued, addNotice, report]);
+  }, [mediaId, anilistId, episode, nextEpisode, nextHref, previousHref, router, saveFailed, saveQueued, addNotice, report, previewStore, getHost, setStart]);
 
   // Auto skip: usa l'intervallo reale della sigla; senza, ricade sul secondo salvato + 85 s.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !autoSkip) return;
-    const range = stream.intro ?? (openingAt !== null ? { start: openingAt, end: openingAt + SKIP_OPENING } : null);
-    if (!range) return;
+    if (!video || !autoSkip || openingStart === null || openingEnd === null) return;
     const onTime = () => {
-      if (openingSkipped.current || changingStream.current) return;
+      if (openingSkipped.current || changingStream.current || video.seeking || seekTarget.current !== null) return;
       const pos = video.currentTime;
-      if (pos >= range.start && pos < range.end - 1) {
+      if (pos >= openingStart && pos < openingEnd - 1) {
         openingSkipped.current = true;
-        video.currentTime = range.end;
+        seekTo(openingEnd, false);
         addNotice(t("player.openingSkipped"));
       }
     };
     video.addEventListener("timeupdate", onTime);
     return () => video.removeEventListener("timeupdate", onTime);
-  }, [autoSkip, stream.intro, openingAt, t, addNotice]);
+  }, [autoSkip, openingStart, openingEnd, seekTo, t, addNotice]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -619,9 +672,8 @@ export function Player({
   const seekBy = useCallback((delta: number) => {
     const v = videoRef.current;
     if (!v) return;
-    const max = Number.isFinite(v.duration) ? v.duration : Infinity;
-    v.currentTime = Math.max(0, Math.min(max, v.currentTime + delta));
-  }, []);
+    seekTo((seekTarget.current ?? v.currentTime) + delta);
+  }, [seekTo]);
 
   const changeVolume = useCallback((value: number) => {
     const v = videoRef.current;
@@ -636,13 +688,14 @@ export function Player({
   }, []);
 
   const toggleFullscreen = useCallback(() => {
-    if (!box) return;
+    const host = getHost();
+    if (!host) return;
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void box.requestFullscreen().catch(() => {
+    else void host.requestFullscreen().catch(() => {
       addNotice(t("player.fullscreenUnavailable"));
       report("fullscreen");
     });
-  }, [box, t, addNotice, report]);
+  }, [getHost, t, addNotice, report]);
 
   const togglePip = useCallback(() => {
     const v = videoRef.current;
@@ -660,15 +713,34 @@ export function Player({
 
   // Scorciatoie da tastiera (fuori dai campi di testo).
   useEffect(() => {
+    const pressed = new Set<string>();
+    const onPlayKey = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.key.toLowerCase() !== "k") return;
+      if (event.type === "keyup") {
+        if (!pressed.delete(event.code || event.key)) return;
+      } else {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
+        if (menuOpen || event.target instanceof Element && event.target.closest('[role="dialog"], [role="menu"]')) return;
+        pressed.add(event.code || event.key);
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type === "keydown" && !event.repeat) {
+        wake();
+        togglePlay();
+      }
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof Node && box?.contains(e.target)) wake();
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"], [role="tablist"]')) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
+        if (!(e.target instanceof HTMLInputElement && e.target.dataset.seekTimeline !== undefined
+          && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) return;
+      }
       const v = videoRef.current;
       if (!v) return;
       const actions: Record<string, () => void> = {
-        " ": togglePlay,
-        k: togglePlay,
         ArrowLeft: () => seekBy(-SEEK_STEP),
         j: () => seekBy(-SEEK_STEP),
         ArrowRight: () => seekBy(SEEK_STEP),
@@ -682,14 +754,18 @@ export function Player({
       const action = actions[e.key];
       if (!action) return;
       wake();
-      // Spazio su un pulsante lo attiverebbe due volte.
-      if (e.key === " " && e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
       action();
     };
+    window.addEventListener("keydown", onPlayKey, true);
+    window.addEventListener("keyup", onPlayKey, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [box, togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, wake]);
+    return () => {
+      window.removeEventListener("keydown", onPlayKey, true);
+      window.removeEventListener("keyup", onPlayKey, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [box, menuOpen, togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, wake]);
 
   const changeLevel = (value: number) => {
     desiredQuality.current = levels.find(({ index }) => index === value) ?? "auto";
@@ -714,6 +790,7 @@ export function Player({
       <div
         ref={setBox}
         className={cn("group relative overflow-hidden bg-black", !controlsVisible && "cursor-none")}
+        data-watch-video
         data-testid="player-box"
         data-controls={controlsVisible ? "visible" : "hidden"}
         // Per i test e2e: ultima posizione salvata e punto di ripresa (non più scritti sotto il player, task 008).
@@ -724,12 +801,17 @@ export function Player({
           setKeyboardFocus(false);
           wake();
         }}
+        onClickCapture={(event) => {
+          if (event.detail === 0 || !(event.target instanceof Element)) return;
+          const button = event.target.closest("button");
+          if (button === document.activeElement) button?.blur();
+        }}
       >
         <video
           ref={videoRef}
           playsInline
           data-testid="player"
-          className="aspect-video w-full bg-black"
+          className="aspect-video w-full bg-black group-[:fullscreen]/watch:h-full group-[:fullscreen]/watch:object-contain"
           onClick={togglePlay}
           onDoubleClick={toggleFullscreen}
         >
@@ -772,11 +854,10 @@ export function Player({
         <div
           className={cn(
             "absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-b from-transparent via-black/55 to-black/85 px-3 pt-10 pb-2 transition-opacity duration-200",
-            hiddenWhenIdle,
+            error ? "z-20" : hiddenWhenIdle,
           )}
           role="toolbar"
           aria-label={t("player.controls")}
-          inert={!!error}
           onFocusCapture={(event) => {
             setKeyboardFocus(event.target.matches(":focus-visible"));
             wake();
@@ -794,21 +875,29 @@ export function Player({
             </div>
             <input
               type="range"
+              data-seek-timeline
               aria-label={t("player.position")}
               min={0}
               max={duration || 0}
               step={1}
               value={Math.min(time, duration || 0)}
-              onChange={(e) => {
-                const v = videoRef.current;
-                if (v) v.currentTime = Number(e.target.value);
-              }}
+              onChange={(e) => seekTo(Number(e.target.value))}
               className="player-timeline-input relative h-full w-full cursor-pointer"
             />
           </div>
           <div className="flex flex-wrap items-center gap-0.5">
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={togglePlay} aria-label={playing ? t("player.pause") : t("player.play")} data-testid="play-toggle">
               {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
+            </Button>
+            <Button type="button" variant="ghost" size="icon-sm" className={CTL} disabled={!previousHref}
+              onClick={() => navigateEpisode.current?.("previous")} aria-label={t("player.previous")}
+              title={previousHref ? t("player.episodeShort", { n: episode - 1 }) : undefined}>
+              <SkipBack aria-hidden />
+            </Button>
+            <Button type="button" variant="ghost" size="icon-sm" className={CTL} disabled={!nextHref}
+              onClick={() => navigateEpisode.current?.("next")} aria-label={t("player.next")}
+              title={nextEpisode ? t("player.episodeShort", { n: nextEpisode }) : undefined}>
+              <SkipForward aria-hidden />
             </Button>
             <Button variant="ghost" size="icon-sm" className={CTL} onClick={toggleMute} aria-label={muted ? t("player.unmute") : t("player.mute")}>
               {muted || volume === 0 ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}

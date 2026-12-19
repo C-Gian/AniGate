@@ -1,6 +1,6 @@
 "use client";
 
-import { FastForward, Play, SkipBack, SkipForward, WandSparkles } from "lucide-react";
+import { FastForward, Play, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useRef, useState, useTransition, type RefObject } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
@@ -22,6 +22,7 @@ const TOGGLES = [
 type Props = {
   player: {
     mediaId: number;
+    anilistId: number;
     episode: number;
     src: string | null;
     subs: PlayerSub[];
@@ -31,6 +32,7 @@ type Props = {
     openingAt: number | null;
     intro: { start: number; end: number } | null;
     outro: { start: number; end: number } | null;
+    previousHref: string | null;
     nextHref: string | null;
     nextEpisode: number | null;
   } | null;
@@ -43,8 +45,6 @@ type Props = {
   providers: SourceLink[];
   /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
   nextAiring: { episode: number; airingAt: string } | null;
-  previousHref: string | null;
-  nextHref: string | null;
   /** Aperta dal pulsante Info (task 009): niente autoplay solo per questa apertura, la preferenza resta com'è. */
   suppressAutoplay?: boolean;
 };
@@ -116,7 +116,7 @@ const EPISODE_BUTTON = "h-8 rounded px-2 text-caption text-current hover:bg-whit
 
 export function PlayerArea({
   player, unavailable, episode, initialNotice, options, sources, providers,
-  nextAiring, previousHref, nextHref, suppressAutoplay = false,
+  nextAiring, suppressAutoplay = false,
 }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
@@ -124,7 +124,6 @@ export function PlayerArea({
     autoSkip: options.autoSkip,
   });
   const [, start] = useTransition();
-  const advanceRef = useRef<(() => void) | null>(null);
   const sourceRow = useRef<HTMLDivElement>(null);
   const selectSourceRef = useRef<((key: string) => void) | null>(null);
   const [changedSources, setChangedSources] = useState<SourceLink[]>();
@@ -169,11 +168,11 @@ export function PlayerArea({
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-hidden rounded-lg border border-line bg-neutral-950 shadow-card">
-        {player ? <Player {...player} advanceRef={advanceRef} initialNotice={initialNotice} optionNotice={optionNotice}
+        {player ? <Player {...player} initialNotice={initialNotice} optionNotice={optionNotice}
           onChangeServer={activeSources.length > 1 ? changeServer : undefined}
           onSourceResolved={updateSources} selectSourceRef={selectSourceRef}
           serverNumber={activeSources.findIndex((source) => source.current) + 1}
-          options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} /> : unavailable}
+          options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} /> : <div data-watch-video>{unavailable}</div>}
         <div
           className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 px-2 py-1 text-neutral-300"
           data-testid="player-options"
@@ -184,31 +183,6 @@ export function PlayerArea({
                 <o.icon aria-hidden className="size-3.5" />
                 {t(o.label)}
               </Button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("player.episodeNavigation")}>
-            {([
-              { href: previousHref, label: "player.previous", Icon: SkipBack },
-              { href: nextHref, label: "player.next", Icon: SkipForward },
-            ] as const).map(({ href, label, Icon }) => (
-              href ? (
-                <Button key={label} asChild variant="ghost" className={EPISODE_BUTTON}>
-                  <Link
-                    href={href}
-                    onNavigate={label === "player.next" ? (event) => {
-                      if (!advanceRef.current) return;
-                      event.preventDefault();
-                      advanceRef.current();
-                    } : undefined}
-                  >
-                    <Icon aria-hidden className="size-3.5" /> {t(label)}
-                  </Link>
-                </Button>
-              ) : (
-                <Button key={label} type="button" disabled variant="ghost" className={EPISODE_BUTTON}>
-                  <Icon aria-hidden className="size-3.5" /> {t(label)}
-                </Button>
-              )
             ))}
           </div>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">

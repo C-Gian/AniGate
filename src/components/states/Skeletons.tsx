@@ -1,3 +1,4 @@
+import { AppLoader } from "@/components/brand/AppLoader";
 import { T } from "@/components/i18n/I18nProvider";
 import { mediaGridClass } from "@/components/media/MediaGrid";
 import type { MessageKey } from "@/i18n";
@@ -117,10 +118,15 @@ export function HeroSkeleton() {
 /** Player 16:9 con la riga opzioni sotto (pagina watch, task 009). */
 export function PlayerSkeleton() {
   return (
-    <Busy label="loading.player" className="flex flex-col gap-2">
-      <Skeleton className="aspect-video w-full rounded-lg" />
-      <Skeleton className="h-10 w-full rounded-full" />
-    </Busy>
+    <div data-watch-video className="group-[:fullscreen]/watch:grid group-[:fullscreen]/watch:place-items-center group-[:fullscreen]/watch:bg-black">
+      <Busy label="loading.player" className="flex w-full flex-col gap-2">
+        <Skeleton className="aspect-video w-full rounded-lg group-[:fullscreen]/watch:hidden" />
+        <Skeleton className="h-10 w-full rounded-full group-[:fullscreen]/watch:hidden" />
+        <div className="mx-auto hidden group-[:fullscreen]/watch:block">
+          <AppLoader size={88} />
+        </div>
+      </Busy>
+    </div>
   );
 }
 

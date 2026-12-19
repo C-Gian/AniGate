@@ -120,7 +120,7 @@ export async function AnimeInfo({
   );
 }
 
-export async function CompactAnimeInfo({ detail }: { detail: MediaDetailData }) {
+export async function CompactAnimeInfo({ detail, actions }: { detail: MediaDetailData; actions?: React.ReactNode }) {
   const { t, code } = await getI18n();
   return (
     <section id="info" tabIndex={-1} data-testid="info-card" className="flex scroll-mt-24 items-start gap-4 rounded-lg border border-line bg-surface-100 p-4 sm:gap-5">
@@ -133,9 +133,12 @@ export async function CompactAnimeInfo({ detail }: { detail: MediaDetailData }) 
           {[code("format", detail.format), detail.seasonYear, code("status", detail.status)].filter(Boolean).join(" · ")}
         </p>
         {detail.description && <p className="mt-2 line-clamp-2 text-body-sm text-ink-muted">{detail.description}</p>}
-        <Link href={animeHref(detail.anilistId)} className="mt-3 inline-flex items-center gap-1.5 text-body-sm font-semibold text-brand hover:underline">
-          <Info aria-hidden className="size-4" /> {t("watch.details")}
-        </Link>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Link href={animeHref(detail.anilistId)} className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-brand hover:underline">
+            <Info aria-hidden className="size-4" /> {t("watch.details")}
+          </Link>
+          {actions}
+        </div>
       </div>
     </section>
   );

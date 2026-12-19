@@ -12,6 +12,7 @@ import { StatusPanel } from "@/components/StatusPanel";
 import { EpisodePanel, type PanelEpisode } from "@/components/watch/EpisodePanel";
 import { PlayerArea, type SourceLink } from "@/components/watch/PlayerArea";
 import { ScrollToInfo } from "@/components/watch/ScrollToInfo";
+import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
 import { getI18n } from "@/i18n/server";
 import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { watchHref } from "@/lib/links";
@@ -26,7 +27,7 @@ import { playbackSources, resolvePlayback, selectedSource } from "@/server/playb
 import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
 import { staleSince } from "@/server/totally/read-cache";
-import { watchedEpisodesFor } from "@/server/watchlist";
+import { getTitleState, watchedEpisodesFor } from "@/server/watchlist";
 
 type Props = {
   params: Promise<{ anilistId: string; episode: string }>;
@@ -139,6 +140,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
     center = {
       player: {
         mediaId,
+        anilistId,
         episode,
         src: playback.ok ? playback.src : null,
         subs: playback.ok ? playback.subs : [],
@@ -148,6 +150,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
         openingAt,
         intro: playback.ok ? playback.intro ?? null : null,
         outro: playback.ok ? playback.outro ?? null : null,
+        previousHref,
         nextEpisode: next,
         nextHref,
       },
@@ -176,11 +179,14 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       sources={sourceLinks}
       providers={providerLinks}
       nextAiring={detail.nextEpisode}
-      previousHref={previousHref}
-      nextHref={nextHref}
       suppressAutoplay={info}
     />
   );
+}
+
+async function TitleListMenu({ user, anilistId, mediaId }: Pick<Ctx, "user" | "anilistId" | "mediaId">) {
+  const list = await getTitleState(user, anilistId).catch(() => undefined);
+  return <AddToListMenu mediaId={mediaId} anilistId={anilistId} state={list?.state} extraOnly={list?.extraOnly} variant="compact" />;
 }
 
 /** Elenco episodi a destra del player (task 009: in streaming). */
@@ -243,7 +249,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
           </div>
         </div>
         <div className="min-w-0 [grid-area:info]">
-          <CompactAnimeInfo detail={detail} />
+          <CompactAnimeInfo detail={detail} actions={<Suspense><TitleListMenu user={user} anilistId={anilistId} mediaId={mediaId} /></Suspense>} />
         </div>
       </div>
       {info && <ScrollToInfo />}
