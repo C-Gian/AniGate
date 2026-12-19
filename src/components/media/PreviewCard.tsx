@@ -10,15 +10,18 @@ import { PreviewPanel, stateColors } from "./PreviewPanel";
 import { createPreviewStore, type CardHint } from "./preview-store";
 
 function createSession() {
-  let active: (() => void) | null = null;
+  let active: { close: () => void; mode: Mode } | null = null;
   return {
     store: createPreviewStore(),
-    activate(close: () => void) {
-      if (active !== close) active?.();
-      active = close;
+    activate(close: () => void, mode: Mode) {
+      // Lo scroll con tastiera può portare una card diversa sotto il mouse fermo.
+      if (mode === "hover" && active?.mode === "explicit") return false;
+      if (active?.close !== close) active?.close();
+      active = { close, mode };
+      return true;
     },
     release(close: () => void) {
-      if (active === close) active = null;
+      if (active?.close === close) active = null;
     },
   };
 }
@@ -67,7 +70,7 @@ export function PreviewCard({ media, children, compact = false, className }: {
   }, []);
   function show(next: Mode) {
     cancel();
-    session.activate(close);
+    if (!session.activate(close, next)) return;
     setMode(next);
     void store.load(id);
   }
@@ -79,7 +82,7 @@ export function PreviewCard({ media, children, compact = false, className }: {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (!mode) return;
-    session.activate(close);
+    session.activate(close, mode);
     return () => session.release(close);
   }, [mode, session, close]);
   const track = useCallback((content: HTMLDivElement | null) => {
@@ -115,12 +118,7 @@ export function PreviewCard({ media, children, compact = false, className }: {
         cancel();
         timer.current = window.setTimeout(() => show("hover"), 400);
       }}
-      onPointerEnter={(e) => {
-        cancel();
-        if (e.pointerType === "mouse" && !mode && !e.buttons) {
-          timer.current = window.setTimeout(() => show("hover"), 400);
-        }
-      }}
+      onPointerEnter={cancel}
       onPointerLeave={leave}
       onPointerDown={cancel}
       onClick={(event) => {
