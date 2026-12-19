@@ -2,13 +2,12 @@ import { TriangleAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { z } from "zod";
-import { AnimeInfo } from "@/components/anime/AnimeInfo";
-import { SeasonTiles } from "@/components/anime/RelatedMedia";
+import { CompactAnimeInfo } from "@/components/anime/AnimeInfo";
 import { UnavailableNotice } from "@/components/anime/UnavailableNotice";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { Section } from "@/components/media/Section";
-import { EpisodePanelSkeleton, PlayerSkeleton, SeasonTilesSkeleton } from "@/components/states/Skeletons";
-import { ErrorState, InlineMessage } from "@/components/states/StateBlocks";
+import { EpisodePanelSkeleton, PlayerSkeleton } from "@/components/states/Skeletons";
+import { ErrorState } from "@/components/states/StateBlocks";
 import { StatusPanel } from "@/components/StatusPanel";
 import { EpisodePanel, type PanelEpisode } from "@/components/watch/EpisodePanel";
 import { PlayerArea, type SourceLink } from "@/components/watch/PlayerArea";
@@ -16,7 +15,7 @@ import { ScrollToInfo } from "@/components/watch/ScrollToInfo";
 import { getI18n } from "@/i18n/server";
 import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { watchHref } from "@/lib/links";
-import { getAnimeDetail, getFranchise } from "@/server/anilist/api";
+import { getAnimeDetail } from "@/server/anilist/api";
 import type { MediaDetailData } from "@/server/anilist/types";
 import { AniListError } from "@/server/anilist/transport";
 import { requireUser, type User } from "@/server/account/current";
@@ -26,7 +25,7 @@ import { getOpeningAt } from "@/server/opening";
 import { playbackSources, resolvePlayback } from "@/server/playback";
 import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
-import { getTitleState, manualLinkOf, watchedEpisodesFor } from "@/server/watchlist";
+import { watchedEpisodesFor } from "@/server/watchlist";
 
 type Props = {
   params: Promise<{ anilistId: string; episode: string }>;
@@ -52,21 +51,6 @@ const loadEpisodes = cache((mediaId: number, airedCount: number | null) =>
     return { ...result, episodes: result.episodes.filter((e) => hasAired(e.number, airedCount)) };
   }),
 );
-
-/**
- * Stagioni e correlati (task 009): riquadri nella card info, in streaming
- * dalla cache lunga della catena. Senza altri titoli non compare nulla.
- */
-async function SeasonsSection({ anilistId }: { anilistId: number }) {
-  const r = await attempt(() => getFranchise(anilistId));
-  if (r.ok) return <SeasonTiles items={r.value} />;
-  const { t } = await getI18n();
-  return (
-    <InlineMessage kind="error" className="text-caption">
-      {t("seasons.error")}
-    </InlineMessage>
-  );
-}
 
 function Notice({ title, message }: { title: string; message: string }) {
   return (
@@ -172,10 +156,6 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
   const sourceLinks = center.sources;
   // Task 013: dati da To:Tally; se non risponde il player parte comunque con i default.
   const prefs = await getPreferences(user).catch(() => DEFAULT_PREFERENCES);
-  // Task 014: lo stato di questo titolo solo (traduzione + `by-catalog`), mai la lista intera.
-  const listState = await getTitleState(user, anilistId).catch(() => ({ state: null, extraOnly: false }));
-  // Task 015: "Non collegato a To:Tally" con "Collega a To:Tally", o "Scollega" se il collegamento è manuale.
-  const manual = await manualLinkOf(user, anilistId);
   return (
     <PlayerArea
       player={center.player}
@@ -188,10 +168,6 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
         autoSkip: prefs.autoSkip,
       }}
       sources={sourceLinks}
-      mediaId={mediaId}
-      listState={listState.state}
-      listExtraOnly={listState.extraOnly}
-      link={{ anilistId, query: detail.title, manual }}
       nextAiring={detail.nextEpisode}
       previousHref={previousHref}
       nextHref={nextHref}
@@ -221,12 +197,7 @@ async function EpisodesSection({ user, anilistId, mediaId, episode, detail }: Ct
   return <EpisodePanel key={`${anilistId}-${episode}`} anilistId={anilistId} mediaId={mediaId} episodes={panelEpisodes} current={episode} />;
 }
 
-/**
- * Pagina unica scheda/player (task 006, layout del task 007). Task 009: la
- * pagina aspetta solo il dettaglio AniList (una query) e mostra subito header,
- * scheda e lo spazio del player; player, episodi e "Stagioni e correlati"
- * arrivano in streaming, ognuno col suo skeleton, senza bloccarsi a vicenda.
- */
+/** Player ed elenco arrivano in streaming dopo il riepilogo del titolo. */
 export default async function WatchPage({ params, searchParams }: Props) {
   const user = await requireUser();
   const { anilistId: rawId, episode: rawEp } = await params;
@@ -265,15 +236,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
           </div>
         </div>
         <div className="min-w-0 [grid-area:info]">
-          <AnimeInfo
-            detail={detail}
-            episode={episode}
-            seasons={
-              <Suspense key={`s-${anilistId}`} fallback={<SeasonTilesSkeleton />}>
-                <SeasonsSection anilistId={anilistId} />
-              </Suspense>
-            }
-          />
+          <CompactAnimeInfo detail={detail} />
         </div>
       </div>
       {info && <ScrollToInfo />}

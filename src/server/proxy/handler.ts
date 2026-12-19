@@ -116,9 +116,16 @@ export async function handleProxyRequest(
     return textResponse(400, "protocollo non supportato");
   }
 
+  // Segmento media: niente retry lato server (li fa hls.js) e timeout largo,
+  // altrimenti la nostra scala di retry supera quella di hls.js.
+  const looksLikeMedia = !/\.m3u8$/i.test(target.pathname);
+  const fetchOptions: RetryOptions = looksLikeMedia
+    ? { ...options, retries: 0, timeoutMs: 30_000 }
+    : options;
+
   let result: FollowResult;
   try {
-    result = await fetchFollowingRedirects(target, request.headers, options);
+    result = await fetchFollowingRedirects(target, request.headers, fetchOptions);
   } catch (error) {
     if (error instanceof UpstreamError && error.kind === "timeout") {
       return textResponse(504, "timeout upstream");
@@ -170,7 +177,8 @@ export async function handleProxyRequest(
     if (value) headers.set(name, value);
   }
   if (!headers.has("content-type")) headers.set("Content-Type", "application/octet-stream");
-  headers.set("Cache-Control", "no-store");
+  // I segmenti non cambiano: lasciarli in cache rende i seek immediati.
+  headers.set("Cache-Control", "public, max-age=3600");
 
   return new Response(response.body as ReadableStream<Uint8Array> | null, {
     status: response.status,

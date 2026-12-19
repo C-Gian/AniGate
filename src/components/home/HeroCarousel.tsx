@@ -212,7 +212,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </Link>
             </Button>
             <Button asChild variant="secondary" className="h-11.5 flex-1 rounded-sm px-5 text-ui sm:flex-none">
-              <Link href={`${animeHref(s.anilistId)}?info=1`} data-testid="hero-info">
+              <Link href={animeHref(s.anilistId)} data-testid="hero-info">
                 <Info aria-hidden /> {t("hero.info")}
               </Link>
             </Button>

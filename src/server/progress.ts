@@ -173,10 +173,15 @@ export async function flushProgress(user: User): Promise<void> {
   await flushUser(user);
 }
 
-/** Posizione da cui riprendere (0 se mai visto): To:Tally, altrimenti quella sotto soglia di questo PC (task 015). */
+/** Progresso visibile per episodio, inclusa la posizione precedente alla soglia di Continua a guardare. */
+export function episodePosition(user: User, anilistId: number, episode: number, remote: ReadonlyMap<number, PlaybackItem>) {
+  return remote.get(episode) ?? kvGet<LocalPosition>(localKey(user, anilistId, episode));
+}
+
+/** Posizione da cui riprendere (0 se mai visto). */
 export async function getResumePosition(user: User, anilistId: number, episode: number): Promise<number> {
-  const remote = (await positionsFor(user, anilistId)).get(episode)?.positionSeconds;
-  return Math.floor(remote ?? kvGet<LocalPosition>(localKey(user, anilistId, episode))?.positionSeconds ?? 0);
+  const remote = await positionsFor(user, anilistId).catch(() => new Map<number, PlaybackItem>());
+  return Math.floor(episodePosition(user, anilistId, episode, remote)?.positionSeconds ?? 0);
 }
 
 /** Anime che non sono ancora nel catalogo locale: dati AniList in `media` (una richiesta ogni 50). */
@@ -216,19 +221,15 @@ export async function listContinueWatching(user: User, limit = 12): Promise<Prog
   return [...latest.values()];
 }
 
-/**
- * Episodio da cui partire per un anime: l'ultimo toccato, oppure il successivo
- * se quello è già visto; il primo se non c'è posizione. `resume` = c'è già una posizione.
- */
+/** Riprende la stessa voce di Continua a guardare, oppure apre il primo episodio. */
 export async function nextEpisodeFor(user: User, anilistId: number): Promise<{ episode: number; resume: boolean }> {
   const row = getMediaByAnilistId(anilistId);
   const aired = row ? airedEpisodeCount(row.status, row.nextEpisode) : null;
-  const last = [...(await positionsFor(user, anilistId)).values()]
-    .filter((p) => hasAired(p.episode, aired))
+  const [positions, hidden] = await Promise.all([positionsFor(user, anilistId), continueHidden(user)]);
+  const last = [...positions.values()]
+    .filter((p) => hasAired(p.episode, aired) && !isHiddenFromContinue(hidden, anilistId, p.updatedAtUtc))
     .sort((a, b) => b.updatedAtUtc.localeCompare(a.updatedAtUtc))[0];
-  if (!last) return { episode: 1, resume: false };
-  const next = last.episode + 1;
-  return { episode: last.watchedAtUtc && hasAired(next, aired) ? next : last.episode, resume: true };
+  return last ? { episode: last.episode, resume: true } : { episode: 1, resume: false };
 }
 
 /** Giorno di calendario locale (YYYY-MM-DD) di un istante. */

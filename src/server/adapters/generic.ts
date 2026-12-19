@@ -179,7 +179,9 @@ export function createGenericAdapter(name: string, base: string): Adapter {
 
       const seen = new Set<string>();
       const sources: SourceRef[] = [];
-      for (const c of candidates) {
+      // Solo server con almeno un sottotitolo; se nessuno ne ha, si mostrano tutti.
+      const withSubs = candidates.filter((c) => c.subs.length > 0);
+      for (const c of withSubs.length > 0 ? withSubs : candidates) {
         if (seen.has(c.server)) continue;
         seen.add(c.server);
         sources.push({ key: `${name}:${c.server}`, label: c.label });

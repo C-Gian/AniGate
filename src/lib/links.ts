@@ -1,9 +1,9 @@
 /** URL interni dell'app (solo percorsi locali). Usabili anche lato client. */
 
-/** Scheda di un anime: rimanda alla pagina unica scheda/player sull'episodio da riprendere. */
+/** Scheda di dettaglio di un anime. */
 export const animeHref = (anilistId: number) => `/anime/${anilistId}`;
 
-/** Pagina unica scheda/player su un episodio. */
+/** Pagina del player su un episodio. */
 export const watchHref = (anilistId: number, episode: number) => `/watch/${anilistId}/${episode}`;
 
 type SearchParamValue = string | number | string[] | undefined | null;

@@ -6,7 +6,7 @@ import { airedEpisodeCount } from "@/lib/airing";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { MediaCardData } from "@/server/anilist/types";
-import { animeHref } from "@/lib/links";
+import { animeHref, watchHref } from "@/lib/links";
 import { ArtImage } from "./CoverImage";
 import { ScoreBadge } from "./ScoreBadge";
 
@@ -24,6 +24,7 @@ export function MediaCard({
   media,
   note,
   badge,
+  episode,
   highlighted = false,
   align = "center",
   sizes = POSTER_SIZES,
@@ -31,6 +32,7 @@ export function MediaCard({
   media: MediaCardData;
   note?: string;
   badge?: string;
+  episode?: number;
   highlighted?: boolean;
   align?: "center" | "left";
   sizes?: string;
@@ -41,7 +43,7 @@ export function MediaCard({
   const sub = [code("format", media.format), media.seasonYear].filter((v) => v && v !== "—").join(" · ");
   return (
     <Link
-      href={animeHref(media.anilistId)}
+      href={episode === undefined ? animeHref(media.anilistId) : watchHref(media.anilistId, episode)}
       data-testid="media-card"
       aria-current={highlighted ? "true" : undefined}
       className="group relative flex min-w-0 flex-col gap-2.5 rounded-md"
@@ -64,9 +66,9 @@ export function MediaCard({
             <ScoreBadge score={media.score} variant="glass" />
           )}
         </div>
-        {episodes ? (
+        {episode !== undefined || episodes ? (
           <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-mini leading-none font-bold text-ink tabular-nums">
-            <span data-testid="episodes-count">{t("media.episodesShort", { n: episodes })}</span>
+            <span data-testid="episodes-count">{episode === undefined ? t("media.episodesShort", { n: episodes ?? 0 }) : t("common.episodeN", { n: episode })}</span>
           </span>
         ) : null}
         <span

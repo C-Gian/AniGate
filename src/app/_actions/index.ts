@@ -139,6 +139,7 @@ export async function retryEpisodesAction(formData: FormData): Promise<void> {
   });
   await retryEpisodes(input.mediaId);
   revalidatePath(`/watch/${input.anilistId}`, "layout");
+  revalidatePath(`/anime/${input.anilistId}`);
 }
 
 export async function markNotificationSeenAction(formData: FormData): Promise<void> {

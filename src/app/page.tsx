@@ -14,6 +14,7 @@ import {
   ContinueWatchingSection,
   DiscoverSection,
   HeroSection,
+  LatestEpisodesSection,
   ScheduleSection,
   TopAnimeSection,
   TrendingSection,
@@ -50,6 +51,10 @@ export default async function HomePage() {
           <Suspense fallback={<StillGridSkeleton label="loading.continue" />}>
             <ContinueWatchingSection />
           </Suspense>
+        </Section>
+
+        <Section id="h-latest" title={t("home.latest")}>
+          <Suspense fallback={<PosterRowSkeleton />}><LatestEpisodesSection /></Suspense>
         </Section>
 
         <Section

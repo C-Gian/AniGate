@@ -8,7 +8,7 @@ import { markAllNotificationsSeenAction } from "@/app/_actions";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { watchHref } from "@/lib/links";
+import { animeHref } from "@/lib/links";
 
 export type BellItem = { id: string; anilistId: number | null; title: string; episodeNumber: number; airingAt: string; seen: boolean };
 
@@ -58,7 +58,7 @@ export function NotificationBell({ unseen, items }: { unseen: number; items: Bel
             {items.map((n) => (
               <li key={n.id} data-testid="bell-item">
                 <Link
-                  href={n.anilistId ? watchHref(n.anilistId, n.episodeNumber) : "/notifications"}
+                  href={n.anilistId ? animeHref(n.anilistId) : "/notifications"}
                   onClick={() => setOpen(false)}
                   className="flex items-start gap-3 rounded-md px-2.5 py-2.5 transition-colors duration-150 hover:bg-surface-200"
                 >

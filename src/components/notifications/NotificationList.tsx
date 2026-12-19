@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { markNotificationSeenAction } from "@/app/_actions";
 import type { NotificationEntry } from "@/server/notifications";
 import { cn } from "@/lib/utils";
+import { animeHref } from "@/lib/links";
 import { EmptyState } from "../states/StateBlocks";
 
 /** Elenco notifiche (aspetto task 007): righe in scheda, non lette con puntino accento e sfondo più chiaro. */
@@ -22,7 +23,7 @@ export async function NotificationList({ items }: { items: NotificationEntry[] }
           </span>
           <div className="min-w-0 flex-1">
             <Link
-              href={n.anilistId ? `/watch/${n.anilistId}/${n.episodeNumber}` : "/notifications"}
+              href={n.anilistId ? animeHref(n.anilistId) : "/notifications"}
               className={cn("line-clamp-1 text-body transition-colors hover:text-brand", n.seen ? "text-ink-muted" : "font-semibold text-ink")}
             >
               {n.title} — {t("bell.episode", { n: n.episodeNumber })}

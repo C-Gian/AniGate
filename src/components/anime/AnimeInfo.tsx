@@ -1,32 +1,20 @@
-import { Star } from "lucide-react";
+import { Info, Star } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { getI18n } from "@/i18n/server";
 import { airedEpisodeCount } from "@/lib/airing";
+import { animeHref } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import type { MediaDetailData } from "@/server/anilist/types";
-import { CoverImage } from "../media/CoverImage";
+import { ArtImage, CoverImage } from "../media/CoverImage";
 
-/**
- * Scheda della pagina player (task 006; task 007: a tutta larghezza sotto il
- * player; task 009/011: dati, generi, badge leggibili). Da 900 px, tre
- * colonne. A sinistra solo la copertina; al centro titolo,
- * generi, sinossi e, staccati, i riquadri di "Stagioni e correlati"
- * (`seasons`, in streaming); a destra un pannello a parte con formato e
- * stato in alto e sotto la lista etichetta/valore (uscita, episodi,
- * punteggio evidenziato, preferiti, studio, durata). Sotto i 900 px le
- * parti vanno una sotto l'altra: copertina e titolo affiancati, pannello,
- * sinossi, stagioni.
- * La lista e il prossimo episodio stanno nella riga sotto il player.
- * `id="info"`: destinazione del pulsante Info del carousel.
- */
+/** Informazioni complete del titolo nella pagina di dettaglio. */
 export async function AnimeInfo({
   detail,
-  seasons,
+  actions,
 }: {
   detail: MediaDetailData;
-  /** Episodio aperto: non più mostrato (task 011), resta nel tipo per la pagina che lo passa. */
-  episode: number;
-  seasons: React.ReactNode;
+  actions: React.ReactNode;
 }) {
   const { t, tn, f, code } = await getI18n();
   const aired = airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null);
@@ -58,18 +46,24 @@ export async function AnimeInfo({
     { key: "duration", label: t("info.duration"), value: detail.duration ? t("info.minutes", { n: detail.duration }) : "—", title: "" },
   ];
   return (
-    <aside
+    <section
       id="info"
       tabIndex={-1}
       className={cn(
-        "grid scroll-mt-24 gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 outline-none sm:gap-x-6 sm:p-6 columns:gap-x-8 columns:p-8",
+        "relative isolate grid scroll-mt-24 gap-x-5 gap-y-6 overflow-hidden rounded-lg border border-line bg-surface-100 p-4 outline-none sm:gap-x-6 sm:p-6 columns:gap-x-8 columns:p-8",
         "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'cover_head'_'panel_panel'_'body_body'] sm:grid-cols-[10rem_minmax(0,1fr)]",
         "columns:grid-cols-[var(--grid-anime-info)] columns:grid-rows-[auto_1fr] columns:[grid-template-areas:'cover_head_panel'_'cover_body_panel']",
       )}
       aria-label={t("info.label")}
       data-testid="info-card"
     >
-      <div className="[grid-area:cover]">
+      {detail.bannerUrl && (
+        <div aria-hidden className="absolute inset-0 -z-10">
+          <ArtImage src={detail.bannerUrl} sizes="100vw" className="object-top opacity-35" />
+          <div className="absolute inset-0 bg-linear-to-b from-surface-100/35 via-surface-100/75 to-surface-100" />
+        </div>
+      )}
+      <div className="self-start [grid-area:cover]">
         <CoverImage src={detail.coverUrl} alt={detail.title} width={240} className="rounded-md shadow-card" />
       </div>
 
@@ -111,10 +105,38 @@ export async function AnimeInfo({
       </div>
 
       <div className="min-w-0 [grid-area:body]">
-        {detail.description && <p className="line-clamp-[8] max-w-[80ch] text-body whitespace-pre-line text-ink-muted">{detail.description}</p>}
-        {/* Task 012: stacco netto (28 px) tra sinossi e stagioni; senza stagioni il blocco sparisce. */}
-        <div className="mt-7 empty:hidden">{seasons}</div>
+        <div className="mb-5 flex flex-wrap items-center gap-3">{actions}</div>
+        {detail.description && <p className="max-w-[80ch] text-body whitespace-pre-line text-ink-muted">{detail.description}</p>}
+        {detail.status === "RELEASING" && detail.nextEpisode && (
+          <p className="mt-5 text-caption text-ink-muted" data-testid="next-episode">
+            {t("player.nextEpisode")}{" · "}
+            <time dateTime={detail.nextEpisode.airingAt} className="font-semibold text-ink">
+              {t("player.nextAiring", { n: detail.nextEpisode.episode, date: f.slashDateTime(detail.nextEpisode.airingAt) })}
+            </time>
+          </p>
+        )}
       </div>
-    </aside>
+    </section>
+  );
+}
+
+export async function CompactAnimeInfo({ detail }: { detail: MediaDetailData }) {
+  const { t, code } = await getI18n();
+  return (
+    <section id="info" tabIndex={-1} data-testid="info-card" className="flex scroll-mt-24 items-start gap-4 rounded-lg border border-line bg-surface-100 p-4 sm:gap-5">
+      <div className="w-16 shrink-0 sm:w-20">
+        <CoverImage src={detail.coverUrl} alt="" width={100} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h1 className="text-title-lg">{detail.title}</h1>
+        <p className="mt-1 text-caption text-ink-subtle">
+          {[code("format", detail.format), detail.seasonYear, code("status", detail.status)].filter(Boolean).join(" · ")}
+        </p>
+        {detail.description && <p className="mt-2 line-clamp-2 text-body-sm text-ink-muted">{detail.description}</p>}
+        <Link href={animeHref(detail.anilistId)} className="mt-3 inline-flex items-center gap-1.5 text-body-sm font-semibold text-brand hover:underline">
+          <Info aria-hidden className="size-4" /> {t("watch.details")}
+        </Link>
+      </div>
+    </section>
   );
 }

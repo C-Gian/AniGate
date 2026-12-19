@@ -170,6 +170,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     // Un aggiornamento della scheda durante la visione non deve riavviare il video.
     const { startAt, t } = readPlaybackSetup();
     let refreshed = false;
+    let stalled = false;
     const start = () => {
       if (autoplayRef.current) video.play().catch(() => undefined);
     };
@@ -191,7 +192,17 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       };
     }
 
-    const hls = new Hls({ startPosition: startAt > 0 ? startAt : -1 });
+    const hls = new Hls({
+      startPosition: startAt > 0 ? startAt : -1,
+      fragLoadingMaxRetry: 8,
+      fragLoadingRetryDelay: 700,
+      fragLoadingMaxRetryTimeout: 20_000,
+      manifestLoadingMaxRetry: 5,
+      levelLoadingMaxRetry: 6,
+      maxBufferLength: 60,
+      maxMaxBufferLength: 180,
+      backBufferLength: 90,
+    });
     hlsRef.current = hls;
     hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
       setLevels(data.levels.map((l, index) => ({ index, label: l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps` })));
@@ -217,7 +228,17 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
         });
         return;
       }
-      if (data.fatal) setError(t("player.failed", { detail: data.details }));
+      if (!data.fatal) return;
+      // Segmento scaduto a metà episodio: un solo ricarico dal punto attuale, poi l'errore.
+      if (data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT && !stalled) {
+        stalled = true;
+        hls.startLoad(video.currentTime);
+        window.setTimeout(() => {
+          stalled = false;
+        }, 10_000);
+        return;
+      }
+      setError(t("player.failed", { detail: data.details }));
     });
     hls.loadSource(src);
     hls.attachMedia(video);

@@ -30,8 +30,11 @@ test("smoke: home, ricerca, scheda, player; il browser chiama solo localhost", a
   const first = page.getByTestId("media-card").first();
   await expect(first).toContainText(/Frieren/i);
 
-  // Scheda (pagina unica scheda/player sull'episodio 1).
+  // Scheda e apertura del primo episodio.
   await first.click();
+  await expect(page).toHaveURL(/\/anime\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByTestId("detail-watch").click();
   await expect(page).toHaveURL(/\/watch\/\d+\/1$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByTestId("episode-link").first()).toBeVisible();

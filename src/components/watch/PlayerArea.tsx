@@ -7,11 +7,8 @@ import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/c
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
-import { LinkToTotally } from "@/components/watchlist/LinkToTotally";
 import { cn } from "@/lib/utils";
 import type { MessageKey } from "@/i18n";
-import type { WatchlistState } from "@/lib/watchlist-states";
 
 export type { SourceLink };
 
@@ -39,13 +36,6 @@ type Props = {
   unavailable: React.ReactNode;
   options: PlayerOptions;
   sources: SourceLink[];
-  /** Titolo e suo stato in lista, per il selettore della riga opzioni (task 008). */
-  mediaId: number;
-  listState: WatchlistState | null;
-  /** Titolo solo su AniGate (senza ID TMDB): niente "On hold" (task 014). */
-  listExtraOnly: boolean;
-  /** Task 015: collegamento a To:Tally del titolo (query della ricerca = titolo; manuale se scelto a mano). */
-  link: { anilistId: number; query: string; manual: string | null };
   /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
   nextAiring: { episode: number; airingAt: string } | null;
   previousHref: string | null;
@@ -87,13 +77,12 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
 /**
  * Area del player (task 006, task 008): il player con le sorgenti in
  * sovraimpressione e, sotto, una riga sottile con i toggle Auto play / Auto
- * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
- * (stessa azione della watchlist, quindi sincronizzato).
+ * next / Auto skip (preferenze sincronizzate).
  */
 const EPISODE_BUTTON = "h-10 min-w-10 rounded-full px-3 text-caption";
 
 export function PlayerArea({
-  player, unavailable, options, sources, mediaId, listState, listExtraOnly, link,
+  player, unavailable, options, sources,
   nextAiring, previousHref, nextHref, suppressAutoplay = false,
 }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
@@ -166,8 +155,6 @@ export function PlayerArea({
               </time>
             </p>
           )}
-          <LinkToTotally anilistId={link.anilistId} query={link.query} extraOnly={listExtraOnly} manual={link.manual} />
-          <AddToListMenu mediaId={mediaId} state={listState} extraOnly={listExtraOnly} variant="compact" testId="player-list-state" />
         </div>
       </div>
     </div>

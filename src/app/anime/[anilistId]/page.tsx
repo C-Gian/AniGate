@@ -1,49 +1,128 @@
-import { notFound, redirect } from "next/navigation";
+import { Check, Play } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AnimeInfo } from "@/components/anime/AnimeInfo";
+import { SeasonTiles } from "@/components/anime/RelatedMedia";
+import { UnavailableNotice } from "@/components/anime/UnavailableNotice";
+import { Section } from "@/components/media/Section";
+import { SeasonTilesSkeleton } from "@/components/states/Skeletons";
+import { ErrorState } from "@/components/states/StateBlocks";
 import { StatusPanel } from "@/components/StatusPanel";
+import { Button } from "@/components/ui/button";
+import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
+import { LinkToTotally } from "@/components/watchlist/LinkToTotally";
 import { getI18n } from "@/i18n/server";
 import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { watchHref } from "@/lib/links";
-import { getAnimeDetail } from "@/server/anilist/api";
+import { getAnimeDetail, getFranchise } from "@/server/anilist/api";
 import { AniListError } from "@/server/anilist/transport";
-import { requireUser } from "@/server/account/current";
+import type { MediaDetailData } from "@/server/anilist/types";
+import { requireUser, type User } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
-import { listEpisodes } from "@/server/episodes";
-import { getMediaByAnilistId, getMediaById } from "@/server/media";
-import { nextEpisodeFor } from "@/server/progress";
+import { ensureEpisodes } from "@/server/episodes";
+import { episodePosition, nextEpisodeFor, positionsFor } from "@/server/progress";
+import { getTitleState, manualLinkOf, watchedEpisodesFor } from "@/server/watchlist";
 
-type Props = { params: Promise<{ anilistId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+async function TitleActions({ user, detail, mediaId }: { user: User; detail: MediaDetailData; mediaId: number }) {
+  const { anilistId, title } = detail;
+  const [next, list, manual, { t }] = await Promise.all([
+    nextEpisodeFor(user, anilistId).catch(() => ({ episode: 1, resume: false })),
+    getTitleState(user, anilistId).catch(() => ({ state: null, extraOnly: false })),
+    manualLinkOf(user, anilistId).catch(() => null),
+    getI18n(),
+  ]);
+  return (
+    <>
+      {airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null) !== 0 && (
+        <Button asChild size="lg" className="rounded-full">
+          <Link href={watchHref(anilistId, next.episode)} data-testid="detail-watch">
+            <Play aria-hidden className="fill-current" />
+            {t(next.resume ? "detail.resume" : "detail.watch", { n: next.episode })}
+          </Link>
+        </Button>
+      )}
+      <AddToListMenu mediaId={mediaId} state={list.state} extraOnly={list.extraOnly} variant="compact" />
+      <LinkToTotally anilistId={anilistId} query={title} extraOnly={list.extraOnly} manual={manual} />
+    </>
+  );
+}
 
-/**
- * Scheda (task 006): la scheda e il player sono una pagina unica
- * /watch/<id>/<ep>; qui si sceglie l'episodio da riprendere (o il primo) e si
- * rimanda lì.
- */
-export default async function AnimePage({ params, searchParams }: Props) {
+async function Seasons({ anilistId }: { anilistId: number }) {
+  const [result, { t }] = await Promise.all([attempt(() => getFranchise(anilistId)), getI18n()]);
+  if (result.ok && result.value.length <= 1) return null;
+  return (
+    <Section id="detail-seasons" title={t("seasons.title")}>
+      {result.ok ? <SeasonTiles items={result.value} /> : <ErrorState text={t("seasons.error")} />}
+    </Section>
+  );
+}
+
+async function AvailableEpisodes({ user, detail, mediaId }: { user: User; detail: MediaDetailData; mediaId: number }) {
+  const { anilistId } = detail;
+  const { t, f } = await getI18n();
+  const aired = airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null);
+  const list = await attempt(() => aired === 0 ? Promise.resolve({ status: "ok" as const, episodes: [] }) : ensureEpisodes(mediaId));
+  let content: React.ReactNode = <p className="text-body-sm text-ink-muted">{t("episodes.noneFound")}</p>;
+  if (!list.ok) {
+    content = <ErrorState text={t("episodes.error")} detail={list.error} />;
+  } else if (list.value.status === "unavailable") {
+    content = <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />;
+  } else {
+    const episodes = list.value.episodes.filter(({ number }) => hasAired(number, aired));
+    if (episodes.length) {
+      const [watched, remote] = await Promise.all([
+        watchedEpisodesFor(user, anilistId).catch(() => new Set<number>()),
+        positionsFor(user, anilistId).catch(() => new Map()),
+      ]);
+      content = (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {episodes.map(({ number }) => {
+            const position = episodePosition(user, anilistId, number, remote);
+            const percent = position?.durationSeconds ? Math.min(100, Math.round(100 * position.positionSeconds / position.durationSeconds)) : null;
+            const label = t("common.episodeN", { n: number });
+            return (
+              <li key={number} className="min-w-0">
+                <Link href={watchHref(anilistId, number)} data-testid="detail-episode" className="block rounded-md border border-line bg-surface-100 px-3 py-2.5 hover:border-brand">
+                  <span className="flex items-center justify-between gap-2 text-body-sm font-semibold">
+                    {label}
+                    {watched.has(number) && <Check aria-label={t("episodes.watched")} role="img" className="size-4 text-success" />}
+                  </span>
+                  {detail.episodeTitles[number] && <span className="block truncate text-caption text-ink-muted">{detail.episodeTitles[number]}</span>}
+                  {position && position.positionSeconds > 0 && (
+                    <span className="mt-1 flex items-center gap-2 text-caption text-ink-subtle">
+                      {percent !== null && <progress aria-label={label} max={100} value={percent} className="h-1 w-full accent-brand" />}
+                      {percent === null ? f.number(position.positionSeconds) + " s" : `${percent}%`}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      );
+    }
+  }
+  return <Section id="detail-episodes" title={t("detail.episodes")}>{content}</Section>;
+}
+
+export default async function AnimePage({ params }: { params: Promise<{ anilistId: string }> }) {
   const user = await requireUser();
   const { anilistId: raw } = await params;
   if (!/^[1-9]\d{0,8}$/.test(raw)) notFound();
-  const anilistId = Number(raw);
-
-  let media = getMediaByAnilistId(anilistId);
-  if (!media) {
-    const r = await attempt(() => getAnimeDetail(anilistId));
-    if (!r.ok) {
-      if (r.cause instanceof AniListError && r.cause.notFound) notFound();
-      const { t } = await getI18n();
-      return <StatusPanel title={t("title.unavailable")} message={t("title.anilistDown", { error: r.error })} />;
-    }
-    if (!r.value) notFound();
-    media = getMediaById(r.value.mediaId);
-    if (!media) notFound();
+  const result = await attempt(() => getAnimeDetail(Number(raw)));
+  if (!result.ok) {
+    if (result.cause instanceof AniListError && result.cause.notFound) notFound();
+    const { t } = await getI18n();
+    return <StatusPanel title={t("title.unavailable")} message={t("title.anilistDown", { error: result.error })} />;
   }
-
-  const next = await nextEpisodeFor(user, anilistId).catch(() => ({ episode: 1, resume: false }));
-  const aired = airedEpisodeCount(media.status, media.nextEpisode);
-  const known = listEpisodes(media.id).map((e) => e.number).filter((n) => hasAired(n, aired));
-  let episode = next.episode;
-  // Dopo l'ultimo episodio visto non c'è un "successivo": resta sull'ultimo disponibile.
-  if (known.length > 0 && !known.includes(episode)) episode = known.filter((n) => n <= episode).at(-1) ?? known[0];
-  // Pulsante Info del carousel (task 009): si passa avanti `info=1` e l'ancora della card.
-  const info = (await searchParams).info === "1";
-  redirect(info ? `${watchHref(anilistId, episode)}?info=1#info` : watchHref(anilistId, episode));
+  if (!result.value) notFound();
+  const { detail, mediaId } = result.value;
+  return (
+    <div className="flex flex-col gap-8">
+      <AnimeInfo detail={detail} actions={<Suspense><TitleActions user={user} detail={detail} mediaId={mediaId} /></Suspense>} />
+      <Suspense fallback={<SeasonTilesSkeleton />}><Seasons anilistId={detail.anilistId} /></Suspense>
+      <Suspense fallback={<SeasonTilesSkeleton />}><AvailableEpisodes user={user} detail={detail} mediaId={mediaId} /></Suspense>
+    </div>
+  );
 }
