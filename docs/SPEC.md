@@ -125,6 +125,14 @@ dell'utente stanno su To:Tally (§20); le tabelle `users`, `progress`,
   `watch-time`, `watchlist`, `watched`, `setting`, `request`), payload
   (JSON), attempts, next_attempt_at, created_at. Scritture verso To:Tally
   fallite per rete/timeout/5xx/429, ripetute con backoff (§20).
+- `app_log`: id, at (UTC), level, source, area, message, detail (JSON) e
+  count. Tiene i problemi degli ultimi 7 giorni, fino a 2.000 righe.
+  I report del player sono validati e limitati a 30 nell'ultimo minuto
+  per utente. Eventi uguali entro 30 s condividono la riga, con contatore
+  e posizione dell'ultima occorrenza. I campi del registro sono selezionati:
+  nessun token, password, cookie, header Authorization, corpo di risposta
+  o URL firmato. Per le sorgenti remote si registra l'origine ed eventualmente
+  il tipo di file, senza percorso opaco, query o frammento.
 - In `kv_cache` anche le letture brevi di To:Tally (30 s, l'ultima riuscita
   tenuta 7 giorni per l'avviso "dati di HH:MM"; task 014: pagine della
   libreria e riepilogo per stato 60 s, invalidati da ogni scrittura) e le
@@ -212,7 +220,14 @@ interface Adapter {
 - Errori del provider inoltrati con lo stesso status; `Content-Type`
   sempre esplicito. Errori del proxy stesso: firma assente o errata 403,
   URL non valido 400, timeout 504, errore di rete o redirect oltre il
-  limite 502, segreto mancante in `.env` 500.
+  limite 502, segreto mancante in `.env` 500. Il proxy annulla la richiesta
+  upstream quando il browser annulla il caricamento. Un timeout del body
+  di playlist e sottotitoli interrompe anche la lettura upstream.
+  I segmenti usano un solo tentativo server-side e timeout header di 30 s;
+  hls.js gestisce il timeout e i retry del browser. Un'interruzione dopo
+  gli header del segmento viene registrata. Le playlist hanno `no-store`,
+  i segmenti validi possono essere in cache del browser. Le firme locali
+  sono HMAC sull'URL e non hanno una propria scadenza.
 
 ## 8. Cache
 
@@ -262,8 +277,20 @@ interface Adapter {
 - Ogni anime che arriva da ricerca, liste della home e dettaglio viene
   salvato con upsert in `media` (lo schedule no: la scheda lo salva
   all'apertura).
-- Su 403/410 dal proxy durante il play: invalida la entry `resolve`,
-  ri-esegui una volta, ricarica la sorgente.
+- **Recupero HLS (task 017).** Dopo un errore fatale di rete, il player
+  ritenta al massimo 3 volte con backoff di 750 ms, 1,5 s e 3 s. Sul
+  manifest lo ricarica, sui segmenti riavvia `startLoad`. Su 403/410 va
+  direttamente al refresh. Esauriti i tentativi il server invalida tutte
+  le risoluzioni per quell'episodio e riprova la sorgente corrente con
+  fallback ordinato. Un refresh fallito lascia vuota la cache di
+  quell'episodio. Un'altra sequenza fallita dopo il refresh rimuove anche
+  la risoluzione appena ottenuta. Le risoluzioni dello stesso episodio
+  sono serializzate per evitare che un prefetch riscriva il dato invalidato.
+  Per errori del media, incluso il parsing dei segmenti, prova
+  `recoverMediaError()`, poi una volta con `swapAudioCodec()`.
+  I tentativi hanno tempo finito. Il recupero riparte alla posizione
+  precedente con lo stesso stato play/pausa, velocità e sottotitoli.
+  Gli errori e l'esito del recupero vanno nel log con area player o proxy.
 - `kv_cache` sempre con `expires_at`; nessuna entry senza scadenza.
 - Mai più di un episodio in prefetch.
 - Impostazioni → "Svuota cache" cancella tutto `kv_cache`; le entry scadute
@@ -427,10 +454,11 @@ di Claude Design, export in `docs/design/`, fuori da git):
   arrivo hanno zero episodi usciti.
 - `/` home, dall'alto: hero carousel (trending con episodi in uscita:
   banner via next/image, titolo, tipo, anno, punteggio, episodi, sinossi
-  breve, Play / Info / Aggiungi alla lista, scorrimento automatico, frecce,
+  breve, Watch Now e More Info, scorrimento automatico, frecce,
   indicatori; task 009: niente box "Inizia/Riprendi episodio N"); Continua
   a guardare (almeno due righe, barra di avanzamento, numero episodio);
-  Trending now
+  Ultimi episodi (riga orizzontale, apertura diretta dell'ultimo
+  episodio uscito per ogni titolo, in ordine di uscita); Trending now
   (riga orizzontale); Discover (schede Season / Popular / Top rated) a
   sinistra e Top anime 1-10 (task 011: schede Sempre / Settimana / Oggi,
   aperta su Settimana) a destra;
@@ -455,17 +483,16 @@ di Claude Design, export in `docs/design/`, fuori da git):
   restano fuori. L'immagine riempie sempre tutta l'hero (`object-fit:
   cover`, centrata), con le sfumature scure per il testo; niente sfondi
   sfocati né mezze immagini. Da bordo a bordo della finestra (task 012).
-  Da 640 px il banner, con l'hero alto 36vw tra 520 e 860 px; sotto i 640
-  px `coverImage.extraLarge` con ritaglio verso l'alto del viso/titolo in
-  una fascia corta in alto, testo sotto, pulsanti Play / Info / lista grandi
-  su una riga, niente frecce (swipe), indicatori con area di tocco di 40 px.
-  `sizes="100vw"`,
-  qualità 85 (`images.qualities` = 75, 85), la prima slide caricata subito
-  con priorità alta, mai ingrandite oltre la sorgente. Card e classifica
-  usano `extraLarge` dove servono più pixel.
-  Info (task 009) porta a `/anime/<id>?info=1`, quindi alla pagina del
-  titolo scorsa fino alla card info (`#info`) e senza autoplay per quella
-  apertura (la preferenza non cambia); Play invariato.
+  Task 017: da 640 px l'hero è alto 42vw tra 610 e 940 px. Il banner
+  riempie l'area, con sfumatura da sinistra e dal basso. Sotto i 640 px
+  si usa la copertina grande con ritaglio verso l'alto, a tutta area.
+  Titolo con peso 800 su due righe al massimo. Punteggio in decimi,
+  stato, formato, anno e conteggio degli episodi in pillole, separati da
+  al massimo tre generi. Sinossi di tre righe al massimo (due su telefono).
+  Watch Now apre il player sull'episodio da riprendere o sul primo.
+  More Info apre il dettaglio. I pulsanti sono a pillola; su telefono
+  si riducono, si cambia slide con swipe e gli indicatori sono toccabili.
+  Immagini con `sizes="100vw"`, qualità 85 e priorità alta alla prima slide.
   Continua a guardare (task 009): X in alto a destra al passaggio del mouse
   (sempre visibile sui dispositivi touch) toglie il titolo solo da questa
   sezione: `continueHidden.<anilistId>` in `user_settings` con l'ora,
@@ -501,90 +528,43 @@ di Claude Design, export in `docs/design/`, fuori da git):
   Lettera: AniList non filtra per iniziale; il filtro cerca solo nel
   catalogo locale (`media`, gli anime già visti dall'app) con testo,
   formato, stato, anno e stagione, e la pagina lo dice.
-- `/anime/<anilistId>`: rimanda a `/watch/<anilistId>/<ep>`
-  sull'episodio da riprendere (ultimo toccato, o il successivo se è già
-  visto), altrimenti il primo. Con `?info=1` (task 009) rimanda a
-  `/watch/<anilistId>/<ep>?info=1#info`.
-- `/watch/<anilistId>/<episodio>`: pagina unica scheda/player.
-  Niente breadcrumb (task 009). Da 900 px CSS (task 016) il player a
-  sinistra e gli episodi a destra, alti uguali, e sotto, a tutta larghezza,
-  la scheda; sotto i 900 px una
-  colonna: player a tutta larghezza, scheda, episodi (pannello alto al
-  massimo 36rem, numeri in colonne secondo la larghezza).
-  La scheda in tre colonne da 900 px: a sinistra solo la
-  copertina; al centro titolo, generi, sinossi e, staccati di 28 px, i
-  riquadri delle stagioni; a destra un pannello a parte con i badge di
-  formato e stato in alto (etichette leggibili, niente episodio corrente:
-  task 011) e sotto la lista Uscita, Episodi, Punteggio (evidenziato:
-  stella, valore grande, "/ 10"), Preferiti, Studio, Durata (una riga per
-  voce, etichetta attenuata a sinistra e valore a destra, separatori
-  sottili). Sotto i 900 px una sotto l'altra: copertina e titolo
-  affiancati, pannello, sinossi, stagioni. Niente menu watchlist né
-  prossimo episodio nella scheda.
-  Apertura veloce (task 009): la pagina aspetta solo il dettaglio AniList
-  (una query); intestazione, scheda e layout arrivano subito, player,
-  episodi e riquadri delle stagioni in streaming ognuno col suo skeleton.
-  `?info=1` (pulsante Info del carousel): la card info in vista e niente
-  autoplay per quell'apertura. Player: hls.js con controlli propri
-  (play/pausa, volume, tempo, ±10 s, impostazioni con qualità / velocità /
-  sottotitoli, PiP, schermo intero, scorciatoie da tastiera funzionanti ma
-  non scritte), ripresa, salvataggio del progresso con la durata, prefetch
-  del successivo all'80%. Task 008: niente "salta 85 s" né screenshot (né i
-  loro tasti), niente riga dei tasti rapidi né "Posizione salvata" sotto il
-  player. Task 011: niente pulsanti Intro e Outro nei controlli (i dati di
-  intro/outro e Auto skip restano). Selettore di sorgente ("Episodio non funziona? Prova un'altra
-  sorgente": la sorgente scelta, `?source=`, va provata per prima) dentro il
-  player, in alto a sinistra; se il player non c'è (episodio non
-  riproducibile) sta sotto il messaggio. Aspetto (task 012): voci compatte
-  che vanno a capo senza mai uscire, la corrente piena; dentro il player
-  sotto i 640 px un menu a tendina nativo (`<details>`) con le stesse voci. Controlli e sorgenti visibili in
-  pausa, col mouse sul video o usando la tastiera (anche con il focus da
-  tastiera su un controllo); in riproduzione spariscono dopo 3 s senza mouse
-  né tasti (dissolvenza 200 ms). Sotto il player una riga sottile: toggle
-  piccoli Auto play / Auto next / Auto skip (preferenze sincronizzate) e lo
-  stato del titolo in lista (Watching / Planned / Completed / On hold /
-  Dropped / Rimuovi; task 014: On hold disattivato per i titoli non
-  collegati a To:Tally), con la stessa azione della watchlist, quindi sincronizzato:
-  dal task 009 è l'unico menu watchlist della pagina. Sotto il menu (qui e
-  nel carousel della home) solo i messaggi utili (task 015): se va tutto
-  bene nessun messaggio, cambia solo lo stato; altrimenti "Non collegato a
-  To:Tally", "To:Tally non raggiungibile: in coda, verrà inviato", lo stato
-  tenuto da To:Tally con il motivo (es. Completed con tutti gli episodi
-  visti) o l'errore. Task 015: per un titolo non collegato, accanto al menu
-  "Non collegato a To:Tally" (tooltip: "Questo titolo non ha una
-  corrispondenza su To:Tally, quindi è salvato solo per AniGate e non
-  compare nell'app. Usa Collega a To:Tally per sceglierla.") e il pulsante
-  "Collega a To:Tally" (piccola ricerca nel catalogo To:Tally con la query
-  già scritta col titolo; risultati con titolo, anno e copertina); con un
-  collegamento scelto a mano, "Scollega". Se AniList ha il prossimo episodio,
-  la riga mostra un'etichetta secondaria "Next episode" ("Prossimo episodio")
-  e in evidenza "Episode N — dd/MM/yyyy HH:mm" ("Episodio N — …", ora
-  locale, 24 h). Sulla stessa riga "‹ Previous" e "Next ›"
-  ("‹ Precedente" e "Successivo ›") portano a N−1 e N+1, con area di
-  tocco di almeno 40 px e stato disattivato quando manca l'episodio.
-  Task 016: dopo `ensureEpisodes` si escludono gli episodi dal prossimo
-  numero noto in poi per `RELEASING` e tutti per `NOT_YET_RELEASED`.
-  Un URL diretto a un episodio non uscito mostra al posto del player la
-  data e l'ora locale se AniList le conosce per quell'episodio, altrimenti
-  l'avviso "L'episodio N non è ancora uscito".
-  Episodi usciti:
-  numero e titolo (titoli da AniList `streamingEpisodes`, dove ci
-  sono, altrimenti "Episodio N"; niente miniature: sono su host esterni non
-  ammessi, §9, decisione confermata nel task 008), corrente
-  evidenziato, visti segnati; oltre 100 episodi griglia di numeri a blocchi
-  (1-100, 101-200…) con selettore; ricerca per numero e toggle
-  lista/griglia sempre. Task 014: su ogni episodio il controllo "Visto /
-  Non visto" (nella lista un pulsante per riga; nella griglia la modalità
-  "Segna visti", in cui toccare un numero cambia la spunta), §20. "Stagioni e correlati" (task 009: riquadri dentro
-  la scheda, sotto la sinossi; la vecchia sezione sotto la scheda non c'è
-  più): catena prequel/sequel di AniList con film, special, OVA e gli altri
-  anime collegati, in ordine cronologico, un riquadro per titolo con
-  etichetta breve ("Season N" per gli anelli TV / TV corto / ONA della
-  catena, altrimenti il formato: "Movie", "OVA"…) e anno, cliccabile,
-  l'attuale evidenziato; una riga che scorre in orizzontale dentro la
-  scheda (mai la pagina), riquadri con più spazio interno (task 012).
-  Senza altri titoli non compare nulla. Sotto la scheda i consigliati,
-  al massimo 7 (task 012).
+- `/anime/<anilistId>` (task 017): pagina di dettaglio raggiunta da card,
+  ricerca, watchlist, correlati e notifiche. Mostra banner, copertina,
+  titolo, punteggio, stato, formato, anno, episodi, generi, studio,
+  sinossi e prossimo episodio se in corso. Contiene il menu lista con
+  collegamento a To:Tally, gli stati e i messaggi dei task 014–015 (§20).
+  Il pulsante Guarda apre l'episodio di Continua a guardare o il primo.
+  Seguono i riquadri cliccabili di Stagioni e correlati, dalla catena
+  AniList in ordine cronologico, e gli episodi disponibili con titolo,
+  visto e progresso. Ogni episodio apre direttamente il player.
+- `/watch/<anilistId>/<episodio>`: player e lista episodi affiancati
+  da 900 px, con altezza uguale. Sotto, un riepilogo con link Dettagli
+  e al massimo 7 consigliati. Su telefono, player, riepilogo e lista
+  (alta al massimo 36rem) sono impilati. Dopo il dettaglio AniList,
+  player e lista arrivano in streaming con skeleton indipendenti.
+  Continua a guardare apre questa pagina all'episodio e al secondo salvati.
+  Il vecchio `?info=1` sul player resta valido per le aperture senza autoplay.
+  La lista mostra solo gli episodi usciti, con numero, titolo e spunta
+  Visto / Non visto (§20). Centra l'episodio attivo dentro il pannello
+  all'apertura e a ogni cambio. Oltre 100 episodi seleziona il blocco
+  giusto tra gruppi di 100; ricerca e scelta lista/griglia restano disponibili.
+  Un episodio futuro mostra la data locale, se nota, oppure un avviso.
+  Controlli hls.js: play/pausa, volume, timeline, ±5 secondi, CC con Off,
+  qualità e velocità, PiP e schermo intero. Frecce e j/l saltano di 5 s.
+  La timeline mostra progresso, buffer e segmenti opening/ending; 4 px
+  a riposo e 6 px al passaggio del puntatore. Mouse e tasti riavviano il
+  timer di 3 s. I controlli restano visibili in pausa e con il focus
+  acquisito da tastiera. Il salvataggio del progresso e il prefetch del
+  successivo all'80% seguono §8 e §20.
+  La barra continua sotto il video contiene Auto play, Auto next, Auto skip,
+  Precedente, Successivo e il prossimo episodio in ora locale. La riga server
+  sta subito sotto la card: numero episodio, pulsanti server e SUB/DUB
+  quando le sorgenti esposte li distinguono. A parità di episodio, cambi
+  di server, sorgente o qualità conservano posizione, play/pausa, velocità
+  e sottotitolo se disponibile. Vale anche per Riprova e il recupero HLS.
+  Un errore bloccante appare al centro del video, con Riprova e Cambia
+  server. Gli avvisi non bloccanti sono impilabili, chiudibili e durano
+  5 s. Gli avvisi delle altre pagine restano nelle loro schermate.
   Auto skip: AniList non ha i tempi dell'opening. Fino al task 007 lo si
   imparava premendo "Salta 85 s" (`openingAt.<anilistId>`, su To:Tally).
   Dal task 008 il pulsante non c'è più: Auto skip usa solo gli `openingAt`
@@ -678,6 +658,12 @@ sollevamento delle card al passaggio. Stati di caricamento, vuoti, di errore e
 ricevono dati già pronti: le chiamate stanno in `src/server/` e nelle
 server action.
 
+### Impostazioni → Log
+
+`/settings/logs` è disponibile anche in produzione per le sessioni
+autenticate. Elenca dal più recente, filtra per livello e area, permette di
+espandere il dettaglio, copiare le voci visibili e svuotare il registro.
+
 ## 11. Job in background
 
 Avviati da `instrumentation.ts` (`src/instrumentation.ts`), che all'avvio
@@ -693,7 +679,8 @@ applica anche le migrazioni del DB (§5).
   consecutivi, riattiva al primo successo. Se il provider non ha ancora
   episodi: stato "sconosciuto", nessuna disattivazione, contatore invariato.
   Nessuna modifica al modello dati.
-- Pulizia ogni ora: entry scadute di `kv_cache` e sessioni scadute. Task
+- Pulizia ogni ora: entry scadute di `kv_cache`, sessioni scadute e
+  righe del log oltre 7 giorni o oltre il limite di 2.000. Task
   013: niente più controllo uscite né ntfy (le notifiche arrivano da
   To:Tally).
 - Coda di uscita verso To:Tally ogni 10 s (§20).
@@ -879,9 +866,8 @@ Risolte nel task 006 (2026-12-15):
 - Episodi visti e activity calendar: `progress.duration_seconds` e
   `progress.watched_at` (oltre l'80%), sincronizzati; il progresso vecchio
   senza durata non conta (§5).
-- Scheda e player in una pagina unica `/watch/<id>/<ep>`; `/anime/<id>`
-  rimanda all'episodio da riprendere; i consigliati restano sotto
-  "Stagioni e correlati" (§10).
+- Il task 006 univa scheda e player. Dal task 017 il dettaglio ha di
+  nuovo il proprio URL (§10).
 - Mock con tanti episodi quanti l'anime su AniList (§4.1).
 - Totale della ricerca "aperto"; lettera A-Z/# solo sul catalogo locale;
   studio esclusivo (§10).
@@ -1059,15 +1045,9 @@ cache. I titoli si mostrano solo nella pagina Watchlist, a pagine.
   (scritture e titolo aperto) sempre prima di "lazy" ("Calcola questa
   pagina"), che fa al massimo 30 richieste al minuto. Le scritture
   (libreria, tracking, modulo AniGate) partono subito, fuori da qualsiasi
-  coda. Log server di una riga per ogni scrittura: metodo, percorso senza
-  query, esito HTTP e durata (per gli errori il `title` del
-  ProblemDetails), es. `[totally] PATCH /library/<id>/status inProgress →
-  200 (180 ms)`; per la coda di uscita anche il tentativo n e l'esito. Mai
-  token, password o header. Task 015: se la risposta ha uno stato, la riga
-  lo riporta, es. `[totally] PATCH /library/<id>/status inProgress → 200
-  status=completed (riportato dal server) (180 ms)`; per ogni traduzione
-  calcolata una riga `[mapping]` con la fonte del collegamento (manuale,
-  override, AniZip, ripiego prequel <id>, ricerca) o "nessuna".
+  coda. Dal task 017 il log registra i problemi delle scritture con metodo,
+  famiglia della rotta, esito HTTP e durata; per la coda include il
+  tentativo e l'eventuale rinvio (§5).
 - **Traduttore** (`src/server/totally/mapping.ts`): AniZip dà l'id TMDB e le
   date degli episodi AniList; il catalogo To:Tally le stagioni TMDB. Abbinamento
   per data (±1 giorno, vince il più vicino, poi stagione/episodio più bassi;
@@ -1118,11 +1098,10 @@ cache. I titoli si mostrano solo nella pagina Watchlist, a pagine.
   con un messaggio breve. Spostamento automatico (task 015): un titolo della
   extra-watchlist che ottiene un collegamento passa nella libreria con lo
   stesso stato (se la serie c'è già vale il suo stato) alla prossima
-  scrittura o apertura, ed esce dalla extra-watchlist; una volta sola, con log.
-- **Letture della watchlist (task 014)**: home = una sola
-  `POST /library/lookup` sulle slide del carousel, solo con le traduzioni
-  già in cache (le altre senza stato); scheda e pagina watch = traduzione
-  del titolo + una sola `GET /library/by-catalog`; profilo = 5 chiamate
+  scrittura o apertura, ed esce dalla extra-watchlist una volta sola.
+- **Letture della watchlist (task 014, aggiornato nel task 017)**:
+  pagina di dettaglio = traduzione del titolo e una sola
+  `GET /library/by-catalog`; profilo = 5 chiamate
   `GET /library?status=<s>&pageSize=1` lette da `totalCount` più la
   extra-watchlist (cache 60 s); pagina Watchlist = una `GET /library` da 50
   per pagina (`status` della scheda, `query` per la ricerca, `page` e
