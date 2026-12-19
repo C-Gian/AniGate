@@ -1,3 +1,4 @@
+import { logProblem, problemContext } from "./log";
 import { isExtraState, isWatchlistState, WATCHLIST_STATES, type WatchlistState } from "@/lib/watchlist-states";
 import { TOTALLY } from "@/config/totally";
 import { callerOf, type User } from "./account/sessions";
@@ -102,7 +103,7 @@ export async function getTitleState(user: User, anilistId: number): Promise<Titl
   const extra = (await extraList(user)).find((e) => e.anilistId === anilistId);
   if (noTmdb(mapping)) return { state: extra && isWatchlistState(extra.state) ? extra.state : null, extraOnly: true };
   if (extra) await moveExtraToLibrary(callerOf(user), user, anilistId, mapping.externalId as string, extra.state).catch((error: unknown) => {
-    console.warn(`[watchlist] ${anilistId}: spostamento nella libreria To:Tally non riuscito: ${error instanceof Error ? error.message : String(error)}`);
+    logProblem("totally", "Spostamento nella libreria non riuscito", { anilistId, ...problemContext(error) });
   });
   const entry = await entryFor(user, mapping.externalId as string);
   return { state: entry ? STATUS_TO_STATE[entry.status] : null, extraOnly: false };
@@ -205,7 +206,7 @@ async function ensureMedia(anilistIds: number[]): Promise<void> {
   const missing = anilistIds.filter((id) => !getMediaByAnilistId(id));
   if (missing.length === 0) return;
   await refreshMediaMeta(missing).catch((error: unknown) => {
-    console.warn(`[watchlist] dati AniList non disponibili: ${error instanceof Error ? error.message : String(error)}`);
+    logProblem("anilist", "Metadati della watchlist non disponibili", problemContext(error));
   });
 }
 
@@ -304,7 +305,6 @@ export function isTransientWrite(error: unknown): boolean {
 async function moveExtraToLibrary(caller: Caller, user: { id: string }, anilistId: number, externalId: string, state: string): Promise<void> {
   if (isWatchlistState(state) && !(await libraryByCatalog(caller, externalId))) await addToLibrary(caller, externalId, STATE_TO_STATUS[state]);
   await deleteExtraWatchlist(caller, anilistId);
-  console.warn(`[watchlist] ${anilistId} spostato dalla extra-watchlist alla libreria To:Tally (${externalId}, ${state})`);
   invalidateUser(user, externalId);
 }
 
@@ -381,7 +381,6 @@ export async function applyWatchlistState(
   }
   if (inExtra) {
     await deleteExtraWatchlist(caller, anilistId);
-    console.warn(`[watchlist] ${anilistId} tolto dalla extra-watchlist: ora è collegato a ${externalId}`);
   }
   invalidateUser(user, externalId);
   return { where: "library", actual };
@@ -423,13 +422,13 @@ export async function setWatchlistState(
     await mappingOf(user, anilistId, { priority: "user" });
     const applied = await applyWatchlistState(callerOf(user), user, anilistId, state, automatic);
     if (applied.actual) {
-      if (!automatic) console.warn(`[watchlist] ${anilistId} → ${state}: To:Tally ha tenuto ${applied.actual}`);
+      if (!automatic) logProblem("totally", "To:Tally ha mantenuto un altro stato", { anilistId, state, actual: applied.actual });
       return { result: "serverState", state: applied.actual };
     }
     return { result: applied.where === "extra" ? "localOnly" : "saved" };
   } catch (error) {
     if (!isTransientWrite(error)) {
-      console.warn(`[watchlist] ${anilistId} → ${state} non salvato: ${error instanceof Error ? error.message : String(error)}`);
+      logProblem("totally", "Stato di lista non salvato", { anilistId, state, ...problemContext(error) });
       return errorOutcome(error);
     }
     enqueue(user, "watchlist", { anilistId, state, automatic }, error);
@@ -465,7 +464,7 @@ export async function trackWatched(user: User, anilistId: number, episode: numbe
     await markEpisodeWatched(callerOf(user), user, anilistId, episode, true);
   } catch (error) {
     if (isTransientWrite(error)) enqueue(user, "watched", { anilistId, episode, watched: true }, error);
-    else console.warn(`[watchlist] episodio ${episode} di ${anilistId} non segnato su To:Tally: ${error instanceof Error ? error.message : String(error)}`);
+    else logProblem("totally", "Episodio non segnato come visto", { anilistId, episode, ...problemContext(error) });
   }
 }
 
@@ -515,7 +514,7 @@ export async function setEpisodeWatched(user: User, anilistId: number, episode: 
     await flushProgress(user);
     return { result: tracked ? "saved" : "localOnly" };
   } catch (error) {
-    console.warn(`[watchlist] episodio ${episode} di ${anilistId} (visto=${watched}) non salvato: ${error instanceof Error ? error.message : String(error)}`);
+    logProblem("totally", "Spunta episodio non salvata", { anilistId, episode, watched, ...problemContext(error) });
     return errorOutcome(error);
   }
 }
@@ -551,13 +550,12 @@ export async function setManualLink(user: User, anilistId: number, externalId: s
   if (externalId !== null && !EXTERNAL_ID.test(externalId)) return { result: "error", message: "collegamento non valido" };
   try {
     await setUserSetting(user, tmdbLinkKey(anilistId), externalId ?? undefined);
-    console.warn(`[watchlist] ${anilistId}: collegamento manuale ${externalId ?? "tolto"}`);
     const mapping = await getMapping(callerOf(user), anilistId, { refresh: true, priority: "user", manual: externalId });
     invalidateUser(user, mapping.externalId);
     if (!noTmdb(mapping)) await getTitleState(user, anilistId);
     return { result: noTmdb(mapping) ? "localOnly" : "saved" };
   } catch (error) {
-    console.warn(`[watchlist] ${anilistId}: collegamento manuale non salvato: ${error instanceof Error ? error.message : String(error)}`);
+    logProblem("totally", "Collegamento manuale non salvato", { anilistId, ...problemContext(error) });
     return errorOutcome(error);
   }
 }

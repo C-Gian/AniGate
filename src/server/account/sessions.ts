@@ -1,3 +1,4 @@
+import { logProblem, problemContext } from "../log";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, lte } from "drizzle-orm";
 import { TOTALLY } from "@/config/totally";
@@ -98,7 +99,7 @@ export async function endSession(token: string | undefined): Promise<void> {
     try {
       await logoutRequest(callerOf({ sessionId }));
     } catch (error) {
-      console.warn(`[sessioni] logout su To:Tally non riuscito: ${error instanceof Error ? error.message : String(error)}`);
+      logProblem("totally", "Logout da To:Tally non riuscito", problemContext(error));
     }
   }
   sessionStore.closeSession(sessionId);

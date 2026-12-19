@@ -1,3 +1,4 @@
+import { logProblem, problemContext } from "../log";
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import {
@@ -315,7 +316,7 @@ export async function anilistQuery<T>(req: AniListRequest<T>, deps: AniListDeps 
   if (!stale) return fetchAndStore(req, keys, allVars, deps);
   if (swr) {
     fetchAndStore(req, keys, allVars, deps).catch((error: unknown) => {
-      console.warn(`[anilist] aggiornamento in background non riuscito (${req.operation}): ${toAniListError(error).message}`);
+      logProblem("anilist", "Aggiornamento in background non riuscito", { operation: req.operation, ...problemContext(error) });
     });
     return stale.data;
   }

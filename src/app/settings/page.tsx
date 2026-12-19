@@ -1,4 +1,4 @@
-import { CircleUser, Database, Languages, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { CircleUser, Database, Languages, ListTree, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ const SECTIONS: { id: string; title: MessageKey; icon: LucideIcon }[] = [
   { id: "s-totally", title: "settings.totally", icon: Languages },
   { id: "s-providers", title: "settings.providers", icon: Server },
   { id: "s-cache", title: "settings.cache", icon: Database },
+  { id: "s-log", title: "logs.title", icon: ListTree },
 ];
 
 function SettingsCard({ id, description, children, i18n: { t } }: { id: string; description?: React.ReactNode; children: React.ReactNode; i18n: I18n }) {
@@ -110,6 +111,9 @@ export default async function SettingsPage() {
                 {t("settings.clearCache")}
               </Button>
             </form>
+          </SettingsCard>
+          <SettingsCard id="s-log" i18n={i18n}>
+            <Button asChild variant="soft"><Link href="/settings/logs">{t("logs.open")}</Link></Button>
           </SettingsCard>
         </div>
       </div>

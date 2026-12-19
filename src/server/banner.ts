@@ -1,3 +1,4 @@
+import { logProblem, problemContext, safeLogUrl } from "./log";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { z } from "zod";
 import { ANILIST_IMAGE_HOST } from "@/config/anilist";
@@ -115,7 +116,7 @@ export async function bannerSize(url: string): Promise<ImageSize | null> {
     if (size) kvSet(sizeKey(url), size, BANNER_SIZE_TTL);
     return size;
   } catch (error) {
-    console.warn(`[hero] dimensioni del banner non lette (${url}): ${error instanceof Error ? error.message : error}`);
+    logProblem("anilist", "Dimensioni del banner non lette", { url: safeLogUrl(url), ...problemContext(error) });
     return null;
   }
 }

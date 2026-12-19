@@ -1,3 +1,4 @@
+import { logProblem, problemContext } from "./log";
 import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { callerOf, type User } from "./account/sessions";
 import { refreshMediaMeta } from "./anilist/api";
@@ -191,7 +192,7 @@ async function ensureMedia(anilistIds: number[]): Promise<void> {
   try {
     await refreshMediaMeta(missing);
   } catch (error) {
-    console.warn(`[progress] dati AniList non disponibili per ${missing.length} titoli: ${error instanceof Error ? error.message : String(error)}`);
+    logProblem("anilist", "Metadati di Continua a guardare non disponibili", { titles: missing.length, ...problemContext(error) });
   }
 }
 

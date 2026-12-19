@@ -2,6 +2,7 @@ import { TOTALLY } from "@/config/totally";
 import { purgeExpiredSessions } from "./account/sessions";
 import { kvPurgeExpired } from "./cache";
 import { runHealthCheck } from "./health";
+import { logProblem, problemContext, pruneAppLog } from "./log";
 import { DAY, HOUR, MINUTE } from "./time";
 import { processOutbox } from "./totally/outbox";
 
@@ -10,7 +11,7 @@ type JobsHolder = { __anigateJobs?: NodeJS.Timeout[] };
 function safely(name: string, task: () => Promise<unknown>): () => void {
   return () => {
     task().catch((error: unknown) => {
-      console.error(`[job ${name}] ${error instanceof Error ? error.message : String(error)}`);
+      logProblem("jobs", "Job non riuscito", { operation: name, ...problemContext(error) }, { level: "error" });
     });
   };
 }
@@ -28,6 +29,7 @@ export function startBackgroundJobs(): void {
   const cleanup = safely("pulizia", async () => {
     kvPurgeExpired();
     purgeExpiredSessions();
+    pruneAppLog();
   });
   const health = safely("health", () => runHealthCheck());
   const outbox = safely("coda To:Tally", () => processOutbox());

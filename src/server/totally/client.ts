@@ -2,6 +2,7 @@ import type { Response } from "undici";
 import type { z } from "zod";
 import { TOTALLY, TOTALLY_API_PREFIX, totallyBaseUrl } from "@/config/totally";
 import { DEFAULT_RETRIES, fetchWithRetry, UpstreamError } from "../http";
+import { logProblem, problemContext } from "../log";
 import { ProblemSchema, TokenResponseSchema, type TokenResponse } from "./schemas";
 
 /**
@@ -18,8 +19,7 @@ import { ProblemSchema, TokenResponseSchema, type TokenResponse } from "./schema
  *   in due code (task 014): "user" (scritture, titolo aperto) passa sempre
  *   davanti a "lazy" (calcoli a gruppi delle pagine a elenco), che fa al
  *   massimo 30 richieste al minuto. Le altre rotte non passano da nessuna coda.
- * - Task 014: una riga di log per ogni scrittura (metodo, percorso senza query,
- *   esito HTTP, durata; per gli errori il `title` del ProblemDetails).
+ * - Nel log entrano gli errori delle scritture con metodo, famiglia della rotta, codice HTTP e durata.
  * - Token, password e header `Authorization` mai in log né nei messaggi d'errore.
  */
 
@@ -241,42 +241,6 @@ export type CallOptions<T> = {
 /** Scritture: tutto tranne le letture (GET, `POST /library/lookup`) e l'autenticazione. */
 const isWrite = (method: Method, path: string) => method !== "GET" && !path.startsWith("/auth/") && path.split("?")[0] !== "/library/lookup";
 
-/** Cosa si scrive, in breve e senza dati sensibili: stato, lista o spunta degli episodi. */
-function logDetail(body: unknown): string {
-  if (!body || typeof body !== "object") return "";
-  const b = body as Record<string, unknown>;
-  if (typeof b.status === "string") return ` ${b.status}`;
-  if (typeof b.state === "string") return ` ${b.state}`;
-  if (typeof b.watched === "boolean") return ` watched=${b.watched}${Array.isArray(b.episodeIds) ? ` (${b.episodeIds.length})` : ""}`;
-  if (Array.isArray(b.items)) return ` (${b.items.length})`;
-  return "";
-}
-
-/** Una riga per scrittura: `[totally] PATCH /library/<id>/status inProgress → 200 (180 ms)`. */
-function logWrite(method: Method, path: string, body: unknown, started: number, outcome: string): void {
-  console.warn(`[totally] ${method} ${path.split("?")[0]}${logDetail(body)} → ${outcome} (${Date.now() - started} ms)`);
-}
-
-/**
- * Stato nella risposta di una scrittura (task 015, punto 6): ` status=completed`,
- * con "(riportato dal server)" se diverso da quello chiesto.
- */
-function responseDetail(body: unknown, result: unknown): string {
-  if (!result || typeof result !== "object") return "";
-  const got = (result as Record<string, unknown>).status;
-  if (typeof got !== "string") return "";
-  const asked = body && typeof body === "object" ? (body as Record<string, unknown>).status : undefined;
-  return ` status=${got}${typeof asked === "string" && asked !== got ? " (riportato dal server)" : ""}`;
-}
-
-function outcomeOf(error: unknown): string {
-  if (error instanceof TotallyError) {
-    if (error.kind === "status") return `${error.status}${error.problemTitle ? ` "${error.problemTitle}"` : ""}`;
-    return error.kind === "timeout" ? "timeout" : error.kind === "invalid" ? "risposta non valida" : "errore di rete";
-  }
-  return error instanceof TotallySessionExpired ? "sessione scaduta" : "errore";
-}
-
 function pumpCatalog(): void {
   const q = state().catalog;
   if (q.busy) return;
@@ -317,16 +281,18 @@ function inCatalogQueue<T>(priority: CatalogPriority, run: () => Promise<T>): Pr
 export async function totallyFetch<T = undefined>(caller: Caller, path: string, options: CallOptions<T> = {}): Promise<T> {
   const method = options.method ?? "GET";
   const retry = options.retry ?? (method === "GET" || method === "PUT" || method === "DELETE");
-  let lastStatus = 0;
   const run = async (): Promise<T> => {
     if (!isWrite(method, path)) return attemptCall();
     const started = Date.now();
     try {
-      const result = await attemptCall();
-      logWrite(method, path, options.body, started, `${lastStatus}${responseDetail(options.body, result)}`);
-      return result;
+      return await attemptCall();
     } catch (error) {
-      logWrite(method, path, options.body, started, outcomeOf(error));
+      if (!(error instanceof TotallyError && error.status === 409 && method === "POST" && path === "/library")) {
+        const route = path.split("?", 1)[0].split("/").slice(1, 3).map((part, index) =>
+          index === 0 || part === "playback" || part === "settings" || part === "watch-time" || part === "extra-watchlist" ? part : "?",
+        ).join("/");
+        logProblem("totally", "Scrittura HTTP non riuscita", { method, route: "/" + route, ms: Date.now() - started, ...problemContext(error) });
+      }
       throw error;
     }
   };
@@ -346,7 +312,6 @@ export async function totallyFetch<T = undefined>(caller: Caller, path: string, 
         response = await send(method, path, options.body, token, retry);
       }
     }
-    lastStatus = response.status;
     if (!response.ok) throw await statusError(response, path);
     return parseBody(response, options.schema, path);
   };

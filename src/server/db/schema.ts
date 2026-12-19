@@ -87,3 +87,14 @@ export const outbox = sqliteTable(
   },
   (t) => [index("outbox_next_idx").on(t.nextAttemptAt), index("outbox_user_kind_idx").on(t.userId, t.kind)],
 );
+
+export const appLog = sqliteTable("app_log", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  at: text("at").notNull(),
+  level: text("level", { enum: ["warn", "error"] }).notNull(),
+  source: text("source", { enum: ["server", "client"] }).notNull(),
+  area: text("area", { enum: ["player", "totally", "proxy", "anilist", "provider", "jobs"] }).notNull(),
+  message: text("message").notNull(),
+  detail: text("detail"),
+  count: integer("count").notNull().default(1),
+}, (table) => [index("app_log_at_idx").on(table.at, table.id)]);

@@ -422,7 +422,6 @@ function realDeps(caller: Caller, priority: CatalogPriority, manual: string | nu
   };
 }
 
-const SOURCE_LOG: Record<MappingSource, string> = { manual: "manuale", override: "override", anizip: "AniZip", prequel: "ripiego prequel", search: "ricerca", none: "nessuna" };
 
 type Inflight = { __anigateTotallyMaps?: Map<number, Promise<Mapping>> };
 const inflight = () => ((globalThis as typeof globalThis & Inflight).__anigateTotallyMaps ??= new Map());
@@ -479,8 +478,6 @@ export async function getMapping(
   const task = (async () => {
     if (options.refresh) kvDelete(`totally:anizip:${anilistId}`);
     const mapping = await computeMapping(anilistId, realDeps(caller, options.priority ?? "user", options.manual));
-    const source = mapping.source ?? "none";
-    console.warn(`[mapping] ${anilistId} → ${mapping.externalId ?? "nessun collegamento"} (fonte: ${SOURCE_LOG[source]}${mapping.sourceId ? ` ${mapping.sourceId}` : ""})`);
     const long = mapping.kind === "none" || getMediaByAnilistId(anilistId)?.status === "FINISHED";
     kvSet(mappingKey(anilistId), mapping, long ? TOTALLY.mapFinishedTtlMs : TOTALLY.mapAiringTtlMs);
     if (mapping.externalId) rememberSeason(mapping.externalId, anilistId);

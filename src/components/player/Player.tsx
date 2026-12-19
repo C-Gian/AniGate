@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
+import { reportPlayerProblem } from "@/app/_actions/log";
 import { Button } from "@/components/ui/button";
 
 /** Pulsanti dei controlli sopra il video (task 007): bianchi su scrim scuro. */
@@ -154,6 +155,10 @@ export function Player({
   const { t } = useI18n();
   const saveFailed = t("player.saveFailed");
   const saveQueued = t("player.writeQueued");
+  const report = useCallback((event: Parameters<typeof reportPlayerProblem>[0]["event"], fields: Partial<Parameters<typeof reportPlayerProblem>[0]> = {}) => {
+    const time = videoRef.current?.currentTime ?? 0;
+    void reportPlayerProblem({ ...fields, event, mediaId, episode, position: Math.floor(time) }).catch(() => undefined);
+  }, [mediaId, episode]);
   const readPlaybackSetup = useEffectEvent(() => ({ startAt, t }));
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
@@ -178,10 +183,17 @@ export function Player({
   const dismissNotice = useCallback((id: number) => {
     setNotices((current) => current.filter((item) => item.id !== id));
   }, []);
-  const notifyOption = useEffectEvent(addNotice);
+  const notifyOption = useEffectEvent((message: string) => {
+    addNotice(message);
+    report(message === saveQueued ? "queued" : "preferences");
+  });
   useEffect(() => {
     if (optionNotice) notifyOption(optionNotice.message);
   }, [optionNotice]);
+  const reportInitialNotice = useEffectEvent(() => report("totally"));
+  useEffect(() => {
+    if (initialNotice) reportInitialNotice();
+  }, [initialNotice]);
   const [idle, setIdle] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -210,10 +222,12 @@ export function Player({
     if (!video || retryPending.current) return;
     retryPending.current = true;
     setRetrying(true);
+    report("retry");
     try {
       const resume = { time: video.readyState ? video.currentTime : startAt, playing: video.readyState ? !video.paused : autoplay };
       const fresh = await refreshPlaybackAction(mediaId, episode);
       if (!fresh.ok) {
+        report("refreshFailed");
         setError(t(fresh.reason));
         return;
       }
@@ -222,6 +236,7 @@ export function Player({
       setError(null);
       setStream({ src: fresh.src, subs: fresh.subs });
     } catch {
+      report("refreshFailed");
       setError(t("player.playbackError"));
     } finally {
       retryPending.current = false;
@@ -245,7 +260,10 @@ export function Player({
     };
 
     if (!Hls.isSupported()) {
-      const onError = () => setError(t("player.hlsUnsupported"));
+      const onError = () => {
+        report("native");
+        setError(t("player.hlsUnsupported"));
+      };
       const onMeta = () => {
         if (position > 0) video.currentTime = position;
         start();
@@ -284,6 +302,7 @@ export function Player({
     });
     hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
       const code = data.response?.code;
+      report("hls", { status: code, detail: data.details, fatal: data.fatal });
       if (!refreshed && (code === 403 || code === 410)) {
         refreshed = true;
         const resumeAt = video.currentTime;
@@ -315,7 +334,7 @@ export function Player({
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, stream, mediaId, episode, preferredQuality]);
+  }, [src, stream, mediaId, episode, preferredQuality, report]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -402,7 +421,10 @@ export function Player({
         const { queued } = await saveProgressAction(mediaId, episode, pos, total, seconds, flush, advance);
         if (!disposed) {
           setLastSaved(pos);
-          if (queued && !warnedAboutQueue) addNotice(saveQueued);
+          if (queued && !warnedAboutQueue) {
+            addNotice(saveQueued);
+            report("queued");
+          }
           warnedAboutQueue = queued;
         }
         markProgressSaved();
@@ -410,7 +432,10 @@ export function Player({
       } catch {
         if (lastSent === pos) lastSent = -1;
         watched += seconds;
-        if (!disposed) addNotice(saveFailed);
+        if (!disposed) {
+          addNotice(saveFailed);
+          report("progress");
+        }
         return false;
       }
     };
@@ -459,7 +484,7 @@ export function Player({
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
-  }, [mediaId, episode, nextEpisode, nextHref, router, advanceRef, saveFailed, saveQueued, addNotice]);
+  }, [mediaId, episode, nextEpisode, nextHref, router, advanceRef, saveFailed, saveQueued, addNotice, report]);
 
   // Auto skip: usa l'intervallo reale della sigla; senza, ricade sul secondo salvato + 85 s.
   useEffect(() => {
@@ -509,16 +534,25 @@ export function Player({
   const toggleFullscreen = useCallback(() => {
     if (!box) return;
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void box.requestFullscreen().catch(() => addNotice(t("player.fullscreenUnavailable")));
-  }, [box, t, addNotice]);
+    else void box.requestFullscreen().catch(() => {
+      addNotice(t("player.fullscreenUnavailable"));
+      report("fullscreen");
+    });
+  }, [box, t, addNotice, report]);
 
   const togglePip = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
     if (document.pictureInPictureElement) void document.exitPictureInPicture();
-    else if (document.pictureInPictureEnabled) void v.requestPictureInPicture().catch(() => addNotice(t("player.pipUnavailable")));
-    else addNotice(t("player.pipUnsupported"));
-  }, [t, addNotice]);
+    else if (document.pictureInPictureEnabled) void v.requestPictureInPicture().catch(() => {
+      addNotice(t("player.pipUnavailable"));
+      report("pip");
+    });
+    else {
+      addNotice(t("player.pipUnsupported"));
+      report("pip");
+    }
+  }, [t, addNotice, report]);
 
   // Scorciatoie da tastiera (fuori dai campi di testo).
   useEffect(() => {
@@ -591,7 +625,10 @@ export function Player({
         >
           {subs.map((s) => (
             <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label}
-              onError={() => addNotice(t("player.subtitlesFailed"))} />
+              onError={() => {
+                addNotice(t("player.subtitlesFailed"));
+                report("subtitles");
+              }} />
           ))}
         </video>
         {waiting && !error ? (
@@ -612,7 +649,7 @@ export function Player({
                 <Button type="button" size="sm" onClick={retryPlayback} disabled={retrying}>
                   {t(retrying ? "player.retrying" : "common.retry")}
                 </Button>
-                <Button type="button" size="sm" variant="outline" className="border-white/30 bg-black text-white hover:bg-white/15 hover:text-white" onClick={onChangeServer} disabled={!onChangeServer}>
+                <Button type="button" size="sm" variant="ghost" className="border border-white/30 bg-black text-white hover:bg-white/15 hover:text-white" onClick={onChangeServer} disabled={!onChangeServer}>
                   {t("player.changeServer")}
                 </Button>
               </div>

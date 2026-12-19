@@ -1,3 +1,4 @@
+import { logProblem, problemContext } from "../log";
 import { z } from "zod";
 import { kvGet, kvSet } from "../cache";
 import { searchLocalCatalog } from "../catalog";
@@ -667,7 +668,7 @@ export async function getFranchise(anilistId: number, deps?: AniListDeps): Promi
   if (cached.success && cached.data.items.some((i) => i.anilistId === anilistId)) {
     if (cached.data.freshUntil <= nowIso()) {
       refreshFranchise(anilistId, deps).catch((error: unknown) => {
-        console.warn(`[anilist] catena delle stagioni non aggiornata (${anilistId}): ${error instanceof Error ? error.message : error}`);
+        logProblem("anilist", "Catena delle stagioni non aggiornata", { anilistId, ...problemContext(error) });
       });
     }
     return mark(cached.data.items);

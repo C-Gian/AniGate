@@ -1,5 +1,6 @@
 "use server";
 
+import { logProblem, problemContext } from "@/server/log";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/server/account/current";
@@ -202,7 +203,7 @@ export async function recomputeMappingAction(formData: FormData): Promise<void> 
   try {
     await mappingOf(user, anilistId, { refresh: true, priority: "user" });
   } catch (error) {
-    console.warn(`[mapping] traduzione di ${anilistId} non ricalcolata: ${error instanceof Error ? error.message : String(error)}`);
+    logProblem("totally", "Traduzione del titolo non ricalcolata", { anilistId, ...problemContext(error) });
   }
   revalidatePath("/settings", "layout");
 }

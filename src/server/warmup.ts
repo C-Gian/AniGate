@@ -1,3 +1,4 @@
+import { logProblem, problemContext } from "./log";
 import { getGenres, getHomeLists, getSchedule, getTags, scheduleStart } from "./anilist/api";
 
 type WarmupHolder = { __anigateWarmup?: Promise<void>; __anigateHomeWarm?: { done: boolean; ready: Promise<void> } };
@@ -22,7 +23,7 @@ export async function warmUpCache(now = new Date(), onHomeReady: () => void = ()
     try {
       await step();
     } catch (error) {
-      console.warn(`[warm-up ${name}] ${error instanceof Error ? error.message : String(error)}`);
+      logProblem("anilist", "Warm-up non riuscito", { operation: name, ...problemContext(error) });
     }
     if (name === "home") onHomeReady();
   }

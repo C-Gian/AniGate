@@ -6,6 +6,7 @@ import { anySessionOf, callerOf, isLiveSession } from "../account/sessions";
 import { getDb } from "../db/client";
 import { outbox } from "../db/schema";
 import { UpstreamError } from "../http";
+import { logProblem, problemContext } from "../log";
 import { isoIn, nowIso } from "../time";
 import { postWatchTime, putPlayback } from "./api";
 import { isTransient, TotallyError, totallyFetch, TotallySessionExpired, type Caller } from "./client";
@@ -198,7 +199,7 @@ async function processFresh(row: typeof outbox.$inferSelect, preferredSession: s
   const sessionId = isLiveSession(preferredSession) ? preferredSession : isLiveSession(row.sessionId) ? row.sessionId : anySessionOf(row.userId);
   if (!sessionId) {
     if (Date.parse(row.createdAt) < Date.now() - TOTALLY.outboxMaxAgeMs) {
-      console.warn(`[outbox] scartata la voce ${row.id} (${row.kind}): nessuna sessione To:Tally da ${row.createdAt}`);
+      logProblem("totally", "Scrittura scartata per sessione scaduta", { id: row.id, kind: row.kind });
       db.delete(outbox).where(eq(outbox.id, row.id)).run();
     } else {
       db.update(outbox).set({ nextAttemptAt: isoIn(5 * 60_000) }).where(eq(outbox.id, row.id)).run();
@@ -208,8 +209,9 @@ async function processFresh(row: typeof outbox.$inferSelect, preferredSession: s
   const user = { id: row.userId, sessionId };
   const attempt = row.attempts + 1;
   const started = Date.now();
-  // Task 014: una riga per tentativo (n, esito, durata); le richieste HTTP hanno già la loro.
-  const log = (outcome: string) => console.warn(`[outbox] voce ${row.id} (${row.kind}) tentativo ${attempt} → ${outcome} (${Date.now() - started} ms)`);
+  const log = (message: string, error: unknown, retryInMs?: number) => logProblem("totally", message, {
+    id: row.id, ...problemContext(error), operation: row.kind, attempt, ms: Date.now() - started, retryInMs,
+  });
   try {
     await send(callerOf(user), user, row.kind, row.payload, row.id);
     if (row.kind === "playback") {
@@ -220,22 +222,21 @@ async function processFresh(row: typeof outbox.$inferSelect, preferredSession: s
     } else {
       db.delete(outbox).where(eq(outbox.id, row.id)).run();
     }
-    log("inviata");
     if (row.kind === "watch-time") invalidateReadPrefix(user, "watch-time:");
   } catch (error) {
     if (error instanceof TotallySessionExpired) {
-      log("sessione scaduta, si riprova tra 60 s");
+      log("Scrittura rinviata per sessione scaduta", error, 60_000);
       db.update(outbox).set({ nextAttemptAt: isoIn(60_000) }).where(eq(outbox.id, row.id)).run();
       return;
     }
     if (isTransient(error) || (error instanceof UpstreamError && error.kind !== "invalid" && (error.status === undefined || error.status === 429 || error.status >= 500))) {
       const delay = retryDelay(attempt, error);
-      log(`${error instanceof Error ? error.message : String(error)}, nuovo tentativo tra ${Math.round(delay / 1000)} s`);
+      log("Scrittura rinviata dopo un errore temporaneo", error, delay);
       db.update(outbox).set({ attempts: attempt, nextAttemptAt: isoIn(delay) }).where(eq(outbox.id, row.id)).run();
       return;
     }
     // 4xx (es. 400 per data futura o episodio non uscito): non si ritenta, si scarta e si registra.
-    log(`scartata: ${error instanceof Error ? error.message : String(error)}`);
+    log("Scrittura scartata dopo un errore", error);
     db.delete(outbox).where(eq(outbox.id, row.id)).run();
   }
 }
