@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
 import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/components/player/Player";
 import { useI18n } from "@/components/i18n/I18nProvider";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
 import { LinkToTotally } from "@/components/watchlist/LinkToTotally";
@@ -47,6 +48,8 @@ type Props = {
   link: { anilistId: number; query: string; manual: string | null };
   /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
   nextAiring: { episode: number; airingAt: string } | null;
+  previousHref: string | null;
+  nextHref: string | null;
   /** Aperta dal pulsante Info (task 009): niente autoplay solo per questa apertura, la preferenza resta com'è. */
   suppressAutoplay?: boolean;
 };
@@ -87,7 +90,12 @@ function SourceList({ sources }: { sources: SourceLink[] }) {
  * next / Auto skip (preferenze sincronizzate) e lo stato del titolo in lista
  * (stessa azione della watchlist, quindi sincronizzato).
  */
-export function PlayerArea({ player, unavailable, options, sources, mediaId, listState, listExtraOnly, link, nextAiring, suppressAutoplay = false }: Props) {
+const EPISODE_BUTTON = "h-10 min-w-10 rounded-full px-3 text-caption";
+
+export function PlayerArea({
+  player, unavailable, options, sources, mediaId, listState, listExtraOnly, link,
+  nextAiring, previousHref, nextHref, suppressAutoplay = false,
+}: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
     autoplay: options.autoplay,
     autoplayNext: options.autoplayNext,
@@ -120,6 +128,22 @@ export function PlayerArea({ player, unavailable, options, sources, mediaId, lis
               <Switch size="sm" checked={values[o.key]} aria-label={t(o.label)} onCheckedChange={(v) => toggle(o.key, v)} />
               {t(o.label)}
             </label>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("player.episodeNavigation")}>
+          {([
+            { href: previousHref, label: "player.previous" },
+            { href: nextHref, label: "player.next" },
+          ] as const).map(({ href, label }) => (
+            href ? (
+              <Button key={label} asChild variant="soft" className={EPISODE_BUTTON}>
+                <Link href={href}>{t(label)}</Link>
+              </Button>
+            ) : (
+              <Button key={label} type="button" disabled variant="soft" className={EPISODE_BUTTON}>
+                {t(label)}
+              </Button>
+            )
           ))}
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">

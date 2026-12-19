@@ -95,9 +95,13 @@ type Ctx = {
 async function PlayerSection({ user, anilistId, mediaId, episode, source, detail, info }: Ctx) {
   const airedCount = airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null);
   const future = !hasAired(episode, airedCount);
-  const list = future ? null : await loadEpisodes(mediaId, airedCount);
+  const list = await loadEpisodes(mediaId, airedCount);
   const { t, f } = await getI18n();
-  const available = list?.ok && list.value.status === "ok" ? list.value.episodes : [];
+  const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
+  const previous = available.find((e) => e.number === episode - 1)?.number ?? null;
+  const next = available.find((e) => e.number === episode + 1)?.number ?? null;
+  const previousHref = previous ? watchHref(anilistId, previous) : null;
+  const nextHref = next ? watchHref(anilistId, next) : null;
   const sources = future ? [] : playbackSources(mediaId, episode);
   const [sourceProvider, sourceServer] = (source ?? "").split(":");
   const preferred = sourceProvider && sources.includes(sourceProvider) ? sourceProvider : undefined;
@@ -112,7 +116,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
     current: string | undefined;
     sources: SourceLink[];
   };
-  if (!list) {
+  if (future) {
     const date = detail.nextEpisode?.episode === episode ? new Date(detail.nextEpisode.airingAt) : null;
     const message = date
       ? t("episode.airsAt", { n: episode, date: f.slashDate(date), time: f.time(date) })
@@ -142,7 +146,6 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
         sources: providerLinks,
       };
     } else {
-      const next = available.find((e) => e.number > episode)?.number ?? null;
       center = {
         player: {
           mediaId,
@@ -154,7 +157,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
           intro: playback.intro ?? null,
           outro: playback.outro ?? null,
           nextEpisode: next,
-          nextHref: next ? watchHref(anilistId, next) : null,
+          nextHref,
         },
         unavailable: null,
         current: playback.sources.find((s) => s.key === source)?.key ?? playback.sources[0]?.key,
@@ -190,6 +193,8 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       listExtraOnly={listState.extraOnly}
       link={{ anilistId, query: detail.title, manual }}
       nextAiring={detail.nextEpisode}
+      previousHref={previousHref}
+      nextHref={nextHref}
       suppressAutoplay={info}
     />
   );
