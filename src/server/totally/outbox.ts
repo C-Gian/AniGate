@@ -30,7 +30,7 @@ type Who = { id: string; sessionId: string };
 
 const PlaybackPayload = z.object({ items: z.array(PlaybackItemSchema) });
 const WatchTimePayload = z.object({ day: z.string(), seconds: z.number().int().min(1), eventId: z.uuid().nullable() });
-const WatchlistPayload = z.object({ anilistId: z.number().int().positive(), state: z.string() });
+const WatchlistPayload = z.object({ anilistId: z.number().int().positive(), state: z.string(), automatic: z.boolean().default(false) });
 const WatchedPayload = z.object({ anilistId: z.number().int().positive(), episode: z.number().int().min(1), watched: z.boolean().default(true) });
 const SettingPayload = z.object({ key: z.string(), value: z.string().nullable() });
 const RequestPayload = z.object({ method: z.enum(["PUT", "DELETE", "PATCH", "POST"]), path: z.string().startsWith("/"), body: z.unknown().optional() });
@@ -140,7 +140,7 @@ async function send(caller: Caller, user: Who, kind: string, raw: string, rowId:
     case "watchlist": {
       const p = WatchlistPayload.parse(payload);
       const { applyWatchlistState } = await import("../watchlist");
-      await applyWatchlistState(caller, user, p.anilistId, p.state);
+      await applyWatchlistState(caller, user, p.anilistId, p.state, p.automatic);
       return;
     }
     case "watched": {

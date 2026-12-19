@@ -65,11 +65,12 @@ export async function saveProgressAction(
   const canAdvance = input.advance && hasAired(input.episode + 1, aired)
     && listEpisodes(input.mediaId).some((e) => e.number === input.episode + 1);
   // Task 015: i secondi reali contano anche per la soglia di Continue watching; al calendario vanno comunque.
-  const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds, input.watchedSeconds, canAdvance);
+  const { enteredContinue, nowWatched } = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds, input.watchedSeconds, canAdvance);
   addWatchSeconds(user, localDay(new Date()), input.watchedSeconds);
+  if (enteredContinue) await setWatchlistState(user, anilistId, "watching", { automatic: true });
   if (nowWatched) await trackWatched(user, anilistId, input.episode);
   if (input.flush || nowWatched) await flushProgress(user);
-  if (nowWatched && !canAdvance) revalidatePath(`/watch/${anilistId}/${input.episode}`);
+  if ((enteredContinue || nowWatched) && !canAdvance) revalidatePath(`/watch/${anilistId}/${input.episode}`);
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {
@@ -101,7 +102,7 @@ export async function setWatchlistStateAction(mediaId: number, state: string, co
   const input = z.object({ mediaId: Id, state: z.enum([...WATCHLIST_STATES, "none"]), confirmed: z.boolean() }).parse({ mediaId, state, confirmed });
   const anilistId = getMediaById(input.mediaId)?.anilistId;
   if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
-  const result = await setWatchlistState(user, anilistId, input.state, input.confirmed);
+  const result = await setWatchlistState(user, anilistId, input.state, { confirmed: input.confirmed });
   if (result.result !== "needsConfirm") revalidatePath("/", "layout");
   return result;
 }

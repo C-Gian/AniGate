@@ -5,7 +5,6 @@ import { refreshMediaMeta } from "./anilist/api";
 import { UpstreamError } from "./http";
 import { getMediaByAnilistId } from "./media";
 import { flushProgress, positionsFor, setWatchedPosition } from "./progress";
-import { nowIso } from "./time";
 import {
   addToLibrary,
   clearEpisodesWatched,
@@ -337,10 +336,19 @@ export type Applied = { where: "library" | "extra"; actual?: WatchlistState };
  * Senza collegamento: extra-watchlist. Se il titolo era nella extra-watchlist e
  * ora è collegato, ne esce (punto 2b).
  */
-export async function applyWatchlistState(caller: Caller, user: { id: string }, anilistId: number, state: string): Promise<Applied> {
+export async function applyWatchlistState(
+  caller: Caller, user: { id: string }, anilistId: number, state: string, automatic = false,
+): Promise<Applied> {
   if (state !== "none" && !isWatchlistState(state)) throw new Error(`stato non valido: ${state}`);
   const mapping = await getMapping(caller, anilistId, { priority: "user" });
   if (noTmdb(mapping)) {
+    if (automatic) {
+      const current = (await getExtraWatchlist(caller)).find((e) => e.anilistId === anilistId)?.state;
+      if (current === "watching" || current === "completed") {
+        invalidateRead(user, "extra");
+        return { where: "extra" };
+      }
+    }
     if (state === "none") await deleteExtraWatchlist(caller, anilistId);
     else if (!isExtraState(state)) throw new OnHoldNotAllowedError();
     else await putExtraWatchlist(caller, anilistId, state);
@@ -348,7 +356,7 @@ export async function applyWatchlistState(caller: Caller, user: { id: string }, 
     return { where: "extra" };
   }
   const externalId = mapping.externalId as string;
-  const inExtra = (await getExtraWatchlist(caller)).some((e) => e.anilistId === anilistId);
+  const inExtra = (await getExtraWatchlist(caller)).find((e) => e.anilistId === anilistId);
   const entry = await libraryByCatalog(caller, externalId);
   let actual: WatchlistState | undefined;
   if (state === "none") {
@@ -356,12 +364,16 @@ export async function applyWatchlistState(caller: Caller, user: { id: string }, 
   } else {
     const status = STATE_TO_STATUS[state as WatchlistState];
     let item = entry;
+    if (automatic && !item && inExtra?.state === "completed") {
+      invalidateUser(user, externalId);
+      return { where: "library" };
+    }
     if (!item) {
       const added = await addToLibrary(caller, externalId, status);
       item = added.created ? null : added.item;
     }
-    if (item && item.status !== status) {
-      await leaveCompleted(caller, item, externalId, status);
+    if (item && item.status !== status && (!automatic || item.status !== "completed")) {
+      if (!automatic) await leaveCompleted(caller, item, externalId, status);
       await setLibraryStatus(caller, item.id, status);
       const after = await libraryByCatalog(caller, externalId);
       if (after && after.status !== status) actual = STATUS_TO_STATE[after.status];
@@ -403,13 +415,15 @@ async function removalNeedsConfirm(user: User, anilistId: number): Promise<boole
 }
 
 /** Azione dell'utente: scrive subito; se To:Tally non risponde, in coda. */
-export async function setWatchlistState(user: User, anilistId: number, state: WatchlistState | "none", confirmed = false): Promise<WriteOutcome> {
+export async function setWatchlistState(
+  user: User, anilistId: number, state: WatchlistState | "none", { confirmed = false, automatic = false } = {},
+): Promise<WriteOutcome> {
   if (state === "none" && !confirmed && (await removalNeedsConfirm(user, anilistId))) return { result: "needsConfirm" };
   try {
     await mappingOf(user, anilistId, { priority: "user" });
-    const applied = await applyWatchlistState(callerOf(user), user, anilistId, state);
+    const applied = await applyWatchlistState(callerOf(user), user, anilistId, state, automatic);
     if (applied.actual) {
-      console.warn(`[watchlist] ${anilistId} → ${state}: To:Tally ha tenuto ${applied.actual}`);
+      if (!automatic) console.warn(`[watchlist] ${anilistId} → ${state}: To:Tally ha tenuto ${applied.actual}`);
       return { result: "serverState", state: applied.actual };
     }
     return { result: applied.where === "extra" ? "localOnly" : "saved" };
@@ -418,7 +432,7 @@ export async function setWatchlistState(user: User, anilistId: number, state: Wa
       console.warn(`[watchlist] ${anilistId} → ${state} non salvato: ${error instanceof Error ? error.message : String(error)}`);
       return errorOutcome(error);
     }
-    enqueue(user, "watchlist", { anilistId, state }, error);
+    enqueue(user, "watchlist", { anilistId, state, automatic }, error);
     return { result: "queued" };
   }
 }
@@ -485,7 +499,9 @@ async function setUnwatched(user: User, anilistId: number, episode: number, unwa
 export async function setEpisodeWatched(user: User, anilistId: number, episode: number, watched: boolean): Promise<WriteOutcome> {
   try {
     await mappingOf(user, anilistId, { priority: "user" });
-    if (watched) await setWatchedPosition(user, anilistId, episode, nowIso());
+    if (watched && await setWatchedPosition(user, anilistId, episode)) {
+      await setWatchlistState(user, anilistId, "watching", { automatic: true });
+    }
     const tracked = await markEpisodeWatched(callerOf(user), user, anilistId, episode, watched).catch((error: unknown) => {
       if (!isTransientWrite(error)) throw error;
       enqueue(user, "watched", { anilistId, episode, watched }, error);

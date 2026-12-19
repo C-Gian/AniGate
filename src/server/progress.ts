@@ -95,6 +95,12 @@ type LocalPosition = { positionSeconds: number; durationSeconds: number | null; 
 const localKey = (user: { id: string }, anilistId: number, episode: number) => `local-playback:${user.id}:${anilistId}:${episode}`;
 const LOCAL_TTL_MS = 30 * DAY;
 
+/** Ricontrolla la coda subito prima di calcolare e scrivere la nuova posizione. */
+function mergePendingPosition(user: User, anilistId: number, episode: number, stored?: PlaybackItem): PlaybackItem | undefined {
+  const pending = pendingPlayback(user.id).filter((p) => p.anilistId === anilistId && p.episode === episode);
+  return merge(stored ? [stored] : [], pending)[0];
+}
+
 /**
  * Salva la posizione (secondi interi). Task 015: finché l'episodio non ha una
  * posizione su To:Tally (o in coda), resta nella cache locale fino alla soglia
@@ -104,7 +110,7 @@ const LOCAL_TTL_MS = 30 * DAY;
  * la prima volta che la posizione raggiunge la soglia dal basso, oppure
  * quando si passa al successivo col controllo del player o con Auto next.
  * `watchedAtUtc` poi non cambia più: non scatta di nuovo né riguardandolo.
- * Ritorna true se l'episodio è appena diventato visto (per il tracking To:Tally).
+ * Distingue il primo ingresso in Continua a guardare dalla nuova spunta.
  */
 export async function saveProgress(
   user: User,
@@ -114,11 +120,9 @@ export async function saveProgress(
   durationSeconds: number | null = null,
   playedSeconds = 0,
   advance = false,
-): Promise<boolean> {
+): Promise<{ enteredContinue: boolean; nowWatched: boolean }> {
   const stored = (await positionsFor(user, anilistId)).get(episode);
-  // Un altro salvataggio può aver scritto in coda mentre aspettavamo la lettura.
-  const pending = pendingPlayback(user.id).filter((p) => p.anilistId === anilistId && p.episode === episode);
-  const before = merge(stored ? [stored] : [], pending)[0];
+  const before = mergePendingPosition(user, anilistId, episode, stored);
   const local = before ? undefined : kvGet<LocalPosition>(localKey(user, anilistId, episode));
   const position = Math.max(0, Math.floor(positionSeconds));
   const now = nowIso();
@@ -133,30 +137,35 @@ export async function saveProgress(
     const played = (local?.playedSeconds ?? 0) + Math.max(0, Math.floor(playedSeconds));
     if (!markWatched && played < CONTINUE_MIN_PLAYED_SECONDS && position <= CONTINUE_MIN_POSITION_SECONDS) {
       kvSet(localKey(user, anilistId, episode), { positionSeconds: position, durationSeconds: duration, playedSeconds: played, updatedAtUtc: now } satisfies LocalPosition, LOCAL_TTL_MS);
-      return false;
+      return { enteredContinue: false, nowWatched: false };
     }
     kvDelete(localKey(user, anilistId, episode));
   }
   const watchedAt = before?.watchedAtUtc ?? (markWatched ? now : null);
   queuePlayback(user, { anilistId, episode, positionSeconds: position, durationSeconds: duration, watchedAtUtc: watchedAt, updatedAtUtc: now });
-  return !before?.watchedAtUtc && watchedAt !== null;
+  return { enteredContinue: !before, nowWatched: !before?.watchedAtUtc && watchedAt !== null };
 }
 
 /**
  * "Visto" segnato a mano (task 014): la posizione dell'episodio prende
  * `watchedAtUtc` se non l'aveva (la posizione resta quella di prima).
  */
-export async function setWatchedPosition(user: User, anilistId: number, episode: number, at: string): Promise<void> {
-  const before = (await positionsFor(user, anilistId)).get(episode);
-  if (before?.watchedAtUtc) return;
+export async function setWatchedPosition(user: User, anilistId: number, episode: number): Promise<boolean> {
+  const stored = (await positionsFor(user, anilistId)).get(episode);
+  const before = mergePendingPosition(user, anilistId, episode, stored);
+  if (before?.watchedAtUtc) return false;
+  const at = nowIso();
+  const local = before ? undefined : kvGet<LocalPosition>(localKey(user, anilistId, episode));
   queuePlayback(user, {
     anilistId,
     episode,
-    positionSeconds: Math.floor(before?.positionSeconds ?? 0),
-    durationSeconds: before?.durationSeconds ?? null,
+    positionSeconds: Math.floor(before?.positionSeconds ?? local?.positionSeconds ?? 0),
+    durationSeconds: before?.durationSeconds ?? local?.durationSeconds ?? null,
     watchedAtUtc: at,
     updatedAtUtc: at,
   });
+  if (local) kvDelete(localKey(user, anilistId, episode));
+  return !before;
 }
 
 /** Pausa, cambio episodio, uscita dalla pagina: posizioni e secondi partono subito. */
