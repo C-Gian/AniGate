@@ -97,7 +97,6 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
   let center: {
     player: Parameters<typeof PlayerArea>[0]["player"];
     unavailable: React.ReactNode;
-    current: string | undefined;
     sources: SourceLink[];
   };
   if (future) {
@@ -105,16 +104,15 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
     const message = date
       ? t("episode.airsAt", { n: episode, date: f.slashDate(date), time: f.time(date) })
       : t("episode.notAired", { n: episode });
-    center = { player: null, unavailable: <Notice title={t("episode.unavailable")} message={message} />, current: undefined, sources: [] };
+    center = { player: null, unavailable: <Notice title={t("episode.unavailable")} message={message} />, sources: [] };
   } else if (!list.ok) {
-    center = { player: null, unavailable: <ErrorState text={t("episodes.error")} detail={list.error} />, current: undefined, sources: providerLinks };
+    center = { player: null, unavailable: <ErrorState text={t("episodes.error")} detail={list.error} />, sources: providerLinks };
   } else if (list.value.status === "unavailable") {
-    center = { player: null, unavailable: <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />, current: undefined, sources: providerLinks };
+    center = { player: null, unavailable: <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />, sources: providerLinks };
   } else if (!available.some((e) => e.number === episode)) {
     center = {
       player: null,
       unavailable: <Notice title={t("episode.unavailable")} message={t("episode.notFound", { n: episode })} />,
-      current: undefined,
       sources: providerLinks,
     };
   } else {
@@ -126,10 +124,13 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       center = {
         player: null,
         unavailable: <Notice title={t("episode.unavailable")} message={t(playback.reason)} />,
-        current: preferred,
         sources: providerLinks,
       };
     } else {
+      const active = playback.sources.find((s) => s.key === source)?.key ?? playback.sources[0]?.key ?? playback.provider;
+      const availableSources = sources.flatMap((name, index) =>
+        name === playback.provider && playback.sources.length ? playback.sources : [{ key: name, label: providerLinks[index].label }],
+      );
       center = {
         player: {
           mediaId,
@@ -144,11 +145,10 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
           nextHref,
         },
         unavailable: null,
-        current: playback.sources.find((s) => s.key === source)?.key ?? playback.sources[0]?.key,
-        sources: playback.sources.map((s) => ({
+        sources: availableSources.map((s) => ({
           label: s.label,
           href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(s.key)}`,
-          current: s.key === source || (!source && s.key === playback.sources[0]?.key),
+          current: s.key === active,
         })),
       };
     }
@@ -159,6 +159,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
   return (
     <PlayerArea
       player={center.player}
+      episode={episode}
       unavailable={center.unavailable}
       options={{
         preferredQuality: prefs.preferredQuality,

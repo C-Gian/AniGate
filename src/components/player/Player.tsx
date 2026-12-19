@@ -2,7 +2,6 @@
 
 import Hls, { type ErrorData } from "hls.js";
 import {
-  ChevronDown,
   Maximize,
   Minimize,
   Pause,
@@ -14,7 +13,6 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
@@ -63,7 +61,6 @@ type Props = {
   nextHref: string | null;
   nextEpisode: number | null;
   advanceRef: RefObject<(() => void) | null>;
-  sources: SourceLink[];
 };
 
 type Level = { index: number; label: string };
@@ -107,7 +104,7 @@ function isTyping(target: EventTarget | null): boolean {
  * mouse sul video o usando la tastiera; in riproduzione spariscono dopo 3 s.
  * Carica solo path locali /api/proxy.
  */
-export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, intro, outro, nextHref, nextEpisode, advanceRef, sources }: Props) {
+export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, intro, outro, nextHref, nextEpisode, advanceRef }: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -488,7 +485,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     <div className="flex flex-col gap-2">
       <div
         ref={setBox}
-        className={cn("group relative overflow-hidden rounded-lg border border-line bg-black shadow-card", !controlsVisible && "cursor-none")}
+        className={cn("group relative overflow-hidden bg-black", !controlsVisible && "cursor-none")}
         data-testid="player-box"
         data-controls={controlsVisible ? "visible" : "hidden"}
         // Per i test e2e: ultima posizione salvata e punto di ripresa (non più scritti sotto il player, task 008).
@@ -520,63 +517,6 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
               <Play className="size-7 translate-x-0.5 fill-current" />
             </span>
           )
-        )}
-        {sources.length > 0 && (
-          <div
-            data-testid="source-selector"
-            className={cn(
-              // Task 012 (solo aspetto): voci compatte che vanno a capo dentro il player; sotto i 640 px menu a tendina nativo.
-              "absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 bg-linear-to-b from-black/75 to-transparent px-3 pt-3 pb-8 transition-opacity duration-200",
-              hiddenWhenIdle,
-            )}
-          >
-            <p className="hidden text-caption font-semibold text-white/85 sm:block">{t("player.trySource")}</p>
-            <ul className="hidden max-w-full min-w-0 flex-wrap gap-1.5 sm:flex" aria-label={t("player.sources")}>
-              {sources.map((s) => (
-                <li key={s.href} className="max-w-full min-w-0">
-                  <Link
-                    href={s.href}
-                    aria-current={s.current ? "true" : undefined}
-                    className={cn(
-                      "inline-flex h-8 max-w-full items-center gap-1.5 rounded-md border px-2.5 text-caption font-semibold backdrop-blur-sm transition-colors duration-150",
-                      s.current
-                        ? "border-primary bg-primary text-on-primary"
-                        : "border-white/20 bg-black/45 text-white/85 hover:border-white/45 hover:bg-white/15 hover:text-white",
-                    )}
-                  >
-                    {s.current && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />}
-                    <span className="truncate">{s.label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <details className="group/src relative sm:hidden">
-              <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-md border border-white/20 bg-black/45 px-3 text-caption font-semibold text-white backdrop-blur-sm [&::-webkit-details-marker]:hidden">
-                {t("player.trySource")}
-                <ChevronDown aria-hidden className="size-4 transition-transform duration-150 group-open/src:rotate-180" />
-              </summary>
-              <ul
-                className="absolute top-full left-0 z-10 mt-1 max-h-36 w-max max-w-[calc(100vw-3rem)] overflow-y-auto rounded-md border border-line bg-surface-100 p-1 shadow-pop"
-                aria-label={t("player.sources")}
-              >
-                {sources.map((s) => (
-                  <li key={s.href}>
-                    <Link
-                      href={s.href}
-                      aria-current={s.current ? "true" : undefined}
-                      className={cn(
-                        "flex h-10 max-w-full items-center gap-2 rounded-sm px-3 text-caption font-semibold transition-colors duration-150",
-                        s.current ? "bg-primary text-on-primary" : "text-ink-muted hover:bg-surface-200 hover:text-ink",
-                      )}
-                    >
-                      {s.current && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />}
-                      <span className="truncate">{s.label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </div>
         )}
         {notice && (
           <p role="status" className="glass absolute top-3 right-3 rounded-full px-3 py-1.5 text-caption font-semibold">

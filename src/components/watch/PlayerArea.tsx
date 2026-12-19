@@ -1,23 +1,23 @@
 "use client";
 
+import { FastForward, Play, SkipBack, SkipForward, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
 import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/components/player/Player";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { MessageKey } from "@/i18n";
 
 export type { SourceLink };
 
 type ToggleKey = "autoplay" | "autoplayNext" | "autoSkip";
-const TOGGLES: { key: ToggleKey; label: MessageKey; hint: MessageKey }[] = [
-  { key: "autoplay", label: "player.autoplay", hint: "player.autoplayHint" },
-  { key: "autoplayNext", label: "player.autoNext", hint: "player.autoNextHint" },
-  { key: "autoSkip", label: "player.autoSkip", hint: "player.autoSkipHint" },
-];
+const TOGGLES = [
+  { key: "autoplay", label: "player.autoplay", hint: "player.autoplayHint", icon: Play },
+  { key: "autoplayNext", label: "player.autoNext", hint: "player.autoNextHint", icon: FastForward },
+  { key: "autoSkip", label: "player.autoSkip", hint: "player.autoSkipHint", icon: WandSparkles },
+] as const satisfies readonly { key: ToggleKey; label: MessageKey; hint: MessageKey; icon: typeof Play }[];
 
 type Props = {
   player: {
@@ -34,6 +34,7 @@ type Props = {
   } | null;
   /** Messaggio al posto del player quando l'episodio non si può riprodurre. */
   unavailable: React.ReactNode;
+  episode: number;
   options: PlayerOptions;
   sources: SourceLink[];
   /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
@@ -44,45 +45,63 @@ type Props = {
   suppressAutoplay?: boolean;
 };
 
-/**
- * Sorgenti fuori dal player: solo quando il player non c'è (episodio non
- * riproducibile). Task 012 (solo aspetto): voci compatte che vanno a capo,
- * la corrente piena.
- */
-function SourceList({ sources }: { sources: SourceLink[] }) {
+function sourceAudio(label: string) {
+  const words = label.toUpperCase().split(/[^A-Z]+/);
+  if (words.includes("SUB")) return "SUB" as const;
+  if (words.includes("DUB")) return "DUB" as const;
+  return null;
+}
+
+function SourceList({ sources, episode }: { sources: SourceLink[]; episode: number }) {
   const { t } = useI18n();
+  const entries = sources.map((source, index) => ({ source, index, audio: sourceAudio(source.label) }));
+  const sub = entries.find((entry) => entry.audio === "SUB");
+  const dub = entries.find((entry) => entry.audio === "DUB");
+  const activeAudio = entries.find(({ source }) => source.current)?.audio ?? sub?.audio;
+  const visible = sub && dub ? entries.filter(({ audio }) => audio === null || audio === activeAudio) : entries;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1" data-testid="source-selector">
-      <p className="text-caption text-ink-subtle">{t("player.trySource")}</p>
-      <ul className="flex max-w-full min-w-0 flex-wrap gap-1.5" aria-label={t("player.sources")}>
-        {sources.map((s) => (
-          <li key={s.href} className="max-w-full min-w-0">
-            <Link
-              href={s.href}
-              aria-current={s.current ? "true" : undefined}
-              className={cn(
-                "inline-flex h-10 max-w-full items-center rounded-md border px-3 text-caption font-semibold transition-colors duration-150 sm:h-8 sm:px-2.5",
-                s.current ? "border-primary bg-primary text-on-primary" : "border-line bg-surface-200 text-ink-muted hover:border-line-strong hover:text-ink",
-              )}
-            >
-              <span className="truncate">{s.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-1 pt-1 pb-3" data-testid="source-selector" tabIndex={-1}>
+      <div>
+        <p className="text-body-sm font-bold">{t("player.watchingEpisode", { n: episode })}</p>
+        <p className="mt-1 text-micro font-semibold tracking-wider text-ink-subtle uppercase">{t("player.trySource")}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {sub && dub && (
+          <div className="flex rounded-full border border-line bg-surface-100 p-0.5" role="group" aria-label={t("player.audio")}>
+            {[sub, dub].map(({ source, audio }) => (
+              <Link key={audio} href={source.href} aria-current={activeAudio === audio ? "true" : undefined} className={cn(
+                "rounded-full px-3 py-1.5 text-caption font-bold",
+                activeAudio === audio ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink",
+              )}>{audio}</Link>
+            ))}
+          </div>
+        )}
+        <ul className="flex max-w-full min-w-0 flex-wrap gap-1.5" aria-label={t("player.sources")}>
+          {visible.map(({ source: s, index }) => (
+            <li key={s.href} className="max-w-full min-w-0">
+              <Link
+                href={s.href}
+                title={s.label}
+                aria-current={s.current ? "true" : undefined}
+                className={cn(
+                  "inline-flex h-8 max-w-full items-center rounded-full border px-3 text-caption font-semibold uppercase transition-colors duration-150",
+                  s.current ? "border-primary bg-primary text-on-primary" : "border-line bg-surface-200 text-ink-muted hover:border-line-strong hover:text-ink",
+                )}
+              >
+                {t("player.sourceN", { n: index + 1 })}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
 
-/**
- * Area del player (task 006, task 008): il player con le sorgenti in
- * sovraimpressione e, sotto, una riga sottile con i toggle Auto play / Auto
- * next / Auto skip (preferenze sincronizzate).
- */
-const EPISODE_BUTTON = "h-10 min-w-10 rounded-full px-3 text-caption";
+const EPISODE_BUTTON = "h-8 rounded px-2 text-caption text-current hover:bg-white/10 hover:text-white";
 
 export function PlayerArea({
-  player, unavailable, options, sources,
+  player, unavailable, episode, options, sources,
   nextAiring, previousHref, nextHref, suppressAutoplay = false,
 }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
@@ -100,63 +119,59 @@ export function PlayerArea({
 
   return (
     <div className="flex flex-col gap-2">
-      {player ? (
-        <Player {...player} advanceRef={advanceRef} options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} sources={sources} />
-      ) : (
-        <>
-          {unavailable}
-          {sources.length > 0 && <SourceList sources={sources} />}
-        </>
-      )}
-      <div
-        className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-surface-100 py-1 pr-1.5 pl-4 sm:rounded-full"
-        data-testid="player-options"
-      >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1" role="group" aria-label={t("player.options")}>
-          {TOGGLES.map((o) => (
-            <label key={o.key} className="flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-ink-muted max-sm:min-h-10" title={t(o.hint)}>
-              <Switch size="sm" checked={values[o.key]} aria-label={t(o.label)} onCheckedChange={(v) => toggle(o.key, v)} />
-              {t(o.label)}
-            </label>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("player.episodeNavigation")}>
-          {([
-            { href: previousHref, label: "player.previous" },
-            { href: nextHref, label: "player.next" },
-          ] as const).map(({ href, label }) => (
-            href ? (
-              <Button key={label} asChild variant="soft" className={EPISODE_BUTTON}>
-                <Link
-                  href={href}
-                  onNavigate={label === "player.next" ? (event) => {
-                    if (!advanceRef.current) return;
-                    event.preventDefault();
-                    advanceRef.current();
-                  } : undefined}
-                >
-                  {t(label)}
-                </Link>
+      <div className="overflow-hidden rounded-lg border border-line bg-neutral-950 shadow-card">
+        {player ? <Player {...player} advanceRef={advanceRef} options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} /> : unavailable}
+        <div
+          className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 px-2 py-1 text-neutral-300"
+          data-testid="player-options"
+        >
+          <div className="flex flex-wrap items-center gap-0.5 border-r border-white/15 pr-2" role="group" aria-label={t("player.options")}>
+            {TOGGLES.map((o) => (
+              <Button key={o.key} variant="ghost" className={cn(EPISODE_BUTTON, values[o.key] && "text-white", !values[o.key] && "text-neutral-400")} title={t(o.hint)} aria-pressed={values[o.key]} onClick={() => toggle(o.key, !values[o.key])}>
+                <o.icon aria-hidden className="size-3.5" />
+                {t(o.label)}
               </Button>
-            ) : (
-              <Button key={label} type="button" disabled variant="soft" className={EPISODE_BUTTON}>
-                {t(label)}
-              </Button>
-            )
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-          {nextAiring && (
-            <p className="flex flex-wrap items-baseline gap-x-1.5" data-testid="next-episode">
-              <span className="text-caption text-ink-muted">{t("player.nextEpisode")}</span>
-              <span aria-hidden className="text-caption text-ink-muted">·</span>
-              <time dateTime={nextAiring.airingAt} className="text-body-sm font-semibold text-ink" suppressHydrationWarning>
-                {t("player.nextAiring", { n: nextAiring.episode, date: f.slashDateTime(nextAiring.airingAt) })}
-              </time>
-            </p>
-          )}
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("player.episodeNavigation")}>
+            {([
+              { href: previousHref, label: "player.previous", Icon: SkipBack },
+              { href: nextHref, label: "player.next", Icon: SkipForward },
+            ] as const).map(({ href, label, Icon }) => (
+              href ? (
+                <Button key={label} asChild variant="ghost" className={EPISODE_BUTTON}>
+                  <Link
+                    href={href}
+                    onNavigate={label === "player.next" ? (event) => {
+                      if (!advanceRef.current) return;
+                      event.preventDefault();
+                      advanceRef.current();
+                    } : undefined}
+                  >
+                    <Icon aria-hidden className="size-3.5" /> {t(label)}
+                  </Link>
+                </Button>
+              ) : (
+                <Button key={label} type="button" disabled variant="ghost" className={EPISODE_BUTTON}>
+                  <Icon aria-hidden className="size-3.5" /> {t(label)}
+                </Button>
+              )
+            ))}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+            {nextAiring && (
+              <p className="flex flex-wrap items-baseline gap-x-1.5" data-testid="next-episode">
+                <span className="text-caption text-neutral-400">{t("player.nextEpisode")}</span>
+                <span aria-hidden className="text-caption text-neutral-400">·</span>
+                <time dateTime={nextAiring.airingAt} className="text-caption font-semibold text-white" suppressHydrationWarning>
+                  {t("player.nextAiring", { n: nextAiring.episode, date: f.slashDateTime(nextAiring.airingAt) })}
+                </time>
+              </p>
+            )}
+          </div>
         </div>
       </div>
+      {(player || sources.length > 0) && <SourceList sources={sources} episode={episode} />}
     </div>
   );
 }
