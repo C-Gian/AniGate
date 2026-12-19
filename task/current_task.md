@@ -147,3 +147,5 @@ Misura in locale con finto To:Tally, 51 voci anime e traduzioni già in cache. L
 - Stati e icone: `src/lib/watchlist-states.ts`, `src/components/media/{PreviewCard.tsx,PreviewPanel.tsx,preview-store.ts}`, `src/components/watchlist/AddToListMenu.tsx` e la pagina `src/app/anime/[anilistId]/page.tsx`.
 - Indice e scritture: `src/app/api/watchlist/states/route.ts`, `src/server/{watchlist.ts,watchlist-index.ts}`, `src/server/totally/{client.ts,mapping.ts}`, `src/app/_actions/index.ts` e `src/components/watch/EpisodePanel.tsx`.
 - Player e layout: `src/app/watch/[anilistId]/{layout.tsx,[episode]/page.tsx}`, `src/components/player/Player.tsx`, `src/components/watch/{PlayerArea.tsx,WatchScreen.tsx}`, `src/components/anime/AnimeInfo.tsx`, `src/components/states/Skeletons.tsx` e `src/i18n/{it.ts,en.ts}`.
+
+Quando un titolo finisce senza episodi, la console di `start.cmd` mostra una riga `[provider]` con titolo, ID AniList, metadati sugli episodi ed esito per provider. Un esito dalla cache riporta l'ora del controllo e del prossimo tentativo automatico. Il pulsante Riprova produce una nuova diagnosi. Log e verifica in `src/server/episodes.ts` e `tests/episodes.test.ts`.

@@ -5,6 +5,7 @@ import type { Adapter } from "@/server/adapters/types";
 import { getDb } from "@/server/db/client";
 import { media } from "@/server/db/schema";
 import { ensureEpisodes, retryEpisodes } from "@/server/episodes";
+import { UpstreamError } from "@/server/http";
 import { setTestEnv } from "./setup-env";
 import { addMedia, resetDb } from "./db-helpers";
 
@@ -53,9 +54,20 @@ describe("ensureEpisodes (SPEC §3.2–3.4)", () => {
 
   it("nessun episodio → unavailable per 24h, poi ritenta da solo; riprova azzera subito", async () => {
     const id = addMedia(5);
-    const down = failing("p1");
-    expect((await ensureEpisodes(id, [reg(down, 1)])).status).toBe("unavailable");
-    expect((await ensureEpisodes(id, [reg(fake("p1"), 1)])).status).toBe("unavailable");
+    const down = fake("p1", {
+      episodes: vi.fn(async () => { throw new UpstreamError("status", "dettaglio upstream riservato", 503); }),
+    });
+    const empty = fake("p2", { episodes: vi.fn(async () => []) });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      expect((await ensureEpisodes(id, [reg(down, 1), reg(empty, 2)])).status).toBe("unavailable");
+      expect((await ensureEpisodes(id, [reg(fake("p1"), 1)])).status).toBe("unavailable");
+      expect(warn.mock.calls[0]?.[0]).toContain("p1: lettura fallita (status, HTTP 503) | p2: elenco vuoto");
+      expect(warn.mock.calls[0]?.[0]).not.toContain("dettaglio upstream riservato");
+      expect(warn.mock.calls[1]?.[0]).toContain("esito dalla cache");
+    } finally {
+      warn.mockRestore();
+    }
 
     getDb().update(media).set({ unavailableAt: "2000-01-01T00:00:00.000Z" }).where(eq(media.id, id)).run();
     expect((await ensureEpisodes(id, [reg(fake("p1"), 1)])).status).toBe("ok");

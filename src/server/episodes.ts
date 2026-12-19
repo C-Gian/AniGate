@@ -1,10 +1,12 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getActiveAdapters, type RegisteredAdapter } from "./adapters/registry";
+import { getActiveAdapters, getAllAdapters, type RegisteredAdapter } from "./adapters/registry";
 import { kvDelete, kvGet, kvSet } from "./cache";
 import { getDb } from "./db/client";
 import { episodes, media } from "./db/schema";
+import { logProblem, problemContext } from "./log";
 import { getMediaById } from "./media";
+import { getProviderStates } from "./providers/state";
 import { DAY, nowIso } from "./time";
 
 /** TTL lista episodi (SPEC §8): oltre, al primo accesso si interrogano di nuovo gli adapter. */
@@ -42,10 +44,10 @@ export function episodeRows(mediaId: number, number: number) {
     .all();
 }
 
-function setAvailability(mediaId: number, unavailable: boolean): void {
+function setAvailability(mediaId: number, unavailableAt: string | null): void {
   getDb()
     .update(media)
-    .set(unavailable ? { availability: "unavailable", unavailableAt: nowIso() } : { availability: "ok", unavailableAt: null })
+    .set({ availability: unavailableAt ? "unavailable" : "ok", unavailableAt })
     .where(eq(media.id, mediaId))
     .run();
 }
@@ -70,8 +72,16 @@ async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Pro
   if (!row) throw new Error(`media ${mediaId} inesistente`);
 
   if (row.availability === "unavailable" && row.unavailableAt) {
-    const expired = Date.parse(row.unavailableAt) + UNAVAILABLE_TTL <= Date.now();
-    if (!expired) return { status: "unavailable", since: row.unavailableAt };
+    const retryAt = Date.parse(row.unavailableAt) + UNAVAILABLE_TTL;
+    if (retryAt > Date.now()) {
+      logProblem("provider", "Titolo senza episodi: esito dalla cache", {
+        anilistId: row.anilistId,
+        title: row.title.slice(0, 160),
+        checkedAt: row.unavailableAt,
+        retryAt: new Date(retryAt).toISOString(),
+      });
+      return { status: "unavailable", since: row.unavailableAt };
+    }
   }
 
   if (kvGet<boolean>(freshKey(mediaId))) {
@@ -82,9 +92,12 @@ async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Pro
   }
 
   let responded = 0;
+  const attempts: string[] = [];
   for (const { adapter } of [...adapters].sort((a, b) => a.priority - b.priority)) {
+    let phase = "lettura";
     try {
       const refs = EpisodeRefs.parse(await adapter.episodes(row.anilistId));
+      phase = "salvataggio";
       getDb().transaction((tx) => {
         for (let i = 0; i < refs.length; i += 200) {
           const batch = refs.slice(i, i + 200).map((ref) => ({
@@ -101,17 +114,38 @@ async function loadEpisodes(mediaId: number, adapters: RegisteredAdapter[]): Pro
         }
       });
       responded++;
-    } catch {
-      // Un adapter che fallisce non blocca gli altri (SPEC §3.3).
+      attempts.push(`${adapter.name}: ${refs.length === 0 ? "elenco vuoto" : `${refs.length} episodi`}`);
+    } catch (error) {
+      const { kind, status } = problemContext(error);
+      const reason = error instanceof z.ZodError ? "risposta non valida" : kind;
+      const details = [reason, status && `HTTP ${status}`].filter(Boolean).join(", ");
+      attempts.push(`${adapter.name}: ${phase} fallita${details ? ` (${details})` : ""}`);
     }
   }
 
   const after = listEpisodes(mediaId);
   if (after.length === 0) {
-    setAvailability(mediaId, true);
-    return { status: "unavailable", since: nowIso() };
+    const since = nowIso();
+    setAvailability(mediaId, since);
+    const configured = getAllAdapters();
+    const health = getProviderStates();
+    const disabled = configured.flatMap(({ adapter }) => {
+      const state = health.get(adapter.name);
+      return state?.enabled === false ? [`${adapter.name} (${state.consecutiveFailures} fallimenti consecutivi)`] : [];
+    });
+    logProblem("provider", "Nessuna sorgente ha episodi per il titolo", {
+      anilistId: row.anilistId,
+      title: row.title.slice(0, 160),
+      anilistStatus: row.status ?? "assente",
+      episodesCount: row.episodesCount ?? "assente",
+      nextEpisode: row.nextEpisode ?? "assente",
+      checkedAt: since,
+      attempts: attempts.join(" | ") || (configured.length ? "nessun provider attivo" : "nessun provider configurato"),
+      disabled: disabled.join(" | ") || undefined,
+    });
+    return { status: "unavailable", since };
   }
-  if (row.availability !== "ok") setAvailability(mediaId, false);
+  if (row.availability !== "ok") setAvailability(mediaId, null);
   if (responded > 0) kvSet(freshKey(mediaId), true, EPISODES_TTL);
   return { status: "ok", episodes: after };
 }
@@ -121,7 +155,7 @@ export async function retryEpisodes(
   mediaId: number,
   adapters: RegisteredAdapter[] = getActiveAdapters(),
 ): Promise<EnsureResult> {
-  setAvailability(mediaId, false);
+  setAvailability(mediaId, null);
   kvDelete(freshKey(mediaId));
   return ensureEpisodes(mediaId, adapters);
 }
