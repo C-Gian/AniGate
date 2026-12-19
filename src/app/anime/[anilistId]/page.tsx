@@ -22,6 +22,7 @@ import { requireUser, type User } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { ensureEpisodes } from "@/server/episodes";
 import { episodePosition, nextEpisodeFor, positionsFor } from "@/server/progress";
+import type { PlaybackItem } from "@/server/totally/schemas";
 import { getTitleState, manualLinkOf, watchedEpisodesFor } from "@/server/watchlist";
 
 async function TitleActions({ user, detail, mediaId }: { user: User; detail: MediaDetailData; mediaId: number }) {
@@ -73,7 +74,7 @@ async function AvailableEpisodes({ user, detail, mediaId }: { user: User; detail
     if (episodes.length) {
       const [watched, remote] = await Promise.all([
         watchedEpisodesFor(user, anilistId).catch(() => new Set<number>()),
-        positionsFor(user, anilistId).catch(() => new Map()),
+        positionsFor(user, anilistId).catch(() => new Map<number, PlaybackItem>()),
       ]);
       content = (
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">

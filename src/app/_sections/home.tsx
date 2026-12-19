@@ -7,7 +7,7 @@ import { TopAnimeTabs } from "@/components/home/TopAnimeTabs";
 import { MediaGrid } from "@/components/media/MediaGrid";
 import { MediaRow } from "@/components/media/MediaRow";
 import { MediaCard } from "@/components/media/MediaCard";
-import { ErrorState } from "@/components/states/StateBlocks";
+import { EmptyState, ErrorState } from "@/components/states/StateBlocks";
 import { cache } from "react";
 import { currentSeason, getContinueArt, getHomeLists, getSchedule, scheduleStart, type HomeLists } from "@/server/anilist/api";
 import { HERO_SIZE } from "@/server/anilist/queries";
@@ -24,7 +24,6 @@ import { SCHEDULE_BLOCK, SCHEDULE_DAYS, toScheduleItem, weekSchedule } from "@/s
 import { searchHref } from "@/lib/links";
 import { airedEpisodeCount } from "@/lib/airing";
 import { getI18n } from "@/i18n/server";
-import { EmptyState } from "@/components/states/StateBlocks";
 
 /**
  * Sezioni della home (task 006), dall'alto in basso. Ognuna carica i suoi dati
@@ -136,7 +135,10 @@ export async function LatestEpisodesSection() {
     if (!previous || item.episode > previous.episode) latest.set(item.media.anilistId, item);
   }
   const items = [...latest.values()].sort((a, b) => b.airingAt.localeCompare(a.airingAt)).slice(0, 12);
-  if (!items.length) return <EmptyState />;
+  if (!items.length) {
+    const { t } = await getI18n();
+    return <EmptyState text={t("episodes.noneFound")} />;
+  }
   return (
     <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto scrollbar-none py-1">
       {items.map(({ media, episode }) => (
