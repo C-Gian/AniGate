@@ -2,6 +2,7 @@
 
 import { Play } from "lucide-react";
 import { useI18n } from "@/components/i18n/I18nProvider";
+import { airedEpisodeCount } from "@/lib/airing";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { MediaCardData } from "@/server/anilist/types";
@@ -36,6 +37,7 @@ export function MediaCard({
 }) {
   const { t, code } = useI18n();
   const airing = media.status === "RELEASING";
+  const episodes = airedEpisodeCount(media.status, media.nextEpisode?.episode ?? null) ?? media.episodes;
   const sub = [code("format", media.format), media.seasonYear].filter((v) => v && v !== "—").join(" · ");
   return (
     <Link
@@ -62,9 +64,9 @@ export function MediaCard({
             <ScoreBadge score={media.score} variant="glass" />
           )}
         </div>
-        {media.episodes ? (
+        {episodes ? (
           <span className="glass absolute bottom-2 left-2 inline-flex h-5 items-center gap-1 rounded-xs px-1.5 text-mini leading-none font-bold text-ink tabular-nums">
-            <span data-testid="episodes-count">{t("media.episodesShort", { n: media.episodes })}</span>
+            <span data-testid="episodes-count">{t("media.episodesShort", { n: episodes })}</span>
           </span>
         ) : null}
         <span

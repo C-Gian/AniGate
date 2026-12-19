@@ -1,13 +1,14 @@
 import { notFound, redirect } from "next/navigation";
 import { StatusPanel } from "@/components/StatusPanel";
 import { getI18n } from "@/i18n/server";
+import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { watchHref } from "@/lib/links";
 import { getAnimeDetail } from "@/server/anilist/api";
 import { AniListError } from "@/server/anilist/transport";
 import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { listEpisodes } from "@/server/episodes";
-import { getMediaByAnilistId } from "@/server/media";
+import { getMediaByAnilistId, getMediaById } from "@/server/media";
 import { nextEpisodeFor } from "@/server/progress";
 
 type Props = { params: Promise<{ anilistId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -23,8 +24,8 @@ export default async function AnimePage({ params, searchParams }: Props) {
   if (!/^[1-9]\d{0,8}$/.test(raw)) notFound();
   const anilistId = Number(raw);
 
-  let mediaId = getMediaByAnilistId(anilistId)?.id;
-  if (mediaId === undefined) {
+  let media = getMediaByAnilistId(anilistId);
+  if (!media) {
     const r = await attempt(() => getAnimeDetail(anilistId));
     if (!r.ok) {
       if (r.cause instanceof AniListError && r.cause.notFound) notFound();
@@ -32,11 +33,13 @@ export default async function AnimePage({ params, searchParams }: Props) {
       return <StatusPanel title={t("title.unavailable")} message={t("title.anilistDown", { error: r.error })} />;
     }
     if (!r.value) notFound();
-    mediaId = r.value.mediaId;
+    media = getMediaById(r.value.mediaId);
+    if (!media) notFound();
   }
 
   const next = await nextEpisodeFor(user, anilistId).catch(() => ({ episode: 1, resume: false }));
-  const known = listEpisodes(mediaId).map((e) => e.number);
+  const aired = airedEpisodeCount(media.status, media.nextEpisode);
+  const known = listEpisodes(media.id).map((e) => e.number).filter((n) => hasAired(n, aired));
   let episode = next.episode;
   // Dopo l'ultimo episodio visto non c'è un "successivo": resta sull'ultimo disponibile.
   if (known.length > 0 && !known.includes(episode)) episode = known.filter((n) => n <= episode).at(-1) ?? known[0];

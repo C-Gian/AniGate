@@ -7,6 +7,7 @@ import { callerOf } from "@/server/account/sessions";
 import { kvClear } from "@/server/cache";
 import { hideFromContinueWatching } from "@/server/continue-watching";
 import { getI18n } from "@/i18n/server";
+import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { scheduleBlock, type ScheduleItem } from "@/server/schedule";
 import { retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
@@ -66,12 +67,18 @@ export async function saveProgressAction(
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {
   await requireUser();
   const input = z.object({ mediaId: Id, episode: Id }).parse({ mediaId, episode });
+  const media = getMediaById(input.mediaId);
+  if (!media || !hasAired(input.episode, airedEpisodeCount(media.status, media.nextEpisode))) {
+    return { ok: false, reason: "playback.noSources" };
+  }
   return resolvePlayback(input.mediaId, input.episode, { refresh: true });
 }
 
 export async function prefetchNextAction(mediaId: number, episode: number): Promise<boolean> {
   await requireUser();
   const input = z.object({ mediaId: Id, episode: Id }).parse({ mediaId, episode });
+  const media = getMediaById(input.mediaId);
+  if (!media || !hasAired(input.episode, airedEpisodeCount(media.status, media.nextEpisode))) return false;
   return prefetchEpisode(input.mediaId, input.episode);
 }
 

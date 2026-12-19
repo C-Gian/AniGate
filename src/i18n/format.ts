@@ -10,6 +10,7 @@ export type Formatters = ReturnType<typeof createFormatters>;
 export const INTL_LOCALE: Record<Locale, string> = { en: "en-GB", it: "it-IT" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+const slashDate = (d: Date) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 
 export function createFormatters(locale: Locale, t: (key: MessageKey, vars?: Vars) => string) {
   const tag = INTL_LOCALE[locale];
@@ -33,10 +34,11 @@ export function createFormatters(locale: Locale, t: (key: MessageKey, vars?: Var
       return (d ? dateMedium : monthYear).format(new Date(y, m - 1, d || 1));
     },
     dateTime: (iso: string) => dateTime.format(new Date(iso)),
+    slashDate,
     /** "dd/MM/yyyy - HH:mm" in ora locale (prossimo episodio, task 009): uguale in tutte le lingue. */
     slashDateTime(iso: string): string {
       const d = new Date(iso);
-      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return `${slashDate(d)} - ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     },
     weekdayShort: (d: Date) => weekdayShort.format(d),
     dayMonth: (d: Date) => dayMonth.format(d),

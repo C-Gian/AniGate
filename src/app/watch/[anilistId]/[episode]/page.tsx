@@ -14,6 +14,7 @@ import { EpisodePanel, type PanelEpisode } from "@/components/watch/EpisodePanel
 import { PlayerArea, type SourceLink } from "@/components/watch/PlayerArea";
 import { ScrollToInfo } from "@/components/watch/ScrollToInfo";
 import { getI18n } from "@/i18n/server";
+import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { watchHref } from "@/lib/links";
 import { getAnimeDetail, getFranchise } from "@/server/anilist/api";
 import type { MediaDetailData } from "@/server/anilist/types";
@@ -43,7 +44,14 @@ const MAX_RECS = 7;
  * Episodi del titolo (adapter, task 009): chiesti una volta per richiesta e
  * condivisi da player ed elenco, che arrivano in streaming senza bloccare la scheda.
  */
-const loadEpisodes = cache((mediaId: number) => attempt(() => ensureEpisodes(mediaId)));
+const loadEpisodes = cache((mediaId: number, airedCount: number | null) =>
+  attempt(async () => {
+    if (airedCount === 0) return { status: "ok" as const, episodes: [] };
+    const result = await ensureEpisodes(mediaId);
+    if (result.status === "unavailable") return result;
+    return { ...result, episodes: result.episodes.filter((e) => hasAired(e.number, airedCount)) };
+  }),
+);
 
 /**
  * Stagioni e correlati (task 009): riquadri nella card info, in streaming
@@ -85,10 +93,12 @@ type Ctx = {
 
 /** Player e riga opzioni (task 009: in streaming; episodi e sorgente dagli adapter). */
 async function PlayerSection({ user, anilistId, mediaId, episode, source, detail, info }: Ctx) {
-  const list = await loadEpisodes(mediaId);
-  const { t } = await getI18n();
-  const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
-  const sources = playbackSources(mediaId, episode);
+  const airedCount = airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null);
+  const future = !hasAired(episode, airedCount);
+  const list = future ? null : await loadEpisodes(mediaId, airedCount);
+  const { t, f } = await getI18n();
+  const available = list?.ok && list.value.status === "ok" ? list.value.episodes : [];
+  const sources = future ? [] : playbackSources(mediaId, episode);
   const [sourceProvider, sourceServer] = (source ?? "").split(":");
   const preferred = sourceProvider && sources.includes(sourceProvider) ? sourceProvider : undefined;
   const providerLinks: SourceLink[] = sources.map((name, i) => ({
@@ -102,7 +112,13 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
     current: string | undefined;
     sources: SourceLink[];
   };
-  if (!list.ok) {
+  if (!list) {
+    const date = detail.nextEpisode?.episode === episode ? new Date(detail.nextEpisode.airingAt) : null;
+    const message = date
+      ? t("episode.airsAt", { n: episode, date: f.slashDate(date), time: f.time(date) })
+      : t("episode.notAired", { n: episode });
+    center = { player: null, unavailable: <Notice title={t("episode.unavailable")} message={message} />, current: undefined, sources: [] };
+  } else if (!list.ok) {
     center = { player: null, unavailable: <ErrorState text={t("episodes.error")} detail={list.error} />, current: undefined, sources: providerLinks };
   } else if (list.value.status === "unavailable") {
     center = { player: null, unavailable: <UnavailableNotice mediaId={mediaId} anilistId={anilistId} since={list.value.since} />, current: undefined, sources: providerLinks };
@@ -111,7 +127,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       player: null,
       unavailable: <Notice title={t("episode.unavailable")} message={t("episode.notFound", { n: episode })} />,
       current: undefined,
-	  sources: providerLinks,
+      sources: providerLinks,
     };
   } else {
     const playback = await resolvePlayback(mediaId, episode, {
@@ -181,7 +197,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
 
 /** Elenco episodi a destra del player (task 009: in streaming). */
 async function EpisodesSection({ user, anilistId, mediaId, episode, detail }: Ctx) {
-  const list = await loadEpisodes(mediaId);
+  const list = await loadEpisodes(mediaId, airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null));
   const available = list.ok && list.value.status === "ok" ? list.value.episodes : [];
   if (available.length === 0) {
     const { t } = await getI18n();

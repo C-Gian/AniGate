@@ -21,6 +21,7 @@ import { staleSince } from "@/server/totally/read-cache";
 import { TotallyStaleNotice } from "@/components/states/TotallyStaleNotice";
 import { SCHEDULE_BLOCK, SCHEDULE_DAYS, toScheduleItem, weekSchedule } from "@/server/schedule";
 import { searchHref } from "@/lib/links";
+import { airedEpisodeCount } from "@/lib/airing";
 import { getI18n } from "@/i18n/server";
 
 /**
@@ -74,7 +75,7 @@ export async function HeroSection() {
         format: h.format,
         year: h.seasonYear,
         score: h.score,
-        episodes: h.episodes ?? (h.nextEpisode ? h.nextEpisode.episode - 1 : null),
+        episodes: airedEpisodeCount(h.status, h.nextEpisode?.episode ?? null) ?? h.episodes,
         genres: h.genres,
         synopsis: shortText(h.description),
         bannerUrl: h.bannerUrl,

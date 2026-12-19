@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getI18n } from "@/i18n/server";
+import { airedEpisodeCount } from "@/lib/airing";
 import { cn } from "@/lib/utils";
 import type { MediaDetailData } from "@/server/anilist/types";
 import { CoverImage } from "../media/CoverImage";
@@ -27,13 +28,14 @@ export async function AnimeInfo({
   episode: number;
   seasons: React.ReactNode;
 }) {
-  const { t, f, code } = await getI18n();
+  const { t, tn, f, code } = await getI18n();
+  const aired = airedEpisodeCount(detail.status, detail.nextEpisode?.episode ?? null);
   const facts: { key: string; label: string; value: React.ReactNode; title: string; score?: boolean }[] = [
     { key: "release", label: t("info.release"), value: f.date(detail.startDate), title: f.date(detail.startDate) },
     {
       key: "episodes",
       label: t("info.episodes"),
-      value: detail.episodes?.toString() ?? (detail.nextEpisode ? t("info.episodesAiring", { n: detail.nextEpisode.episode - 1 }) : "—"),
+      value: aired === null ? (detail.episodes?.toString() ?? "—") : tn("info.episodesAiring", aired),
       title: "",
     },
     {

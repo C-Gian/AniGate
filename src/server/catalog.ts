@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { airedEpisodeCount } from "@/lib/airing";
 import type { MediaCardData, SearchFilters, SearchResult } from "./anilist/types";
 import { getDb, type Db } from "./db/client";
 import { media } from "./db/schema";
@@ -57,7 +58,7 @@ export function searchLocalCatalog(filters: SearchFilters, db: Db = getDb()): Se
     coverUrl: r.coverUrl,
     format: r.format,
     status: r.status,
-    episodes: r.episodesCount,
+    episodes: airedEpisodeCount(r.status, r.nextEpisode) ?? r.episodesCount,
     season: r.season,
     seasonYear: r.seasonYear,
     startDate: null,

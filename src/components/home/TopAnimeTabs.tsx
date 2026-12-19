@@ -3,6 +3,7 @@
 import { Play, Radio, Trophy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { airedEpisodeCount } from "@/lib/airing";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
@@ -46,55 +47,58 @@ function Ranking({ items }: { items: MediaCardData[] }) {
   if (items.length === 0) return <EmptyState icon={Trophy} text={t("top.empty")} />;
   return (
     <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1" aria-label={t("top.ranking")}>
-      {items.map((m, i) => (
-        <li key={m.anilistId} data-testid="top-item">
-          <Link
-            href={animeHref(m.anilistId)}
-            aria-label={`${i + 1}. ${m.title}`}
-            className="group relative isolate grid grid-cols-[40px_34px_minmax(0,1fr)_32px] items-center gap-3 overflow-hidden rounded-md border border-line bg-surface-100 py-1.5 pr-2.5 transition-colors duration-150 hover:border-line-strong"
-          >
-            <span aria-hidden className="absolute -inset-2 -z-20 opacity-45 blur-[3px] saturate-[1.1]">
-              {/* Sfondo appena sfocato: basta una copertina piccola. */}
-              {m.coverUrl && <Image src={m.coverUrl} alt="" fill sizes="128px" className="object-cover" />}
-            </span>
-            <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim via-scrim/85 to-scrim/55" />
-            <RankNumber n={i + 1} />
-            <span className="relative h-12 w-8.5 overflow-hidden rounded-xs border border-line-strong">
-              {m.coverUrl ? (
-                <Image src={m.coverUrl} alt="" fill sizes="34px" className="object-cover" />
-              ) : (
-                <span className="block size-full bg-surface-200" />
-              )}
-            </span>
-            <span className="min-w-0 space-y-0.5">
-              <span className="block truncate text-ui leading-4.75 font-bold text-ink" title={m.title}>
-                {m.title}
-              </span>
-              <span className="flex items-center gap-x-2 overflow-hidden text-caption whitespace-nowrap text-ink-muted">
-                <ScoreBadge score={m.score} className="text-caption font-semibold text-ink-muted" />
-                <span>{code("format", m.format)}</span>
-                {m.status === "RELEASING" && (
-                  <span className="inline-flex h-5 items-center rounded-xs border border-success-line bg-success-soft px-1 text-success">
-                    <Radio aria-hidden className="size-3.5" />
-                    <span className="sr-only">{t("media.airing")}</span>
-                  </span>
-                )}
-                {m.episodes ? (
-                  <span className="inline-flex h-5 items-center rounded-xs border border-line-strong bg-line px-1.5 text-mini leading-none font-bold text-ink tabular-nums">
-                    {t("media.episodesShort", { n: m.episodes })}
-                  </span>
-                ) : null}
-              </span>
-            </span>
-            <span
-              aria-hidden
-              className="glass flex size-8 items-center justify-center rounded-full border border-line-strong transition-colors duration-150 group-hover:bg-primary group-hover:text-on-primary"
+      {items.map((m, i) => {
+        const episodes = airedEpisodeCount(m.status, m.nextEpisode?.episode ?? null) ?? m.episodes;
+        return (
+          <li key={m.anilistId} data-testid="top-item">
+            <Link
+              href={animeHref(m.anilistId)}
+              aria-label={`${i + 1}. ${m.title}`}
+              className="group relative isolate grid grid-cols-[40px_34px_minmax(0,1fr)_32px] items-center gap-3 overflow-hidden rounded-md border border-line bg-surface-100 py-1.5 pr-2.5 transition-colors duration-150 hover:border-line-strong"
             >
-              <Play className="size-3.5 fill-current" />
-            </span>
-          </Link>
-        </li>
-      ))}
+              <span aria-hidden className="absolute -inset-2 -z-20 opacity-45 blur-[3px] saturate-[1.1]">
+                {/* Sfondo appena sfocato: basta una copertina piccola. */}
+                {m.coverUrl && <Image src={m.coverUrl} alt="" fill sizes="128px" className="object-cover" />}
+              </span>
+              <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-scrim via-scrim/85 to-scrim/55" />
+              <RankNumber n={i + 1} />
+              <span className="relative h-12 w-8.5 overflow-hidden rounded-xs border border-line-strong">
+                {m.coverUrl ? (
+                  <Image src={m.coverUrl} alt="" fill sizes="34px" className="object-cover" />
+                ) : (
+                  <span className="block size-full bg-surface-200" />
+                )}
+              </span>
+              <span className="min-w-0 space-y-0.5">
+                <span className="block truncate text-ui leading-4.75 font-bold text-ink" title={m.title}>
+                  {m.title}
+                </span>
+                <span className="flex items-center gap-x-2 overflow-hidden text-caption whitespace-nowrap text-ink-muted">
+                  <ScoreBadge score={m.score} className="text-caption font-semibold text-ink-muted" />
+                  <span>{code("format", m.format)}</span>
+                  {m.status === "RELEASING" && (
+                    <span className="inline-flex h-5 items-center rounded-xs border border-success-line bg-success-soft px-1 text-success">
+                      <Radio aria-hidden className="size-3.5" />
+                      <span className="sr-only">{t("media.airing")}</span>
+                    </span>
+                  )}
+                  {episodes ? (
+                    <span className="inline-flex h-5 items-center rounded-xs border border-line-strong bg-line px-1.5 text-mini leading-none font-bold text-ink tabular-nums">
+                      {t("media.episodesShort", { n: episodes })}
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className="glass flex size-8 items-center justify-center rounded-full border border-line-strong transition-colors duration-150 group-hover:bg-primary group-hover:text-on-primary"
+              >
+                <Play className="size-3.5 fill-current" />
+              </span>
+            </Link>
+          </li>
+        );
+      })}
     </ol>
   );
 }

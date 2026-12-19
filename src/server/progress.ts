@@ -1,3 +1,4 @@
+import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { callerOf, type User } from "./account/sessions";
 import { refreshMediaMeta } from "./anilist/api";
 import { kvDelete, kvGet, kvSet } from "./cache";
@@ -178,27 +179,27 @@ async function ensureMedia(anilistIds: number[]): Promise<void> {
 /** "Continua a guardare": per ogni anime solo l'ultimo episodio toccato. */
 export async function listContinueWatching(user: User, limit = 12): Promise<ProgressEntry[]> {
   const hidden = await continueHidden(user);
-  const latest = new Map<number, PlaybackItem>();
-  for (const item of await recentPositions(user)) if (!latest.has(item.anilistId)) latest.set(item.anilistId, item);
-  const items = [...latest.values()].filter((i) => !isHiddenFromContinue(hidden, i.anilistId, i.updatedAtUtc)).slice(0, limit);
+  const items = (await recentPositions(user)).filter((i) => !isHiddenFromContinue(hidden, i.anilistId, i.updatedAtUtc));
   await ensureMedia(items.map((i) => i.anilistId));
-  return items.flatMap((i) => {
+  const latest = new Map<number, ProgressEntry>();
+  for (const i of items) {
+    if (latest.has(i.anilistId)) continue;
     const row = getMediaByAnilistId(i.anilistId);
-    if (!row) return [];
-    return [
-      {
-        mediaId: row.id,
-        anilistId: i.anilistId,
-        title: row.title,
-        coverUrl: row.coverUrl,
-        episodeNumber: i.episode,
-        positionSeconds: Math.floor(i.positionSeconds),
-        durationSeconds: i.durationSeconds,
-        watchedAt: i.watchedAtUtc,
-        updatedAt: i.updatedAtUtc,
-      },
-    ];
-  });
+    if (!row || !hasAired(i.episode, airedEpisodeCount(row.status, row.nextEpisode))) continue;
+    latest.set(i.anilistId, {
+      mediaId: row.id,
+      anilistId: i.anilistId,
+      title: row.title,
+      coverUrl: row.coverUrl,
+      episodeNumber: i.episode,
+      positionSeconds: Math.floor(i.positionSeconds),
+      durationSeconds: i.durationSeconds,
+      watchedAt: i.watchedAtUtc,
+      updatedAt: i.updatedAtUtc,
+    });
+    if (latest.size >= limit) break;
+  }
+  return [...latest.values()];
 }
 
 /**
@@ -206,9 +207,14 @@ export async function listContinueWatching(user: User, limit = 12): Promise<Prog
  * se quello è già visto; il primo se non c'è posizione. `resume` = c'è già una posizione.
  */
 export async function nextEpisodeFor(user: User, anilistId: number): Promise<{ episode: number; resume: boolean }> {
-  const last = [...(await positionsFor(user, anilistId)).values()].sort((a, b) => b.updatedAtUtc.localeCompare(a.updatedAtUtc))[0];
+  const row = getMediaByAnilistId(anilistId);
+  const aired = row ? airedEpisodeCount(row.status, row.nextEpisode) : null;
+  const last = [...(await positionsFor(user, anilistId)).values()]
+    .filter((p) => hasAired(p.episode, aired))
+    .sort((a, b) => b.updatedAtUtc.localeCompare(a.updatedAtUtc))[0];
   if (!last) return { episode: 1, resume: false };
-  return last.watchedAtUtc ? { episode: last.episode + 1, resume: true } : { episode: last.episode, resume: true };
+  const next = last.episode + 1;
+  return { episode: last.watchedAtUtc && hasAired(next, aired) ? next : last.episode, resume: true };
 }
 
 /** Giorno di calendario locale (YYYY-MM-DD) di un istante. */
