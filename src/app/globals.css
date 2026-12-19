@@ -352,3 +352,54 @@
     scroll-behavior: auto !important;
   }
 }
+
+.player-timeline:is(:hover, :focus-within, :active) .player-timeline-rail {
+  height: 6px;
+}
+
+.player-timeline-input {
+  appearance: none;
+  background: transparent;
+  border: 0;
+}
+
+.player-timeline-input:focus-visible {
+  outline: none;
+}
+
+.player-timeline-input::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-brand);
+  opacity: 0;
+}
+
+.player-timeline-input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-brand);
+  opacity: 0;
+}
+
+.player-timeline:is(:hover, :active) input::-webkit-slider-thumb,
+.player-timeline-input:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.player-timeline:is(:hover, :active) input::-moz-range-thumb,
+.player-timeline-input:focus-visible::-moz-range-thumb {
+  opacity: 1;
+}
+
+.player-timeline-input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px white;
+}
+
+.player-timeline-input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px white;
+}

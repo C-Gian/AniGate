@@ -131,6 +131,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   const [waiting, setWaiting] = useState(true);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState<{ start: number; end: number }[]>([]);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -260,6 +261,14 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     };
     const events = ["play", "pause", "timeupdate", "durationchange", "volumechange", "ratechange", "loadedmetadata"];
     for (const e of events) video.addEventListener(e, sync);
+    const syncBuffer = () => {
+      const ranges = video.buffered;
+      const next = Array.from({ length: ranges.length }, (_, i) => ({ start: ranges.start(i), end: ranges.end(i) }));
+      setBuffered((current) => current.length === next.length && current.every((range, i) =>
+        range.start === next[i].start && range.end === next[i].end) ? current : next);
+    };
+    const bufferEvents = ["progress", "timeupdate", "loadstart", "durationchange"];
+    for (const event of bufferEvents) video.addEventListener(event, syncBuffer);
     const busy = () => setWaiting(true);
     const ready = () => setWaiting(false);
     const busyEvents = ["loadstart", "waiting", "seeking"];
@@ -272,6 +281,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       for (const e of busyEvents) video.removeEventListener(e, busy);
       for (const e of readyEvents) video.removeEventListener(e, ready);
       for (const e of events) video.removeEventListener(e, sync);
+      for (const event of bufferEvents) video.removeEventListener(event, syncBuffer);
       document.removeEventListener("fullscreenchange", onFs);
     };
   }, []);
@@ -480,6 +490,11 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     const v = videoRef.current;
     if (v) v.playbackRate = value;
   };
+  const percentOf = (seconds: number) => duration > 0 ? Math.min(100, Math.max(0, seconds / duration * 100)) : 0;
+  const segment = ({ start, end }: { start: number; end: number }) => ({
+    left: `${percentOf(start)}%`,
+    width: `${Math.max(0, percentOf(end) - percentOf(start))}%`,
+  });
 
   return (
     <div className="flex flex-col gap-2">
@@ -536,31 +551,15 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
           }}
           onBlurCapture={() => setKeyboardFocus(false)}
         >
-          <div className="relative w-full">
-            {duration > 0 && (intro || outro) && (
-              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 z-10 -translate-y-1/2">
-                {intro && (
-                  <span
-                    className="absolute h-1 rounded-full bg-success/70"
-                    style={{
-                      left: `${(intro.start / duration) * 100}%`,
-                      width: `${((intro.end - intro.start) / duration) * 100}%`,
-                    }}
-                    data-testid="marker-intro"
-                  />
-                )}
-                {outro && (
-                  <span
-                    className="absolute h-1 rounded-full bg-primary/70"
-                    style={{
-                      left: `${(outro.start / duration) * 100}%`,
-                      width: `${((outro.end - outro.start) / duration) * 100}%`,
-                    }}
-                    data-testid="marker-outro"
-                  />
-                )}
-              </div>
-            )}
+          <div className="player-timeline relative flex h-5 w-full items-center">
+            <div aria-hidden className="player-timeline-rail pointer-events-none absolute inset-x-[5px] h-1 overflow-hidden rounded-full bg-neutral-700">
+              {buffered.map((range) => (
+                <span key={range.start} className="absolute inset-y-0 bg-neutral-400" style={segment(range)} />
+              ))}
+              <span className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${percentOf(time)}%` }} />
+              {duration > 0 && intro && <span className="absolute inset-y-0 rounded-full bg-success" style={segment(intro)} data-testid="marker-intro" />}
+              {duration > 0 && outro && <span className="absolute inset-y-0 rounded-full bg-rank-gold" style={segment(outro)} data-testid="marker-outro" />}
+            </div>
             <input
               type="range"
               aria-label={t("player.position")}
@@ -572,7 +571,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
                 const v = videoRef.current;
                 if (v) v.currentTime = Number(e.target.value);
               }}
-              className="relative h-1.5 w-full cursor-pointer accent-brand"
+              className="player-timeline-input relative h-full w-full cursor-pointer"
             />
           </div>
           <div className="flex flex-wrap items-center gap-0.5">
