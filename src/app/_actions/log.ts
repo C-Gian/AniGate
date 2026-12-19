@@ -39,18 +39,19 @@ const REPORT = z.object({
   fatal: z.boolean().optional(),
 });
 
-type Window = { start: number; count: number };
-type LogLimit = typeof globalThis & { __anigateLogLimit?: Map<string, Window> };
+type LogLimit = typeof globalThis & { __anigatePlayerReportTimes?: Map<string, number[]> };
 const WINDOW_MS = 60_000;
 
 function acceptReport(userId: string): boolean {
   const holder = globalThis as LogLimit;
-  const windows = holder.__anigateLogLimit ??= new Map();
+  const windows = holder.__anigatePlayerReportTimes ??= new Map<string, number[]>();
   const now = Date.now();
-  for (const [id, window] of windows) if (now - window.start >= WINDOW_MS) windows.delete(id);
-  const current = windows.get(userId) ?? { start: now, count: 0 };
-  if (current.count >= 30) return false;
-  current.count++;
+  for (const [id, times] of windows) {
+    if (now - times[times.length - 1] >= WINDOW_MS) windows.delete(id);
+  }
+  const current = (windows.get(userId) ?? []).filter((time) => now - time < WINDOW_MS);
+  if (current.length >= 30) return false;
+  current.push(now);
   windows.set(userId, current);
   return true;
 }

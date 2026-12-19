@@ -13,7 +13,7 @@ import { scheduleBlock, type ScheduleItem } from "@/server/schedule";
 import { listEpisodes, retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
-import { prefetchEpisode, resolvePlayback, selectedSource, type Playback } from "@/server/playback";
+import { discardPlayback, prefetchEpisode, resolvePlayback, selectedSource, type Playback } from "@/server/playback";
 import { getMediaById } from "@/server/media";
 import { flushProgress, localDay, saveProgress } from "@/server/progress";
 import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time";
@@ -101,6 +101,12 @@ export async function prefetchNextAction(mediaId: number, episode: number): Prom
   const media = getMediaById(input.mediaId);
   if (!media || !hasAired(input.episode, airedEpisodeCount(media.status, media.nextEpisode))) return false;
   return prefetchEpisode(input.mediaId, input.episode);
+}
+
+export async function discardPlaybackAction(mediaId: number, episode: number): Promise<void> {
+  await requireUser();
+  const input = z.object({ mediaId: Id, episode: Id }).parse({ mediaId, episode });
+  if (getMediaById(input.mediaId)) await discardPlayback(input.mediaId, input.episode);
 }
 
 /**

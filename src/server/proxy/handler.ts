@@ -8,6 +8,7 @@ import {
   UpstreamError,
   type RetryOptions,
 } from "../http";
+import { logProblem, problemContext, safeLogUrl } from "../log";
 import { isPlaylist, rewritePlaylist } from "./playlist";
 import { proxyPath, verifyUrl } from "./sign";
 import { isSrt, isVtt, srtToVtt } from "./subtitles";
@@ -32,12 +33,12 @@ function textResponse(status: number, message: string): Response {
 }
 
 /** Legge un body testuale (playlist, sottotitoli) entro il timeout: oltre, annulla lo stream. */
-async function readTextWithTimeout(response: UpstreamResponse, timeoutMs: number): Promise<string> {
+async function readTextWithTimeout(response: UpstreamResponse, timeoutMs: number, upstream: AbortController): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      response.body?.cancel().catch(() => undefined);
       reject(new UpstreamError("timeout", `lettura oltre ${timeoutMs}ms`));
+      upstream.abort();
     }, timeoutMs);
   });
   try {
@@ -57,6 +58,7 @@ async function fetchFollowingRedirects(
   start: URL,
   requestHeaders: Headers,
   options: RetryOptions,
+  signal: AbortSignal,
 ): Promise<FollowResult> {
   const headers = buildHeaders(start);
   for (const name of FORWARDED_REQUEST_HEADERS) {
@@ -68,7 +70,7 @@ async function fetchFollowingRedirects(
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const response = await fetchWithRetry(
       current.href,
-      { method: "GET", headers, redirect: "manual" },
+      { method: "GET", headers, redirect: "manual", signal },
       { ...options, timeoutScope: "headers" },
     );
 
@@ -99,6 +101,7 @@ export async function handleProxyRequest(
     secret = getEnv().PROXY_SIGNING_SECRET;
   } catch (error) {
     const message = error instanceof EnvError ? error.message : "configurazione non valida";
+    logProblem("proxy", "Configurazione del proxy non valida", { status: 500 }, { level: "error" });
     return textResponse(500, message);
   }
 
@@ -124,13 +127,15 @@ export async function handleProxyRequest(
     : options;
 
   let result: FollowResult;
+  const upstream = new AbortController();
+  const signal = AbortSignal.any([request.signal, upstream.signal]);
   try {
-    result = await fetchFollowingRedirects(target, request.headers, fetchOptions);
+    result = await fetchFollowingRedirects(target, request.headers, fetchOptions, signal);
   } catch (error) {
-    if (error instanceof UpstreamError && error.kind === "timeout") {
-      return textResponse(504, "timeout upstream");
-    }
-    return textResponse(502, "errore upstream");
+    if (request.signal.aborted) return textResponse(499, "richiesta annullata");
+    const status = error instanceof UpstreamError && error.kind === "timeout" ? 504 : 502;
+    logProblem("proxy", "Richiesta alla sorgente fallita", { url: safeLogUrl(target.href), ...problemContext(error), status });
+    return textResponse(status, status === 504 ? "timeout upstream" : "errore upstream");
   }
 
   const { response, finalUrl } = result;
@@ -139,13 +144,17 @@ export async function handleProxyRequest(
 
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
+    logProblem("proxy", "La sorgente ha restituito un errore", { url: safeLogUrl(finalUrl.href), status: response.status });
     return textResponse(response.status, `upstream ${response.status}`);
   }
 
   try {
     if (isPlaylist(finalUrl, contentType)) {
-      const playlist = PlaylistBody.safeParse(await readTextWithTimeout(response, bodyTimeoutMs));
-      if (!playlist.success) return textResponse(502, "playlist HLS non valida");
+      const playlist = PlaylistBody.safeParse(await readTextWithTimeout(response, bodyTimeoutMs, upstream));
+      if (!playlist.success) {
+        logProblem("proxy", "Playlist HLS non valida", { url: safeLogUrl(finalUrl.href), status: 502 });
+        return textResponse(502, "playlist HLS non valida");
+      }
       const rewritten = rewritePlaylist(playlist.data, finalUrl, (abs) => proxyPath(abs, secret));
       return new Response(rewritten, {
         status: 200,
@@ -157,7 +166,7 @@ export async function handleProxyRequest(
     }
 
     if (isSrt(finalUrl, contentType) || isVtt(finalUrl, contentType)) {
-      const text = await readTextWithTimeout(response, bodyTimeoutMs);
+      const text = await readTextWithTimeout(response, bodyTimeoutMs, upstream);
       const vtt = isVtt(finalUrl, contentType) ? text : srtToVtt(text);
       return new Response(vtt, {
         status: 200,
@@ -165,10 +174,10 @@ export async function handleProxyRequest(
       });
     }
   } catch (error) {
-    if (error instanceof UpstreamError && error.kind === "timeout") {
-      return textResponse(504, error.message);
-    }
-    return textResponse(502, "lettura upstream fallita");
+    if (request.signal.aborted) return textResponse(499, "richiesta annullata");
+    const status = error instanceof UpstreamError && error.kind === "timeout" ? 504 : 502;
+    logProblem("proxy", "Lettura della playlist o dei sottotitoli fallita", { url: safeLogUrl(finalUrl.href), ...problemContext(error), status });
+    return textResponse(status, status === 504 ? "timeout upstream" : "lettura upstream fallita");
   }
 
   const headers = new Headers();
@@ -180,7 +189,26 @@ export async function handleProxyRequest(
   // I segmenti non cambiano: lasciarli in cache rende i seek immediati.
   headers.set("Cache-Control", "public, max-age=3600");
 
-  return new Response(response.body as ReadableStream<Uint8Array> | null, {
+  const reader = response.body?.getReader();
+  const body = reader ? new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const chunk = await reader.read();
+        if (chunk.done) controller.close();
+        else controller.enqueue(chunk.value);
+      } catch {
+        if (!request.signal.aborted && !upstream.signal.aborted) {
+          logProblem("proxy", "Flusso interrotto dopo gli header", { url: safeLogUrl(finalUrl.href), status: response.status }, { level: "error" });
+        }
+        controller.error(new Error("flusso upstream interrotto"));
+      }
+    },
+    async cancel() {
+      upstream.abort();
+      await reader.cancel().catch(() => undefined);
+    },
+  }) : null;
+  return new Response(body, {
     status: response.status,
     headers,
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import Hls, { type ErrorData } from "hls.js";
+import Hls from "hls.js";
 import {
   Captions,
   Maximize,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
+import { discardPlaybackAction, prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
 import { reportPlayerProblem } from "@/app/_actions/log";
 import { Button } from "@/components/ui/button";
 
@@ -39,6 +39,7 @@ import { markProgressSaved } from "@/lib/progress-saved";
 import { cn } from "@/lib/utils";
 import type { Preferences } from "@/server/preferences";
 import { AppLoader } from "@/components/brand/AppLoader";
+import { bindHlsRecovery, HLS_LOAD_POLICIES, newIncident, type PlaybackSnapshot, type ReportPlayer } from "./hls-recovery";
 
 export type PlayerSub = { lang: string; label: string; src: string };
 /** Una sorgente dell'episodio: link alla stessa pagina con `?source=`. */
@@ -77,7 +78,6 @@ type Props = {
 };
 
 type Level = { index: number; label: string; height: number; bitrate: number };
-type Snapshot = { time: number; playing: boolean; speed: number };
 type Segment = { start: number; end: number } | null;
 type Notice = { id: number; message: string };
 
@@ -156,7 +156,8 @@ export function Player({
   }, [autoplayNext]);
   const [stream, setStream] = useState({ src: initialSrc, subs: initialSubs, intro, outro, key: sourceKey });
   const { src, subs } = stream;
-  const resumeOnLoad = useRef<Snapshot | null>(null);
+  const resumeOnLoad = useRef<PlaybackSnapshot | null>(null);
+  const recovery = useRef<ReturnType<typeof newIncident> | null>(null);
   const changingStream = useRef(false);
   const desiredQuality = useRef<"auto" | Level | undefined>(undefined);
   const desiredSubtitle = useRef<PlayerSub | null>(subtitlesEnabled ? initialSubs[0] ?? null : null);
@@ -174,8 +175,8 @@ export function Player({
   const { t } = useI18n();
   const saveFailed = t("player.saveFailed");
   const saveQueued = t("player.writeQueued");
-  const report = useCallback((event: Parameters<typeof reportPlayerProblem>[0]["event"], fields: Partial<Parameters<typeof reportPlayerProblem>[0]> = {}) => {
-    const time = videoRef.current?.currentTime ?? 0;
+  const report = useCallback<ReportPlayer>((event, fields = {}) => {
+    const time = recovery.current?.snapshot.time ?? videoRef.current?.currentTime ?? 0;
     void reportPlayerProblem({ ...fields, event, mediaId, episode, position: Math.floor(time), server: serverRef.current || undefined }).catch(() => undefined);
   }, [mediaId, episode]);
   const readPlaybackSetup = useEffectEvent(() => ({ startAt, t }));
@@ -236,7 +237,7 @@ export function Player({
     setMenuOpen(open);
     wake();
   };
-  const capturePlayback = useCallback((): Snapshot => {
+  const capturePlayback = useCallback((): PlaybackSnapshot => {
     const video = videoRef.current;
     if (resumeOnLoad.current) return resumeOnLoad.current;
     return {
@@ -245,17 +246,20 @@ export function Player({
       speed: video?.playbackRate ?? 1,
     };
   }, [startAt]);
-  const installPlayback = useCallback((fresh: ResolvedPlayback, resume: Snapshot) => {
+  const preparePlayback = useCallback((resume: PlaybackSnapshot) => {
     changingStream.current = true;
     resumeOnLoad.current = resume;
+    setWaiting(true);
+  }, []);
+  const installPlayback = useCallback((fresh: ResolvedPlayback, resume: PlaybackSnapshot) => {
+    preparePlayback(resume);
     const track = desiredSubtitle.current;
     const selected = track ? fresh.subs.findIndex((s) => s.lang === track.lang && s.label === track.label) : -1;
     setSubtitle(selected >= 0 || !track ? selected : fresh.subs.findIndex((s) => s.lang === track.lang));
-    setWaiting(true);
     setError(null);
     setStream({ src: fresh.src, subs: fresh.subs, intro: fresh.intro ?? null, outro: fresh.outro ?? null, key: fresh.sourceKey });
     onSourceResolved(fresh);
-  }, [onSourceResolved]);
+  }, [onSourceResolved, preparePlayback]);
   const changePlayback = useCallback(async (requested?: string) => {
     const video = videoRef.current;
     if (!video || retryPending.current) return;
@@ -271,7 +275,9 @@ export function Player({
         else setError(t(fresh.reason));
         return;
       }
-      installPlayback(fresh, capturePlayback());
+      const resume = capturePlayback();
+      recovery.current = requested ? null : { ...newIncident(resume), refreshed: true };
+      installPlayback(fresh, resume);
     } catch {
       if (!mounted.current) return;
       report(requested ? "source" : "refreshFailed");
@@ -287,41 +293,93 @@ export function Player({
     return () => { selectSourceRef.current = null; };
   }, [changePlayback, selectSourceRef]);
 
-  // Caricamento sorgente, ripresa e recupero da 403/410 (un solo nuovo tentativo, SPEC §8).
+  const captureForRecovery = useEffectEvent(capturePlayback);
+  const refreshAfterFailure = useEffectEvent(async (resume: PlaybackSnapshot, signal: AbortSignal) => {
+    try {
+      const fresh = await refreshPlaybackAction(mediaId, episode, stream.key);
+      if (signal.aborted) return true;
+      if (!fresh.ok) return false;
+      installPlayback(fresh, resume);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const blockAfterFailure = useEffectEvent((resume: PlaybackSnapshot, discard: boolean) => {
+    preparePlayback(resume);
+    videoRef.current?.pause();
+    setWaiting(false);
+    setError(t("player.playbackError"));
+    if (discard) void discardPlaybackAction(mediaId, episode).catch(() => undefined);
+  });
+
+  // Ogni sorgente ha il suo loader e i suoi timer. La posizione sopravvive al cambio di loader.
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !src) return;
     // Un aggiornamento della scheda durante la visione non deve riavviare il video.
     const { startAt, t } = readPlaybackSetup();
-    const resume = resumeOnLoad.current;
-    const position = resume?.time ?? startAt;
-    let refreshed = false;
-    let stalled = false;
-    const start = () => {
-      if (resume) {
-        video.defaultPlaybackRate = resume.speed;
-        video.playbackRate = resume.speed;
-      }
-      if (resume?.playing ?? autoplayRef.current) video.play().catch(() => undefined);
-    };
+    const position = resumeOnLoad.current?.time ?? startAt;
+    let firstMetadata = true;
+    const useHls = Hls.isSupported();
     const onMeta = () => {
-      const limit = Number.isFinite(video.duration) ? video.duration : position;
-      if (position > 0) video.currentTime = Math.min(position, limit);
+      const desired = resumeOnLoad.current;
+      if (!firstMetadata && !desired) return;
+      firstMetadata = false;
+      const target = desired?.time ?? position;
+      const limit = Number.isFinite(video.duration) ? video.duration : target;
+      if (target > 0) video.currentTime = Math.min(target, limit);
       resumeOnLoad.current = null;
       changingStream.current = false;
-      if (resume || !Hls.isSupported()) start();
+      if (desired) {
+        video.defaultPlaybackRate = desired.speed;
+        video.playbackRate = desired.speed;
+        if (desired.playing) video.play().catch(() => undefined);
+        else video.pause();
+      } else if (!useHls && autoplayRef.current) {
+        video.play().catch(() => undefined);
+      }
     };
-    video.addEventListener("loadedmetadata", onMeta, { once: true });
+    video.addEventListener("loadedmetadata", onMeta);
 
-    if (!Hls.isSupported()) {
+    if (!useHls) {
+      const lifetime = new AbortController();
+      let nativePending = false;
       const onError = () => {
         report("native");
-        setError(t("player.hlsUnsupported"));
+        if (!video.canPlayType("application/vnd.apple.mpegurl")) {
+          setError(t("player.hlsUnsupported"));
+          return;
+        }
+        if (nativePending) return;
+        const current = recovery.current ??= newIncident(captureForRecovery());
+        if (current.refreshed) {
+          report("exhausted");
+          blockAfterFailure(current.snapshot, true);
+          return;
+        }
+        nativePending = true;
+        current.refreshed = true;
+        report("refresh");
+        void refreshAfterFailure(current.snapshot, lifetime.signal).then((installed) => {
+          if (!installed && !lifetime.signal.aborted) {
+            report("refreshFailed");
+            blockAfterFailure(current.snapshot, true);
+          }
+        });
+      };
+      const onReady = () => {
+        if (!recovery.current || nativePending) return;
+        recovery.current = null;
+        report("recovered");
       };
       video.addEventListener("error", onError);
+      video.addEventListener("canplay", onReady);
       video.src = src;
       return () => {
+        lifetime.abort();
         video.removeEventListener("error", onError);
+        video.removeEventListener("canplay", onReady);
         video.removeEventListener("loadedmetadata", onMeta);
         video.removeAttribute("src");
         video.load();
@@ -330,11 +388,11 @@ export function Player({
 
     const hls = new Hls({
       startPosition: position > 0 ? position : -1,
-      fragLoadingMaxRetry: 8,
-      fragLoadingRetryDelay: 700,
-      fragLoadingMaxRetryTimeout: 20_000,
-      manifestLoadingMaxRetry: 5,
-      levelLoadingMaxRetry: 6,
+      ...HLS_LOAD_POLICIES,
+      // Il refresh deve rileggere i segmenti anche quando il provider restituisce lo stesso URL.
+      ...(recovery.current?.refreshed && {
+        xhrSetup(xhr) { xhr.setRequestHeader("Cache-Control", "no-cache"); },
+      }),
       maxBufferLength: 60,
       maxMaxBufferLength: 180,
       backBufferLength: 90,
@@ -351,44 +409,23 @@ export function Player({
       hls.startLevel = preferred;
       if (preferred >= 0) hls.loadLevel = preferred;
       setLevel(preferred);
-      if (!resume) start();
+      if (!resumeOnLoad.current && autoplayRef.current) video.play().catch(() => undefined);
     });
-    hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
-      const code = data.response?.code;
-      report("hls", { status: code, detail: data.details, fatal: data.fatal });
-      if (!refreshed && (code === 403 || code === 410)) {
-        refreshed = true;
-        const resumeAt = video.currentTime;
-        void refreshPlaybackAction(mediaId, episode).then((fresh) => {
-          if (!fresh.ok) {
-            setError(fresh.reason);
-            return;
-          }
-          hls.loadSource(fresh.src);
-          hls.startLoad(resumeAt);
-        });
-        return;
-      }
-      if (!data.fatal) return;
-      // Segmento scaduto a metà episodio: un solo ricarico dal punto attuale, poi l'errore.
-      if (data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT && !stalled) {
-        stalled = true;
-        hls.startLoad(video.currentTime);
-        window.setTimeout(() => {
-          stalled = false;
-        }, 10_000);
-        return;
-      }
-      setError(t("player.playbackError"));
+    const cleanRecovery = bindHlsRecovery({
+      hls, video, src, incident: recovery, report, prepare: preparePlayback,
+      capture: () => captureForRecovery(),
+      refresh: (snapshot, signal) => refreshAfterFailure(snapshot, signal),
+      block: (snapshot, discard) => blockAfterFailure(snapshot, discard),
     });
     hls.loadSource(src);
     hls.attachMedia(video);
     return () => {
+      cleanRecovery();
       video.removeEventListener("loadedmetadata", onMeta);
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, stream, mediaId, episode, preferredQuality, report]);
+  }, [src, stream, preferredQuality, report, preparePlayback]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -562,10 +599,10 @@ export function Player({
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || error) return;
     if (v.paused) v.play().catch(() => undefined);
     else v.pause();
-  }, []);
+  }, [error]);
   const seekBy = useCallback((delta: number) => {
     const v = videoRef.current;
     if (!v) return;

@@ -185,7 +185,9 @@ export async function fetchWithRetry(
   let lastError: UpstreamError = new UpstreamError("network", "nessun tentativo eseguito");
 
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (init.signal?.aborted) throw new UpstreamError("network", "richiesta annullata");
     const controller = new AbortController();
+    const signal = init.signal ? AbortSignal.any([controller.signal, init.signal]) : controller.signal;
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -194,7 +196,7 @@ export async function fetchWithRetry(
     timer.unref?.();
 
     try {
-      const response = await doFetch(url, { ...init, signal: controller.signal });
+      const response = await doFetch(url, { ...init, signal });
       if (scope === "headers") clearTimeout(timer);
 
       if (isRetryableStatus(response.status, options.retryOn429 ?? true) && attempt < retries) {
@@ -207,6 +209,7 @@ export async function fetchWithRetry(
       return response;
     } catch (error) {
       clearTimeout(timer);
+      if (init.signal?.aborted) throw new UpstreamError("network", "richiesta annullata");
       lastError = timedOut
         ? new UpstreamError("timeout", `timeout dopo ${timeoutMs}ms`)
         : new UpstreamError(

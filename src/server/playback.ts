@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getAllAdapters, type RegisteredAdapter } from "./adapters/registry";
-import { kvDelete, kvGet, kvSet } from "./cache";
+import { kvDeletePrefix, kvGet, kvSet } from "./cache";
 import { getDb } from "./db/client";
 import { media } from "./db/schema";
 import { episodeRows } from "./episodes";
+import { logProblem, problemContext } from "./log";
 import { isProviderEnabled } from "./providers/state";
 import { proxyPath } from "./proxy/sign";
 import { HOUR } from "./time";
@@ -31,6 +32,7 @@ export type Playback =
 	  intro?: { start: number; end: number };
       outro?: { start: number; end: number };
       sources: { key: string; label: string }[];
+      serverFallback: boolean;
     }
   | {
       ok: false;
@@ -38,8 +40,31 @@ export type Playback =
       reason: "playback.noSources" | "playback.allFailed";
     };
 
-const resolveKey = (provider: string, epId: string, server?: string) =>
-  `resolve:${provider}:${epId}:${server ?? ""}`;
+const episodePrefix = (mediaId: number, episode: number) => `resolve:v2:${mediaId}:${episode}:`;
+const resolveKey = (mediaId: number, episode: number, provider: string, epId: string, server?: string) =>
+  episodePrefix(mediaId, episode) + JSON.stringify([provider, epId, server ?? ""]);
+
+type ResolveHolder = typeof globalThis & { __anigateResolveTail?: Map<string, Promise<void>> };
+
+async function forEpisode<T>(mediaId: number, episode: number, work: () => Promise<T>): Promise<T> {
+  const holder = globalThis as ResolveHolder;
+  const pending = holder.__anigateResolveTail ??= new Map();
+  const key = episodePrefix(mediaId, episode);
+  const task = (pending.get(key) ?? Promise.resolve()).then(work);
+  const tail = task.then(() => undefined, () => undefined);
+  pending.set(key, tail);
+  try {
+    return await task;
+  } finally {
+    if (pending.get(key) === tail) pending.delete(key);
+  }
+}
+
+export async function discardPlayback(mediaId: number, episode: number): Promise<void> {
+  await forEpisode(mediaId, episode, async () => {
+    kvDeletePrefix(episodePrefix(mediaId, episode));
+  });
+}
 
 /**
  * Righe di quell'episodio, in ordine di priorità, solo provider attivi con
@@ -63,43 +88,52 @@ export function playbackSources(mediaId: number, episode: number, registered: Re
 
 /** Quale sorgente pubblicare come attiva dopo la scelta o il fallback. */
 export function selectedSource(playback: Extract<Playback, { ok: true }>, requested?: string): string {
-  return playback.sources.find((source) => source.key === requested)?.key ?? playback.sources[0]?.key ?? playback.provider;
+  const selected = playback.serverFallback ? undefined : playback.sources.find((source) => source.key === requested)?.key;
+  return selected ?? playback.sources[0]?.key ?? playback.provider;
 }
 
 /**
  * SPEC §3.5: prova i provider che hanno l'episodio, in ordine di priorità,
  * con fallback sul successivo a ogni errore. Restituisce solo path /api/proxy firmati.
  */
-export async function resolvePlayback(
+type ResolveOptions = { refresh?: boolean; adapters?: RegisteredAdapter[]; provider?: string; server?: string };
+
+export function resolvePlayback(
   mediaId: number,
   episode: number,
-  options: {
-    refresh?: boolean;
-    adapters?: RegisteredAdapter[];
-    provider?: string;
-    server?: string;
-  } = {},
+  options: ResolveOptions = {},
 ): Promise<Playback> {
+  return forEpisode(mediaId, episode, () => resolveEpisode(mediaId, episode, options));
+}
+
+async function resolveEpisode(mediaId: number, episode: number, options: ResolveOptions): Promise<Playback> {
+  if (options.refresh) kvDeletePrefix(episodePrefix(mediaId, episode));
   const list = candidates(mediaId, episode, options.adapters ?? getAllAdapters(), options.provider);
   if (list.length === 0) return { ok: false, reason: "playback.noSources" };
 
-  const server = options.server;
-
-  for (const { row, reg } of list) {
-    const key = resolveKey(row.provider, row.epId, server);
-    if (options.refresh) kvDelete(key);
+  for (const [index, { row, reg }] of list.entries()) {
+    const server = row.provider === options.provider ? options.server : undefined;
+    const key = resolveKey(mediaId, episode, row.provider, row.epId, server);
+    let serverFallback = false;
     try {
       let resolved = ResolveSchema.safeParse(kvGet<unknown>(key)).data;
       if (!resolved) {
-        let fresh;
         try {
-          fresh = await reg.adapter.resolve(row.epId, server);
+          resolved = ResolveSchema.parse(await reg.adapter.resolve(row.epId, server));
+          kvSet(key, resolved, RESOLVE_TTL);
         } catch (error) {
           if (!server) throw error;
-          fresh = await reg.adapter.resolve(row.epId);
+          logProblem("provider", "Server richiesto non disponibile, uso della sorgente predefinita", {
+            mediaId, episode, server: index + 1, ...problemContext(error),
+          });
+          serverFallback = true;
+          const defaultKey = resolveKey(mediaId, episode, row.provider, row.epId);
+          resolved = ResolveSchema.safeParse(kvGet<unknown>(defaultKey)).data;
+          if (!resolved) {
+            resolved = ResolveSchema.parse(await reg.adapter.resolve(row.epId));
+            kvSet(defaultKey, resolved, RESOLVE_TTL);
+          }
         }
-        resolved = ResolveSchema.parse(fresh);
-        kvSet(key, resolved, RESOLVE_TTL);
       }
       getDb().update(media).set({ lastWinningProvider: row.provider }).where(eq(media.id, mediaId)).run();
       return {
@@ -110,9 +144,12 @@ export async function resolvePlayback(
         intro: resolved.intro,
         outro: resolved.outro,
         sources: resolved.sources ?? [],
+        serverFallback,
       };
-    } catch {
-      continue;
+    } catch (error) {
+      logProblem("provider", "Sorgente episodio non risolta", {
+        mediaId, episode, server: index + 1, refresh: !!options.refresh, ...problemContext(error),
+      });
     }
   }
   return { ok: false, reason: "playback.allFailed" };

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, notInArray, sql } from "drizzle-orm";
 import { getDb, type Db } from "./db/client";
 import { appLog } from "./db/schema";
 import { DAY } from "./time";
@@ -39,8 +39,8 @@ export function safeLogUrl(value: string): string | undefined {
 
 function prune(db: Pick<Db, "delete" | "select">, now: number): void {
   db.delete(appLog).where(lt(appLog.at, new Date(now - RETENTION).toISOString())).run();
-  const excess = db.select({ id: appLog.id }).from(appLog).orderBy(desc(appLog.at), desc(appLog.id)).limit(-1).offset(MAX_ROWS);
-  db.delete(appLog).where(inArray(appLog.id, excess)).run();
+  const retained = db.select({ id: appLog.id }).from(appLog).orderBy(desc(appLog.at), desc(appLog.id)).limit(MAX_ROWS);
+  db.delete(appLog).where(notInArray(appLog.id, retained)).run();
 }
 
 export function pruneAppLog(): void {
@@ -56,7 +56,8 @@ export function logProblem(
 ): void {
   const json = JSON.stringify(fields);
   const detail = json === "{}" ? null : json;
-  const { position: _position, ...sameFields } = fields;
+  const sameFields = { ...fields };
+  delete sameFields.position;
   const now = Date.now();
   const at = new Date(now).toISOString();
   const entry = { at, area, message, detail, level, source };

@@ -20,7 +20,7 @@ import {
   watchedEpisodeIds,
 } from "./totally/api";
 import { isTransient, TotallyError, type Caller } from "./totally/client";
-import { cachedMapping, cachedReverse, cachedUnmatched, EXTERNAL_ID, getMapping, lastAiredRegularEpisode, type Mapping } from "./totally/mapping";
+import { cachedReverse, cachedUnmatched, EXTERNAL_ID, getMapping, lastAiredRegularEpisode, type Mapping } from "./totally/mapping";
 import { enqueue } from "./totally/outbox";
 import { cachedRead, invalidateRead, invalidateReadPrefix } from "./totally/read-cache";
 import type { LibraryItem, TotallyStatus } from "./totally/schemas";
