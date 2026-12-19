@@ -2,9 +2,9 @@
 
 import { FastForward, Play, SkipBack, SkipForward, WandSparkles } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, useTransition, type RefObject } from "react";
+import { useCallback, useRef, useState, useTransition, type RefObject } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
-import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/components/player/Player";
+import { Player, type PlayerOptions, type PlayerSub, type ResolvedPlayback, type SourceLink } from "@/components/player/Player";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ type Props = {
     src: string | null;
     subs: PlayerSub[];
     startAt: number;
+    sourceKey?: string;
     initialError?: string;
     openingAt: number | null;
     intro: { start: number; end: number } | null;
@@ -39,6 +40,7 @@ type Props = {
   initialNotice?: string;
   options: PlayerOptions;
   sources: SourceLink[];
+  providers: SourceLink[];
   /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
   nextAiring: { episode: number; airingAt: string } | null;
   previousHref: string | null;
@@ -54,13 +56,22 @@ function sourceAudio(label: string) {
   return null;
 }
 
-function SourceList({ sources, episode, rowRef }: { sources: SourceLink[]; episode: number; rowRef: RefObject<HTMLDivElement | null> }) {
+function SourceList({ sources, episode, rowRef, select }: {
+  sources: SourceLink[];
+  episode: number;
+  rowRef: RefObject<HTMLDivElement | null>;
+  select?: (key: string) => void;
+}) {
   const { t } = useI18n();
   const entries = sources.map((source, index) => ({ source, index, audio: sourceAudio(source.label) }));
   const sub = entries.find((entry) => entry.audio === "SUB");
   const dub = entries.find((entry) => entry.audio === "DUB");
   const activeAudio = entries.find(({ source }) => source.current)?.audio ?? sub?.audio;
   const visible = sub && dub ? entries.filter(({ audio }) => audio === null || audio === activeAudio) : entries;
+  const navigate = (source: SourceLink) => select ? (event: { preventDefault(): void }) => {
+    event.preventDefault();
+    if (!source.current) select(source.key);
+  } : undefined;
   return (
     <div ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-1 pt-1 pb-3" data-testid="source-selector" tabIndex={-1}>
       <div>
@@ -71,7 +82,7 @@ function SourceList({ sources, episode, rowRef }: { sources: SourceLink[]; episo
         {sub && dub && (
           <div className="flex rounded-full border border-line bg-surface-100 p-0.5" role="group" aria-label={t("player.audio")}>
             {[sub, dub].map(({ source, audio }) => (
-              <Link key={audio} href={source.href} aria-current={activeAudio === audio ? "true" : undefined} className={cn(
+              <Link key={audio} href={source.href} onNavigate={navigate(source)} aria-current={activeAudio === audio ? "true" : undefined} className={cn(
                 "rounded-full px-3 py-1.5 text-caption font-bold",
                 activeAudio === audio ? "bg-primary text-on-primary" : "text-ink-muted hover:text-ink",
               )}>{audio}</Link>
@@ -83,6 +94,7 @@ function SourceList({ sources, episode, rowRef }: { sources: SourceLink[]; episo
             <li key={s.href} className="max-w-full min-w-0">
               <Link
                 href={s.href}
+                onNavigate={navigate(s)}
                 title={s.label}
                 aria-current={s.current ? "true" : undefined}
                 className={cn(
@@ -103,7 +115,7 @@ function SourceList({ sources, episode, rowRef }: { sources: SourceLink[]; episo
 const EPISODE_BUTTON = "h-8 rounded px-2 text-caption text-current hover:bg-white/10 hover:text-white";
 
 export function PlayerArea({
-  player, unavailable, episode, initialNotice, options, sources,
+  player, unavailable, episode, initialNotice, options, sources, providers,
   nextAiring, previousHref, nextHref, suppressAutoplay = false,
 }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
@@ -114,6 +126,9 @@ export function PlayerArea({
   const [, start] = useTransition();
   const advanceRef = useRef<(() => void) | null>(null);
   const sourceRow = useRef<HTMLDivElement>(null);
+  const selectSourceRef = useRef<((key: string) => void) | null>(null);
+  const [changedSources, setChangedSources] = useState<SourceLink[]>();
+  const activeSources = changedSources ?? sources;
   const [optionNotice, setOptionNotice] = useState<{ message: string }>();
   const { t, f } = useI18n();
   const toggle = (key: ToggleKey, value: boolean) => {
@@ -132,12 +147,32 @@ export function PlayerArea({
     const row = sourceRow.current;
     (row?.querySelector<HTMLAnchorElement>("a:not([aria-current])") ?? row)?.focus();
   };
+  const updateSources = useCallback((playback: ResolvedPlayback) => {
+    const url = new URL(window.location.href);
+    const choices = providers.flatMap((entry) => {
+      if (entry.key !== playback.provider || !playback.sources.length) {
+        return [{ ...entry, current: entry.key === playback.sourceKey }];
+      }
+      return playback.sources.map(({ key, label }) => {
+        const href = new URL(entry.href, window.location.origin);
+        href.searchParams.set("source", key);
+        return { key, label, href: href.pathname + href.search, current: key === playback.sourceKey };
+      });
+    });
+    setChangedSources(choices);
+    if (playback.sourceKey) {
+      url.searchParams.set("source", playback.sourceKey);
+      window.history.replaceState(null, "", url);
+    }
+  }, [providers]);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-hidden rounded-lg border border-line bg-neutral-950 shadow-card">
         {player ? <Player {...player} advanceRef={advanceRef} initialNotice={initialNotice} optionNotice={optionNotice}
-          onChangeServer={sources.length > 1 ? changeServer : undefined}
+          onChangeServer={activeSources.length > 1 ? changeServer : undefined}
+          onSourceResolved={updateSources} selectSourceRef={selectSourceRef}
+          serverNumber={activeSources.findIndex((source) => source.current) + 1}
           options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} /> : unavailable}
         <div
           className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 px-2 py-1 text-neutral-300"
@@ -189,7 +224,8 @@ export function PlayerArea({
           </div>
         </div>
       </div>
-      {(player || sources.length > 0) && <SourceList sources={sources} episode={episode} rowRef={sourceRow} />}
+      {(player || activeSources.length > 0) && <SourceList sources={activeSources} episode={episode} rowRef={sourceRow}
+        select={player ? (key) => selectSourceRef.current?.(key) : undefined} />}
     </div>
   );
 }

@@ -42,7 +42,8 @@ import { AppLoader } from "@/components/brand/AppLoader";
 
 export type PlayerSub = { lang: string; label: string; src: string };
 /** Una sorgente dell'episodio: link alla stessa pagina con `?source=`. */
-export type SourceLink = { label: string; href: string; current: boolean };
+export type SourceLink = { key: string; label: string; href: string; current: boolean };
+export type ResolvedPlayback = Extract<Awaited<ReturnType<typeof refreshPlaybackAction>>, { ok: true }>;
 export type PlayerOptions = {
   preferredQuality: Preferences["preferredQuality"];
   subtitlesEnabled: boolean;
@@ -57,10 +58,14 @@ type Props = {
   src: string | null;
   subs: PlayerSub[];
   startAt: number;
+  sourceKey?: string;
   initialError?: string;
   initialNotice?: string;
   optionNotice?: { message: string };
   onChangeServer?: () => void;
+  onSourceResolved: (playback: ResolvedPlayback) => void;
+  selectSourceRef: RefObject<((key: string) => void) | null>;
+  serverNumber: number;
   options: PlayerOptions;
   /** Secondo dell'opening per Auto skip (salvato o arrivato dalla sync; task 008: non si impara più). */
   openingAt: number | null;
@@ -71,7 +76,9 @@ type Props = {
   advanceRef: RefObject<(() => void) | null>;
 };
 
-type Level = { index: number; label: string };
+type Level = { index: number; label: string; height: number; bitrate: number };
+type Snapshot = { time: number; playing: boolean; speed: number };
+type Segment = { start: number; end: number } | null;
 type Notice = { id: number; message: string };
 
 function PlayerNotice({ notice, dismiss }: { notice: Notice; dismiss: (id: number) => void }) {
@@ -130,7 +137,8 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function Player({
   mediaId, episode, src: initialSrc, subs: initialSubs, startAt, options, openingAt, intro, outro,
-  nextHref, nextEpisode, advanceRef, initialError, initialNotice, optionNotice, onChangeServer,
+  nextHref, nextEpisode, advanceRef, initialError, initialNotice, optionNotice, onChangeServer, sourceKey,
+  onSourceResolved, selectSourceRef, serverNumber,
 }: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
@@ -146,10 +154,21 @@ export function Player({
   useEffect(() => {
     autoplayNextRef.current = autoplayNext;
   }, [autoplayNext]);
-  const [stream, setStream] = useState({ src: initialSrc, subs: initialSubs });
+  const [stream, setStream] = useState({ src: initialSrc, subs: initialSubs, intro, outro, key: sourceKey });
   const { src, subs } = stream;
-  const resumeOnLoad = useRef<{ time: number; playing: boolean } | null>(null);
+  const resumeOnLoad = useRef<Snapshot | null>(null);
+  const changingStream = useRef(false);
+  const desiredQuality = useRef<"auto" | Level | undefined>(undefined);
+  const desiredSubtitle = useRef<PlayerSub | null>(subtitlesEnabled ? initialSubs[0] ?? null : null);
+  const serverRef = useRef(serverNumber);
+  useEffect(() => { serverRef.current = serverNumber; }, [serverNumber]);
   const retryPending = useRef(false);
+  const mounted = useRef(false);
+  const openingSkipped = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const { t } = useI18n();
@@ -157,7 +176,7 @@ export function Player({
   const saveQueued = t("player.writeQueued");
   const report = useCallback((event: Parameters<typeof reportPlayerProblem>[0]["event"], fields: Partial<Parameters<typeof reportPlayerProblem>[0]> = {}) => {
     const time = videoRef.current?.currentTime ?? 0;
-    void reportPlayerProblem({ ...fields, event, mediaId, episode, position: Math.floor(time) }).catch(() => undefined);
+    void reportPlayerProblem({ ...fields, event, mediaId, episode, position: Math.floor(time), server: serverRef.current || undefined }).catch(() => undefined);
   }, [mediaId, episode]);
   const readPlaybackSetup = useEffectEvent(() => ({ startAt, t }));
   const [levels, setLevels] = useState<Level[]>([]);
@@ -217,32 +236,56 @@ export function Player({
     setMenuOpen(open);
     wake();
   };
-  const retryPlayback = async () => {
+  const capturePlayback = useCallback((): Snapshot => {
+    const video = videoRef.current;
+    if (resumeOnLoad.current) return resumeOnLoad.current;
+    return {
+      time: video?.readyState ? video.currentTime : startAt,
+      playing: video?.readyState ? !video.paused : autoplayRef.current,
+      speed: video?.playbackRate ?? 1,
+    };
+  }, [startAt]);
+  const installPlayback = useCallback((fresh: ResolvedPlayback, resume: Snapshot) => {
+    changingStream.current = true;
+    resumeOnLoad.current = resume;
+    const track = desiredSubtitle.current;
+    const selected = track ? fresh.subs.findIndex((s) => s.lang === track.lang && s.label === track.label) : -1;
+    setSubtitle(selected >= 0 || !track ? selected : fresh.subs.findIndex((s) => s.lang === track.lang));
+    setWaiting(true);
+    setError(null);
+    setStream({ src: fresh.src, subs: fresh.subs, intro: fresh.intro ?? null, outro: fresh.outro ?? null, key: fresh.sourceKey });
+    onSourceResolved(fresh);
+  }, [onSourceResolved]);
+  const changePlayback = useCallback(async (requested?: string) => {
     const video = videoRef.current;
     if (!video || retryPending.current) return;
     retryPending.current = true;
     setRetrying(true);
-    report("retry");
+    if (!requested) report("retry");
     try {
-      const resume = { time: video.readyState ? video.currentTime : startAt, playing: video.readyState ? !video.paused : autoplay };
-      const fresh = await refreshPlaybackAction(mediaId, episode);
+      const fresh = await refreshPlaybackAction(mediaId, episode, requested ?? stream.key, !requested);
+      if (!mounted.current) return;
       if (!fresh.ok) {
-        report("refreshFailed");
-        setError(t(fresh.reason));
+        report(requested ? "source" : "refreshFailed");
+        if (requested && !error) addNotice(t(fresh.reason));
+        else setError(t(fresh.reason));
         return;
       }
-      resumeOnLoad.current = resume;
-      setWaiting(true);
-      setError(null);
-      setStream({ src: fresh.src, subs: fresh.subs });
+      installPlayback(fresh, capturePlayback());
     } catch {
-      report("refreshFailed");
-      setError(t("player.playbackError"));
+      if (!mounted.current) return;
+      report(requested ? "source" : "refreshFailed");
+      if (requested && !error) addNotice(t("player.playbackError"));
+      else setError(t("player.playbackError"));
     } finally {
       retryPending.current = false;
-      setRetrying(false);
+      if (mounted.current) setRetrying(false);
     }
-  };
+  }, [addNotice, capturePlayback, episode, error, installPlayback, mediaId, report, stream.key, t]);
+  useEffect(() => {
+    selectSourceRef.current = (key) => { void changePlayback(key); };
+    return () => { selectSourceRef.current = null; };
+  }, [changePlayback, selectSourceRef]);
 
   // Caricamento sorgente, ripresa e recupero da 403/410 (un solo nuovo tentativo, SPEC §8).
   useEffect(() => {
@@ -251,25 +294,31 @@ export function Player({
     // Un aggiornamento della scheda durante la visione non deve riavviare il video.
     const { startAt, t } = readPlaybackSetup();
     const resume = resumeOnLoad.current;
-    resumeOnLoad.current = null;
     const position = resume?.time ?? startAt;
     let refreshed = false;
     let stalled = false;
     const start = () => {
+      if (resume) {
+        video.defaultPlaybackRate = resume.speed;
+        video.playbackRate = resume.speed;
+      }
       if (resume?.playing ?? autoplayRef.current) video.play().catch(() => undefined);
     };
+    const onMeta = () => {
+      const limit = Number.isFinite(video.duration) ? video.duration : position;
+      if (position > 0) video.currentTime = Math.min(position, limit);
+      resumeOnLoad.current = null;
+      changingStream.current = false;
+      if (resume || !Hls.isSupported()) start();
+    };
+    video.addEventListener("loadedmetadata", onMeta, { once: true });
 
     if (!Hls.isSupported()) {
       const onError = () => {
         report("native");
         setError(t("player.hlsUnsupported"));
       };
-      const onMeta = () => {
-        if (position > 0) video.currentTime = position;
-        start();
-      };
       video.addEventListener("error", onError);
-      video.addEventListener("loadedmetadata", onMeta);
       video.src = src;
       return () => {
         video.removeEventListener("error", onError);
@@ -292,13 +341,17 @@ export function Player({
     });
     hlsRef.current = hls;
     hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-      setLevels(data.levels.map((l, index) => ({ index, label: l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps` })));
-      const preferred = preferredLevel(data.levels, preferredQuality);
-      if (preferred >= 0) {
-        hls.currentLevel = preferred;
-        setLevel(preferred);
-      }
-      start();
+      const choices = data.levels.map((l, index) => ({ index, height: l.height, bitrate: l.bitrate, label: l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps` }));
+      setLevels(choices);
+      const saved = desiredQuality.current;
+      const preferred = saved === "auto" ? -1 : saved
+        ? choices.find(({ height, bitrate }) => height === saved.height && bitrate === saved.bitrate)?.index
+          ?? choices.find(({ height }) => height === saved.height)?.index ?? preferredLevel(data.levels, preferredQuality)
+        : preferredLevel(data.levels, preferredQuality);
+      hls.startLevel = preferred;
+      if (preferred >= 0) hls.loadLevel = preferred;
+      setLevel(preferred);
+      if (!resume) start();
     });
     hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
       const code = data.response?.code;
@@ -331,6 +384,7 @@ export function Player({
     hls.loadSource(src);
     hls.attachMedia(video);
     return () => {
+      video.removeEventListener("loadedmetadata", onMeta);
       hls.destroy();
       hlsRef.current = null;
     };
@@ -385,7 +439,7 @@ export function Player({
     apply();
     video.textTracks.addEventListener("addtrack", apply);
     return () => video.textTracks.removeEventListener("addtrack", apply);
-  }, [subtitle]);
+  }, [subtitle, subs]);
 
   // Salvataggio posizione (con durata) ogni 5 s mentre il video avanza, più a pausa e fine; prefetch; auto next.
   // Task 011: con ogni salvataggio anche i secondi di riproduzione reale (activity calendar a minuti).
@@ -411,6 +465,7 @@ export function Player({
     };
     // Task 013: `flush` (pausa, fine, cambio episodio, uscita) manda subito la posizione a To:Tally.
     const save = async (flush = false, advance = false) => {
+      if (changingStream.current && !advance) return true;
       const pos = Math.floor(video.currentTime);
       const seconds = Math.floor(watched);
       if (!advance && (advancing || pos <= 0 || (pos === lastSent && seconds === 0 && !flush))) return true;
@@ -490,21 +545,20 @@ export function Player({
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !autoSkip) return;
-    const range = intro ?? (openingAt !== null ? { start: openingAt, end: openingAt + SKIP_OPENING } : null);
+    const range = stream.intro ?? (openingAt !== null ? { start: openingAt, end: openingAt + SKIP_OPENING } : null);
     if (!range) return;
-    let done = false;
     const onTime = () => {
-      if (done) return;
+      if (openingSkipped.current || changingStream.current) return;
       const pos = video.currentTime;
       if (pos >= range.start && pos < range.end - 1) {
-        done = true;
+        openingSkipped.current = true;
         video.currentTime = range.end;
         addNotice(t("player.openingSkipped"));
       }
     };
     video.addEventListener("timeupdate", onTime);
     return () => video.removeEventListener("timeupdate", onTime);
-  }, [autoSkip, intro, openingAt, t, addNotice]);
+  }, [autoSkip, stream.intro, openingAt, t, addNotice]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -587,15 +641,20 @@ export function Player({
   }, [box, togglePlay, seekBy, changeVolume, toggleMute, toggleFullscreen, togglePip, wake]);
 
   const changeLevel = (value: number) => {
+    desiredQuality.current = levels.find(({ index }) => index === value) ?? "auto";
     setLevel(value);
-    if (hlsRef.current) hlsRef.current.currentLevel = value;
+    if (hlsRef.current) hlsRef.current.nextLevel = value;
+  };
+  const changeSubtitle = (value: number) => {
+    desiredSubtitle.current = subs[value] ?? null;
+    setSubtitle(value);
   };
   const changeSpeed = (value: number) => {
     const v = videoRef.current;
     if (v) v.playbackRate = value;
   };
   const percentOf = (seconds: number) => duration > 0 ? Math.min(100, Math.max(0, seconds / duration * 100)) : 0;
-  const segment = ({ start, end }: { start: number; end: number }) => ({
+  const segment = ({ start, end }: NonNullable<Segment>) => ({
     left: `${percentOf(start)}%`,
     width: `${Math.max(0, percentOf(end) - percentOf(start))}%`,
   });
@@ -646,7 +705,7 @@ export function Player({
               <TriangleAlert aria-hidden className="size-6 text-warning sm:size-8" />
               <p role="alert" data-testid="player-error" className="text-body-sm font-semibold">{error}</p>
               <div className="flex flex-wrap justify-center gap-2">
-                <Button type="button" size="sm" onClick={retryPlayback} disabled={retrying}>
+                <Button type="button" size="sm" onClick={() => changePlayback()} disabled={retrying}>
                   {t(retrying ? "player.retrying" : "common.retry")}
                 </Button>
                 <Button type="button" size="sm" variant="ghost" className="border border-white/30 bg-black text-white hover:bg-white/15 hover:text-white" onClick={onChangeServer} disabled={!onChangeServer}>
@@ -679,8 +738,8 @@ export function Player({
                 <span key={range.start} className="absolute inset-y-0 bg-neutral-400" style={segment(range)} />
               ))}
               <span className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${percentOf(time)}%` }} />
-              {duration > 0 && intro && <span className="absolute inset-y-0 rounded-full bg-success" style={segment(intro)} data-testid="marker-intro" />}
-              {duration > 0 && outro && <span className="absolute inset-y-0 rounded-full bg-rank-gold" style={segment(outro)} data-testid="marker-outro" />}
+              {duration > 0 && stream.intro && <span className="absolute inset-y-0 rounded-full bg-success" style={segment(stream.intro)} data-testid="marker-intro" />}
+              {duration > 0 && stream.outro && <span className="absolute inset-y-0 rounded-full bg-rank-gold" style={segment(stream.outro)} data-testid="marker-outro" />}
             </div>
             <input
               type="range"
@@ -733,7 +792,7 @@ export function Player({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" container={box}>
                   <DropdownMenuLabel>{t("player.subtitles")}</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value={String(subtitle)} onValueChange={(v) => setSubtitle(Number(v))}>
+                  <DropdownMenuRadioGroup value={String(subtitle)} onValueChange={(v) => changeSubtitle(Number(v))}>
                     <DropdownMenuRadioItem value="-1">{t("player.off")}</DropdownMenuRadioItem>
                     {subs.map((s, i) => (
                       <DropdownMenuRadioItem key={s.src} value={String(i)}>

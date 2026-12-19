@@ -13,7 +13,7 @@ import { scheduleBlock, type ScheduleItem } from "@/server/schedule";
 import { listEpisodes, retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
-import { prefetchEpisode, resolvePlayback, type Playback } from "@/server/playback";
+import { prefetchEpisode, resolvePlayback, selectedSource, type Playback } from "@/server/playback";
 import { getMediaById } from "@/server/media";
 import { flushProgress, localDay, saveProgress } from "@/server/progress";
 import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time";
@@ -76,14 +76,23 @@ export async function saveProgressAction(
   return { queued: hasWriteRetry(user.id, ["playback", "watch-time", "watchlist", "watched"]) };
 }
 
-export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {
+export async function refreshPlaybackAction(
+  mediaId: number, episode: number, source?: string, refresh = true,
+): Promise<Playback & { sourceKey?: string }> {
   await requireUser();
-  const input = z.object({ mediaId: Id, episode: Id }).parse({ mediaId, episode });
+  const input = z.object({
+    mediaId: Id,
+    episode: Id,
+    source: z.string().regex(/^[a-z0-9_:-]{1,64}$/i).optional(),
+    refresh: z.boolean(),
+  }).parse({ mediaId, episode, source, refresh });
   const media = getMediaById(input.mediaId);
   if (!media || !hasAired(input.episode, airedEpisodeCount(media.status, media.nextEpisode))) {
     return { ok: false, reason: "playback.noSources" };
   }
-  return resolvePlayback(input.mediaId, input.episode, { refresh: true });
+  const [provider, server] = input.source?.split(":") ?? [];
+  const playback = await resolvePlayback(input.mediaId, input.episode, { provider, server, refresh: input.refresh });
+  return playback.ok ? { ...playback, sourceKey: selectedSource(playback, input.source) } : playback;
 }
 
 export async function prefetchNextAction(mediaId: number, episode: number): Promise<boolean> {

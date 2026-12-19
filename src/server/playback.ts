@@ -61,6 +61,11 @@ export function playbackSources(mediaId: number, episode: number, registered: Re
   return candidates(mediaId, episode, registered).map((c) => c.row.provider);
 }
 
+/** Quale sorgente pubblicare come attiva dopo la scelta o il fallback. */
+export function selectedSource(playback: Extract<Playback, { ok: true }>, requested?: string): string {
+  return playback.sources.find((source) => source.key === requested)?.key ?? playback.sources[0]?.key ?? playback.provider;
+}
+
 /**
  * SPEC §3.5: prova i provider che hanno l'episodio, in ordine di priorità,
  * con fallback sul successivo a ogni errore. Restituisce solo path /api/proxy firmati.

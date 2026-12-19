@@ -22,7 +22,7 @@ import { requireUser, type User } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
 import { ensureEpisodes } from "@/server/episodes";
 import { getOpeningAt } from "@/server/opening";
-import { playbackSources, resolvePlayback } from "@/server/playback";
+import { playbackSources, resolvePlayback, selectedSource } from "@/server/playback";
 import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
 import { staleSince } from "@/server/totally/read-cache";
@@ -34,7 +34,7 @@ type Props = {
 };
 
 const POSITIVE_INT = /^[1-9]\d{0,8}$/;
-const SourceParam = z.string().regex(/^[a-z0-9_:-]{1,64}$/).optional().catch(undefined);
+const SourceParam = z.string().regex(/^[a-z0-9_:-]{1,64}$/i).optional().catch(undefined);
 /** `?info=1` (pulsante Info del carousel, task 009): card info in vista, niente autoplay per questa apertura. */
 const InfoParam = z.literal("1").optional().catch(undefined);
 /** Titoli consigliati mostrati nella scheda (task 012). */
@@ -91,6 +91,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
   const [sourceProvider, sourceServer] = (source ?? "").split(":");
   const preferred = sourceProvider && sources.includes(sourceProvider) ? sourceProvider : undefined;
   const providerLinks: SourceLink[] = sources.map((name, i) => ({
+    key: name,
     label: t("player.sourceN", { n: i + 1 }),
     href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(name)}`,
     current: name === sourceProvider,
@@ -123,11 +124,12 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
     });
     let activeSources = providerLinks;
     if (playback.ok) {
-      const active = playback.sources.find((s) => s.key === source)?.key ?? playback.sources[0]?.key ?? playback.provider;
+      const active = selectedSource(playback, source);
       const availableSources = sources.flatMap((name, index) =>
         name === playback.provider && playback.sources.length ? playback.sources : [{ key: name, label: providerLinks[index].label }],
       );
       activeSources = availableSources.map((s) => ({
+        key: s.key,
         label: s.label,
         href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(s.key)}`,
         current: s.key === active,
@@ -142,6 +144,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
         subs: playback.ok ? playback.subs : [],
         initialError: playback.ok ? undefined : t(playback.reason),
         startAt,
+        sourceKey: playback.ok ? selectedSource(playback, source) : source,
         openingAt,
         intro: playback.ok ? playback.intro ?? null : null,
         outro: playback.ok ? playback.outro ?? null : null,
@@ -171,6 +174,7 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
         autoSkip: prefs.autoSkip,
       }}
       sources={sourceLinks}
+      providers={providerLinks}
       nextAiring={detail.nextEpisode}
       previousHref={previousHref}
       nextHref={nextHref}
@@ -226,7 +230,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
     <div className="flex flex-col gap-6">
       <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] columns:grid-cols-[var(--grid-main-rail)] columns:[grid-template-areas:'player_episodes'_'info_info']">
         <div className="min-w-0 [grid-area:player]">
-          <Suspense key={`p-${anilistId}-${episode}-${source ?? ""}-${info}`} fallback={<PlayerSkeleton />}>
+          <Suspense key={`p-${anilistId}-${episode}-${info}`} fallback={<PlayerSkeleton />}>
             <PlayerSection {...ctx} />
           </Suspense>
         </div>
