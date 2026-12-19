@@ -3,7 +3,7 @@
 import { Check, Circle, LayoutGrid, List, Search, SquareCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setEpisodeWatchedAction } from "@/app/_actions";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
@@ -58,12 +58,30 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
   const [block, setBlock] = useState(() => blockOf(current));
   const [query, setQuery] = useState("");
   const [missing, setMissing] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
 
   const shown = useMemo(() => {
     const q = query.trim();
     if (q) return episodes.filter((e) => String(e.number).startsWith(q));
     return many ? episodes.filter((e) => blockOf(e.number) === block) : episodes;
   }, [episodes, query, many, block]);
+
+  useLayoutEffect(() => {
+    const container = scroller.current;
+    const active = container?.querySelector<HTMLElement>("[data-current-episode]");
+    if (!container || !active) return;
+
+    const center = () => {
+      const bounds = active.getBoundingClientRect();
+      const viewport = container.getBoundingClientRect();
+      container.scrollTop += bounds.top + bounds.height / 2 - viewport.top - container.clientHeight / 2;
+    };
+    center();
+    // Il player arriva in streaming e può cambiare l'altezza del pannello.
+    const observer = new ResizeObserver(center);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [block, current, shown, view]);
 
   const jump = (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,7 +186,7 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
           </label>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-2">
         {shown.length === 0 ? (
           <p className="px-2 py-6 text-center text-body-sm text-ink-muted">{t("episodes.empty")}</p>
         ) : view === "grid" ? (
@@ -185,7 +203,7 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
                 editing && watched && "ring-1 ring-success ring-inset",
               );
               return (
-                <li key={e.number}>
+                <li key={e.number} data-current-episode={e.number === current ? "" : undefined}>
                   {editing ? (
                     <button
                       type="button"
@@ -220,7 +238,7 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
               const isCurrent = e.number === current;
               const watched = isWatched(e);
               return (
-                <li key={e.number} className="flex items-center gap-1">
+                <li key={e.number} data-current-episode={isCurrent ? "" : undefined} className="flex items-center gap-1">
                   <Link
                     href={watchHref(anilistId, e.number)}
                     data-testid="episode-link"
