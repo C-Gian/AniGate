@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
 import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/components/player/Player";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -102,6 +102,7 @@ export function PlayerArea({
     autoSkip: options.autoSkip,
   });
   const [, start] = useTransition();
+  const advanceRef = useRef<(() => void) | null>(null);
   const { t, f } = useI18n();
   const toggle = (key: ToggleKey, value: boolean) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -111,7 +112,7 @@ export function PlayerArea({
   return (
     <div className="flex flex-col gap-2">
       {player ? (
-        <Player {...player} options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} sources={sources} />
+        <Player {...player} advanceRef={advanceRef} options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} sources={sources} />
       ) : (
         <>
           {unavailable}
@@ -137,7 +138,16 @@ export function PlayerArea({
           ] as const).map(({ href, label }) => (
             href ? (
               <Button key={label} asChild variant="soft" className={EPISODE_BUTTON}>
-                <Link href={href}>{t(label)}</Link>
+                <Link
+                  href={href}
+                  onNavigate={label === "player.next" ? (event) => {
+                    if (!advanceRef.current) return;
+                    event.preventDefault();
+                    advanceRef.current();
+                  } : undefined}
+                >
+                  {t(label)}
+                </Link>
               </Button>
             ) : (
               <Button key={label} type="button" disabled variant="soft" className={EPISODE_BUTTON}>

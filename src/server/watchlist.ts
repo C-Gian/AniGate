@@ -438,12 +438,13 @@ export async function markEpisodeWatched(caller: Caller, user: { id: string }, a
   const externalId = mapping.externalId as string;
   let entry = await libraryByCatalog(caller, externalId);
   if (!entry && watched) entry = (await addToLibrary(caller, externalId, "inProgress")).item;
+  if (entry && watched && (await watchedEpisodeIds(caller, entry.id)).includes(ep.trackingId)) return true;
   if (entry) await setEpisodesWatched(caller, entry.id, [ep.trackingId], watched);
   invalidateUser(user, externalId);
   return true;
 }
 
-/** Dal player, al 75%: tracking dell'episodio visto, subito; in coda se To:Tally non risponde. */
+/** Dal player: tracking dell'episodio visto, subito; in coda se To:Tally non risponde. */
 export async function trackWatched(user: User, anilistId: number, episode: number): Promise<void> {
   try {
     await mappingOf(user, anilistId, { priority: "user" });

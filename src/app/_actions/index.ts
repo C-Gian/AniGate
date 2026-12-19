@@ -9,7 +9,7 @@ import { hideFromContinueWatching } from "@/server/continue-watching";
 import { getI18n } from "@/i18n/server";
 import { airedEpisodeCount, hasAired } from "@/lib/airing";
 import { scheduleBlock, type ScheduleItem } from "@/server/schedule";
-import { retryEpisodes } from "@/server/episodes";
+import { listEpisodes, retryEpisodes } from "@/server/episodes";
 import { runHealthCheck } from "@/server/health";
 import { markAllSeen, markSeen } from "@/server/notifications";
 import { prefetchEpisode, resolvePlayback, type Playback } from "@/server/playback";
@@ -33,8 +33,8 @@ const Id = z.coerce.number().int().positive();
  * secondi di riproduzione reale dall'ultimo salvataggio, sommati al giorno di
  * oggi per l'activity calendar. Task 013: tutto nella coda di uscita verso
  * To:Tally (al massimo ogni 30 s); `flush` (pausa, fine, cambio episodio,
- * uscita) manda subito. Episodio appena visto (task 014: al 75%): posizione e
- * tracking To:Tally partono subito, non dopo 30 s.
+ * uscita) manda subito. La soglia di visione o il passaggio al successivo
+ * dal player inviano subito sia la posizione sia il tracking.
  */
 export async function saveProgressAction(
   mediaId: number,
@@ -43,6 +43,7 @@ export async function saveProgressAction(
   durationSeconds: number | null = null,
   watchedSeconds = 0,
   flush = false,
+  advance = false,
 ): Promise<void> {
   const user = await requireUser();
   const input = z
@@ -53,15 +54,22 @@ export async function saveProgressAction(
       durationSeconds: z.number().finite().min(0).max(1_000_000).nullable(),
       watchedSeconds: z.number().finite().min(0).max(MAX_WATCH_SECONDS_PER_SAVE),
       flush: z.boolean(),
+      advance: z.boolean(),
     })
-    .parse({ mediaId, episode, positionSeconds, durationSeconds, watchedSeconds, flush });
-  const anilistId = getMediaById(input.mediaId)?.anilistId;
-  if (!anilistId) throw new Error(`media ${input.mediaId} inesistente`);
+    .parse({ mediaId, episode, positionSeconds, durationSeconds, watchedSeconds, flush, advance });
+  const media = getMediaById(input.mediaId);
+  if (!media) throw new Error(`media ${input.mediaId} inesistente`);
+  const { anilistId } = media;
+  const aired = airedEpisodeCount(media.status, media.nextEpisode);
+  if (!hasAired(input.episode, aired)) return;
+  const canAdvance = input.advance && hasAired(input.episode + 1, aired)
+    && listEpisodes(input.mediaId).some((e) => e.number === input.episode + 1);
   // Task 015: i secondi reali contano anche per la soglia di Continue watching; al calendario vanno comunque.
-  const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds, input.watchedSeconds);
+  const nowWatched = await saveProgress(user, anilistId, input.episode, input.positionSeconds, input.durationSeconds, input.watchedSeconds, canAdvance);
   addWatchSeconds(user, localDay(new Date()), input.watchedSeconds);
   if (nowWatched) await trackWatched(user, anilistId, input.episode);
   if (input.flush || nowWatched) await flushProgress(user);
+  if (nowWatched && !canAdvance) revalidatePath(`/watch/${anilistId}/${input.episode}`);
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {

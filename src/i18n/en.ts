@@ -361,6 +361,7 @@ export const en = {
   "player.episodeNavigation": "Episode navigation",
   "player.previous": "‹ Previous",
   "player.next": "Next ›",
+  "player.saveFailed": "Could not save your progress. Try again.",
   "continue.remove": "Remove {title} from Continue watching",
   "continue.removeHint": "Remove from Continue watching (watchlist and progress stay)",
   "schedule.more": "Load more ({n} left)",

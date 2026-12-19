@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { prefetchNextAction, refreshPlaybackAction, saveProgressAction } from "@/app/_actions";
 import { Button } from "@/components/ui/button";
 
@@ -62,6 +62,7 @@ type Props = {
   outro: { start: number; end: number } | null;
   nextHref: string | null;
   nextEpisode: number | null;
+  advanceRef: RefObject<(() => void) | null>;
   sources: SourceLink[];
 };
 
@@ -106,7 +107,7 @@ function isTyping(target: EventTarget | null): boolean {
  * mouse sul video o usando la tastiera; in riproduzione spariscono dopo 3 s.
  * Carica solo path locali /api/proxy.
  */
- export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, intro, outro, nextHref, nextEpisode, sources }: Props) {
+export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, intro, outro, nextHref, nextEpisode, advanceRef, sources }: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -117,8 +118,14 @@ function isTyping(target: EventTarget | null): boolean {
   useEffect(() => {
     autoplayRef.current = autoplay;
   }, [autoplay]);
+  const autoplayNextRef = useRef(autoplayNext);
+  useEffect(() => {
+    autoplayNextRef.current = autoplayNext;
+  }, [autoplayNext]);
   const [error, setError] = useState<string | null>(null);
   const { t } = useI18n();
+  const saveFailed = t("player.saveFailed");
+  const readPlaybackSetup = useEffectEvent(() => ({ startAt, t }));
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
   const [lastSaved, setLastSaved] = useState<number | null>(null);
@@ -160,6 +167,8 @@ function isTyping(target: EventTarget | null): boolean {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    // Un aggiornamento della scheda durante la visione non deve riavviare il video.
+    const { startAt, t } = readPlaybackSetup();
     let refreshed = false;
     const start = () => {
       if (autoplayRef.current) video.play().catch(() => undefined);
@@ -216,7 +225,7 @@ function isTyping(target: EventTarget | null): boolean {
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, startAt, mediaId, episode, preferredQuality, t]);
+  }, [src, mediaId, episode, preferredQuality]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -267,6 +276,8 @@ function isTyping(target: EventTarget | null): boolean {
     if (!video) return;
     let lastSent = -1;
     let prefetched = false;
+    let advancing = false;
+    let disposed = false;
     // Tempo reale di riproduzione non ancora inviato: solo mentre il video va, niente pausa, buffering né salti.
     let watched = 0;
     let lastPos = video.currentTime;
@@ -280,30 +291,50 @@ function isTyping(target: EventTarget | null): boolean {
       lastPos = video.currentTime;
     };
     // Task 013: `flush` (pausa, fine, cambio episodio, uscita) manda subito la posizione a To:Tally.
-    const save = (flush = false) => {
+    const save = async (flush = false, advance = false) => {
       const pos = Math.floor(video.currentTime);
-      if (pos <= 0 || (pos === lastSent && !flush)) return;
+      const seconds = Math.floor(watched);
+      if (!advance && (advancing || pos <= 0 || (pos === lastSent && seconds === 0 && !flush))) return true;
       lastSent = pos;
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
-      const seconds = Math.floor(watched);
       watched -= seconds;
-      void saveProgressAction(mediaId, episode, pos, total, seconds, flush).then(() => {
-        setLastSaved(pos);
+      try {
+        await saveProgressAction(mediaId, episode, pos, total, seconds, flush, advance);
+        if (!disposed) setLastSaved(pos);
         markProgressSaved();
-      });
+        return true;
+      } catch {
+        if (lastSent === pos) lastSent = -1;
+        watched += seconds;
+        return false;
+      }
     };
+    const goNext = async () => {
+      if (!nextHref || advancing) return;
+      advancing = true;
+      video.pause();
+      const saved = await save(true, true);
+      if (disposed) return;
+      if (saved) router.push(nextHref);
+      else {
+        advancing = false;
+        setNotice(saveFailed);
+      }
+    };
+    const advance = () => { void goNext(); };
+    advanceRef.current = nextHref ? advance : null;
     const timer = setInterval(() => {
-      if (!video.paused) save();
+      if (!video.paused) void save();
       if (!prefetched && nextEpisode && video.duration > 0 && video.currentTime / video.duration >= PREFETCH_AT) {
         prefetched = true;
         void prefetchNextAction(mediaId, nextEpisode);
       }
     }, SAVE_EVERY_MS);
-    const onPause = () => save(true);
-    const onLeave = () => save(true);
+    const onPause = () => { void save(true); };
+    const onLeave = () => { void save(true); };
     const onEnded = () => {
-      save(true);
-      if (nextHref && autoplayNext) router.push(nextHref);
+      if (nextHref && autoplayNextRef.current) advance();
+      else void save(true);
     };
     video.addEventListener("timeupdate", onTick);
     video.addEventListener("seeking", onJump);
@@ -312,7 +343,9 @@ function isTyping(target: EventTarget | null): boolean {
     video.addEventListener("ended", onEnded);
     window.addEventListener("pagehide", onLeave);
     return () => {
-      save(true);
+      disposed = true;
+      void save(true);
+      advanceRef.current = null;
       window.removeEventListener("pagehide", onLeave);
       clearInterval(timer);
       video.removeEventListener("timeupdate", onTick);
@@ -321,7 +354,7 @@ function isTyping(target: EventTarget | null): boolean {
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
-  }, [mediaId, episode, nextEpisode, nextHref, router, autoplayNext]);
+  }, [mediaId, episode, nextEpisode, nextHref, router, advanceRef, saveFailed]);
 
   // Auto skip: usa l'intervallo reale della sigla; senza, ricade sul secondo salvato + 85 s.
   useEffect(() => {

@@ -359,6 +359,7 @@ export const it: Messages = {
   "player.episodeNavigation": "Navigazione episodi",
   "player.previous": "‹ Precedente",
   "player.next": "Successivo ›",
+  "player.saveFailed": "Impossibile salvare il progresso. Riprova.",
   "continue.remove": "Togli {title} da Continua a guardare",
   "continue.removeHint": "Togli da Continua a guardare (watchlist e progressi restano)",
   "schedule.more": "Carica altri ({n} rimanenti)",

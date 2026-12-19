@@ -206,12 +206,15 @@ async function processFresh(row: typeof outbox.$inferSelect, preferredSession: s
   const log = (outcome: string) => console.warn(`[outbox] voce ${row.id} (${row.kind}) tentativo ${attempt} → ${outcome} (${Date.now() - started} ms)`);
   try {
     await send(callerOf(user), user, row.kind, row.payload, row.id);
-    db.delete(outbox).where(eq(outbox.id, row.id)).run();
-    log("inviata");
     if (row.kind === "playback") {
       const { rememberSentPlayback } = await import("../progress");
       rememberSentPlayback(user, PlaybackPayload.parse(JSON.parse(row.payload)).items);
+      // Durante l'invio la riga può aver ricevuto una posizione più recente.
+      db.delete(outbox).where(and(eq(outbox.id, row.id), eq(outbox.payload, row.payload))).run();
+    } else {
+      db.delete(outbox).where(eq(outbox.id, row.id)).run();
     }
+    log("inviata");
     if (row.kind === "watch-time") invalidateReadPrefix(user, "watch-time:");
   } catch (error) {
     if (error instanceof TotallySessionExpired) {

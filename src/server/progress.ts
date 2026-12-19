@@ -101,8 +101,8 @@ const LOCAL_TTL_MS = 30 * DAY;
  * (`CONTINUE_MIN_PLAYED_SECONDS` di riproduzione reale sommata, oppure
  * posizione oltre `CONTINUE_MIN_POSITION_SECONDS`, oppure il 75%); da lì va a
  * To:Tally ed entra in Continue watching. Gli episodi già su To:Tally restano come sono. Con la durata l'episodio diventa "visto"
- * la prima volta che la posizione **supera** il 75% (prima sotto, ora sopra):
- * aprire un episodio, anche ripreso oltre il 75%, non lo segna mai.
+ * la prima volta che la posizione raggiunge la soglia dal basso, oppure
+ * quando si passa al successivo col controllo del player o con Auto next.
  * `watchedAtUtc` poi non cambia più: non scatta di nuovo né riguardandolo.
  * Ritorna true se l'episodio è appena diventato visto (per il tracking To:Tally).
  */
@@ -113,8 +113,12 @@ export async function saveProgress(
   positionSeconds: number,
   durationSeconds: number | null = null,
   playedSeconds = 0,
+  advance = false,
 ): Promise<boolean> {
-  const before = (await positionsFor(user, anilistId)).get(episode);
+  const stored = (await positionsFor(user, anilistId)).get(episode);
+  // Un altro salvataggio può aver scritto in coda mentre aspettavamo la lettura.
+  const pending = pendingPlayback(user.id).filter((p) => p.anilistId === anilistId && p.episode === episode);
+  const before = merge(stored ? [stored] : [], pending)[0];
   const local = before ? undefined : kvGet<LocalPosition>(localKey(user, anilistId, episode));
   const position = Math.max(0, Math.floor(positionSeconds));
   const now = nowIso();
@@ -124,15 +128,16 @@ export async function saveProgress(
       : (before?.durationSeconds ?? local?.durationSeconds ?? null);
   const previous = before?.positionSeconds ?? local?.positionSeconds ?? 0;
   const crossed = duration !== null && position >= duration * WATCHED_FRACTION && previous < duration * WATCHED_FRACTION;
+  const markWatched = crossed || advance;
   if (!before) {
     const played = (local?.playedSeconds ?? 0) + Math.max(0, Math.floor(playedSeconds));
-    if (!crossed && played < CONTINUE_MIN_PLAYED_SECONDS && position <= CONTINUE_MIN_POSITION_SECONDS) {
+    if (!markWatched && played < CONTINUE_MIN_PLAYED_SECONDS && position <= CONTINUE_MIN_POSITION_SECONDS) {
       kvSet(localKey(user, anilistId, episode), { positionSeconds: position, durationSeconds: duration, playedSeconds: played, updatedAtUtc: now } satisfies LocalPosition, LOCAL_TTL_MS);
       return false;
     }
     kvDelete(localKey(user, anilistId, episode));
   }
-  const watchedAt = before?.watchedAtUtc ?? (crossed ? now : null);
+  const watchedAt = before?.watchedAtUtc ?? (markWatched ? now : null);
   queuePlayback(user, { anilistId, episode, positionSeconds: position, durationSeconds: duration, watchedAtUtc: watchedAt, updatedAtUtc: now });
   return !before?.watchedAtUtc && watchedAt !== null;
 }
