@@ -121,8 +121,11 @@ export async function bannerSize(url: string): Promise<ImageSize | null> {
   }
 }
 
-/** I primi `limit` titoli, nell'ordine dato, con un banner largo almeno BANNER_MIN_WIDTH px. */
-export async function withWideBanner<T extends { bannerUrl: string | null }>(items: T[], limit: number): Promise<T[]> {
+/** I primi `limit` titoli con un banner abbastanza largo, con le sue dimensioni native. */
+export async function withWideBanner<T extends { bannerUrl: string | null }>(items: T[], limit: number) {
   const sizes = await Promise.all(items.map((item) => (item.bannerUrl ? bannerSize(item.bannerUrl) : Promise.resolve(null))));
-  return items.filter((_, i) => (sizes[i]?.width ?? 0) >= BANNER_MIN_WIDTH).slice(0, limit);
+  return items.flatMap((item, index) => {
+    const size = sizes[index];
+    return size && size.width >= BANNER_MIN_WIDTH ? [{ ...item, bannerSize: size }] : [];
+  }).slice(0, limit);
 }

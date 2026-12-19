@@ -62,6 +62,7 @@ export async function HeroSection() {
         genres: h.genres,
         synopsis: h.description,
         bannerUrl: h.bannerUrl,
+        bannerSize: h.bannerSize,
         coverUrl: h.coverUrl,
         episode: next.episode,
     };

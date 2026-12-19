@@ -10,6 +10,7 @@ import { CONTAINER } from "@/components/layout/container";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
 import { Button } from "@/components/ui/button";
 import { animeHref, watchHref } from "@/lib/links";
+import type { ImageSize } from "@/server/banner";
 import { HERO_BLEED } from "./HeroFrame";
 
 export type HeroSlide = {
@@ -24,15 +25,14 @@ export type HeroSlide = {
   synopsis: string;
   /** Banner AniList (circa 1900×400; task 011: largo almeno 1500 px) e copertina grande (circa 460×650), task 009. */
   bannerUrl: string | null;
+  bannerSize: ImageSize;
   coverUrl: string | null;
   /** Episodio da cui parte Play. */
   episode: number;
 };
 
-/** Qualità delle immagini dell'hero (task 009; ammessa in next.config). */
-const HERO_QUALITY = 85;
-/** Dimensioni native tipiche di AniList: servono a next/image per i srcset. */
-const BANNER = { width: 1900, height: 400 };
+const BANNER_QUALITY = 95;
+const COVER_QUALITY = 85;
 const COVER = { width: 460, height: 650 };
 
 /**
@@ -45,14 +45,20 @@ const COVER = { width: 460, height: 650 };
  */
 function HeroArt({ slide, first }: { slide: HeroSlide; first: boolean }) {
   if (!slide.bannerUrl) return <div className="size-full bg-surface-100" />;
+  const ratio = slide.bannerSize.width / slide.bannerSize.height;
+  // Con cover il banner deve riempire l'altezza di HeroFrame prima di essere ritagliato.
+  const bannerSizes = `max(100vw, clamp(${Math.ceil(610 * ratio)}px, ${42 * ratio}vw, ${Math.ceil(940 * ratio)}px))`;
   const common = {
     alt: "",
-    quality: HERO_QUALITY,
     loading: first ? "eager" : "lazy",
     fetchPriority: first ? "high" : "low",
   } as const;
-  const banner = getImageProps({ ...common, src: slide.bannerUrl, ...BANNER, sizes: "100vw" }).props;
-  const cover = slide.coverUrl ? getImageProps({ ...common, src: slide.coverUrl, ...COVER, sizes: "100vw" }).props : null;
+  const banner = getImageProps({
+    ...common, src: slide.bannerUrl, ...slide.bannerSize, sizes: bannerSizes, quality: BANNER_QUALITY,
+  }).props;
+  const cover = slide.coverUrl
+    ? getImageProps({ ...common, src: slide.coverUrl, ...COVER, sizes: "100vw", quality: COVER_QUALITY }).props
+    : null;
   return (
     <picture>
       <source media="(min-width: 640px)" srcSet={banner.srcSet} sizes={banner.sizes} />

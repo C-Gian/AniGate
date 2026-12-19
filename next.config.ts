@@ -22,8 +22,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "s4.anilist.co" },
       { protocol: "https", hostname: "image.tmdb.org" },
     ],
-    // 85 per l'hero (task 009), 75 il resto.
-    qualities: [75, 85],
+    // 95 per i banner dell'hero, 85 per la copertina mobile, 75 per le altre immagini.
+    qualities: [75, 85, 95],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders() }];

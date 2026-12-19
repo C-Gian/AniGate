@@ -485,14 +485,18 @@ di Claude Design, export in `docs/design/`, fuori da git):
   sfocati né mezze immagini. Da bordo a bordo della finestra (task 012).
   Task 017: da 640 px l'hero è alto 42vw tra 610 e 940 px. Il banner
   riempie l'area, con sfumatura da sinistra e dal basso. Sotto i 640 px
-  si usa la copertina grande con ritaglio verso l'alto, a tutta area.
+  si usa `coverImage.extraLarge` con ripiego su `coverImage.large`, a tutta
+  area con ritaglio verso l'alto.
   Titolo con peso 800 su due righe al massimo. Punteggio in decimi,
   stato, formato, anno e conteggio degli episodi in pillole, separati da
   al massimo tre generi. Sinossi di tre righe al massimo (due su telefono).
   Watch Now apre il player sull'episodio da riprendere o sul primo.
   More Info apre il dettaglio. I pulsanti sono a pillola; su telefono
   si riducono, si cambia slide con swipe e gli indicatori sono toccabili.
-  Immagini con `sizes="100vw"`, qualità 85 e priorità alta alla prima slide.
+  Priorità alta alla prima slide. Sul desktop `sizes` considera l'area coperta
+  dal banner prima del ritaglio, usando il suo rapporto d'aspetto nativo.
+  Qualità 95 per i banner. Le copertine mobile usano qualità 85 e
+  `sizes="100vw"`.
   Continua a guardare (task 009): X in alto a destra al passaggio del mouse
   (sempre visibile sui dispositivi touch) toglie il titolo solo da questa
   sezione: `continueHidden.<anilistId>` in `user_settings` con l'ora,
