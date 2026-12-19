@@ -1,4 +1,5 @@
 import { T } from "@/components/i18n/I18nProvider";
+import { mediaGridClass } from "@/components/media/MediaGrid";
 import type { MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,15 +45,9 @@ export function PosterRowSkeleton({ label = "loading.generic" }: { label?: Messa
 }
 
 /** Griglia di poster (Discover, ricerca, consigliati). */
-export function PosterGridSkeleton({ count = 12, columns = "6", label = "loading.generic" }: { count?: number; columns?: "6" | "7"; label?: MessageKey }) {
+export function PosterGridSkeleton({ count = 12, columns = "fill", label = "loading.generic" }: { count?: number; columns?: "fill" | "7"; label?: MessageKey }) {
   return (
-    <Busy
-      label={label}
-      className={cn(
-        "grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-5",
-        columns === "7" ? "xl:grid-cols-7" : "xl:grid-cols-6",
-      )}
-    >
+    <Busy label={label} className={mediaGridClass(columns)}>
       {repeat(count).map((i) => (
         <PosterSkeleton key={i} />
       ))}
@@ -63,7 +58,7 @@ export function PosterGridSkeleton({ count = 12, columns = "6", label = "loading
 /** Griglia di card 16:9 (Continua a guardare). */
 export function StillGridSkeleton({ label = "loading.generic" }: { label?: MessageKey }) {
   return (
-    <Busy label={label} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <Busy label={label} className="grid grid-cols-2 gap-4 sm:grid-cols-3 columns:grid-cols-4">
       {repeat(8).map((i) => (
         <div key={i} className="space-y-2">
           <Skeleton className="aspect-video w-full rounded-md" />

@@ -51,9 +51,9 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("nav.settings")} />
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-        <nav aria-label={t("settings.sections")} className="lg:sticky lg:top-24 lg:self-start">
-          <ul className="flex gap-1 overflow-x-auto scrollbar-none lg:flex-col">
+      <div className="grid gap-6 columns:grid-cols-[var(--grid-settings)] columns:gap-8">
+        <nav aria-label={t("settings.sections")} className="min-w-0 columns:sticky columns:top-24 columns:self-start">
+          <ul className="flex gap-1 overflow-x-auto scrollbar-none columns:flex-col">
             {SECTIONS.map(({ id, title, icon: Icon }) => (
               <li key={id} className="shrink-0">
                 <a

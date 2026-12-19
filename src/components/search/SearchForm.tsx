@@ -22,7 +22,7 @@ function Select({
   anyLabel: string;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`f-${name}`}>{labelText}</Label>
       <NativeSelect id={`f-${name}`} name={name} defaultValue={value ?? ""} className={value ? undefined : "text-ink-muted"}>
         <option value="">{anyLabel}</option>
@@ -59,7 +59,7 @@ export async function SearchForm({
   return (
     <Form action="/search" aria-label={t("search.filters")} className="space-y-5">
       {filters.letter && <input type="hidden" name="letter" value={filters.letter} />}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-9">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 columns:grid-cols-9">
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor="f-q">{t("search.text")}</Label>
           <span className="relative block">

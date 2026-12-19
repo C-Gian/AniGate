@@ -46,7 +46,7 @@ function Ranking({ items }: { items: MediaCardData[] }) {
   const { t, code } = useI18n();
   if (items.length === 0) return <EmptyState icon={Trophy} text={t("top.empty")} />;
   return (
-    <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1" aria-label={t("top.ranking")}>
+    <ol className="grid gap-2 sm:grid-cols-2 columns:grid-cols-1" aria-label={t("top.ranking")}>
       {items.map((m, i) => {
         const episodes = airedEpisodeCount(m.status, m.nextEpisode?.episode ?? null) ?? m.episodes;
         return (

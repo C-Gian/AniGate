@@ -5,6 +5,17 @@ import type { MediaCardData } from "@/server/anilist/types";
 import { EmptyState } from "../states/StateBlocks";
 import { MediaCard } from "./MediaCard";
 
+type Columns = "fill" | "7";
+
+export function mediaGridClass(columns: Columns): string {
+  return cn(
+    "grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-6 sm:gap-x-4",
+    columns === "7"
+      ? "sm:grid-cols-[repeat(auto-fill,minmax(max(9.5rem,calc((100%_-_6rem)/7)),1fr))]"
+      : "sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]",
+  );
+}
+
 /**
  * Griglia di poster. Task 012: il numero di colonne segue la larghezza
  * (`auto-fill`, card larghe almeno 6.5rem su telefono, cioè 3 colonne, e
@@ -20,19 +31,12 @@ export function MediaGrid({
 }: {
   items: MediaCardData[];
   emptyText?: React.ReactNode;
-  columns?: "fill" | "7";
+  columns?: Columns;
   align?: "center" | "left";
 }) {
   if (items.length === 0) return <EmptyState icon={Film} text={emptyText} />;
   return (
-    <div
-      className={cn(
-        "grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-6 sm:gap-x-4",
-        columns === "7"
-          ? "sm:grid-cols-[repeat(auto-fill,minmax(max(9.5rem,calc((100%_-_6rem)/7)),1fr))]"
-          : "sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]",
-      )}
-    >
+    <div className={mediaGridClass(columns)}>
       {items.map((m) => (
         <MediaCard key={m.anilistId} media={m} align={align} />
       ))}

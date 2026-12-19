@@ -8,12 +8,12 @@ import { CoverImage } from "../media/CoverImage";
 
 /**
  * Scheda della pagina player (task 006; task 007: a tutta larghezza sotto il
- * player; task 009/011: dati, generi, badge leggibili). Task 012: tre
- * colonne da 1280 px. A sinistra solo la copertina; al centro titolo,
+ * player; task 009/011: dati, generi, badge leggibili). Da 900 px, tre
+ * colonne. A sinistra solo la copertina; al centro titolo,
  * generi, sinossi e, staccati, i riquadri di "Stagioni e correlati"
  * (`seasons`, in streaming); a destra un pannello a parte con formato e
  * stato in alto e sotto la lista etichetta/valore (uscita, episodi,
- * punteggio evidenziato, preferiti, studio, durata). Sotto i 1280 px le
+ * punteggio evidenziato, preferiti, studio, durata). Sotto i 900 px le
  * parti vanno una sotto l'altra: copertina e titolo affiancati, pannello,
  * sinossi, stagioni.
  * La lista e il prossimo episodio stanno nella riga sotto il player.
@@ -62,9 +62,9 @@ export async function AnimeInfo({
       id="info"
       tabIndex={-1}
       className={cn(
-        "grid scroll-mt-24 gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 outline-none sm:gap-x-6 sm:p-6 xl:gap-x-8 xl:p-8",
+        "grid scroll-mt-24 gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 outline-none sm:gap-x-6 sm:p-6 columns:gap-x-8 columns:p-8",
         "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'cover_head'_'panel_panel'_'body_body'] sm:grid-cols-[10rem_minmax(0,1fr)]",
-        "xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,20rem)] xl:grid-rows-[auto_1fr] xl:[grid-template-areas:'cover_head_panel'_'cover_body_panel']",
+        "columns:grid-cols-[var(--grid-anime-info)] columns:grid-rows-[auto_1fr] columns:[grid-template-areas:'cover_head_panel'_'cover_body_panel']",
       )}
       aria-label={t("info.label")}
       data-testid="info-card"
@@ -73,8 +73,8 @@ export async function AnimeInfo({
         <CoverImage src={detail.coverUrl} alt={detail.title} width={240} className="rounded-md shadow-card" />
       </div>
 
-      <div className="min-w-0 space-y-3 self-center xl:self-start [grid-area:head]">
-        <h1 className="text-title-lg sm:text-display-md lg:text-display-lg">{detail.title}</h1>
+      <div className="min-w-0 space-y-3 self-center [grid-area:head] columns:self-start">
+        <h1 className="text-title-lg break-words sm:text-display-md columns:text-display-lg">{detail.title}</h1>
         {detail.genres.length > 0 && (
           <ul aria-label={t("info.genres")} className="flex flex-wrap gap-1.5">
             {detail.genres.map((g) => (

@@ -63,7 +63,7 @@ export default async function HomePage() {
           </Suspense>
         </Section>
 
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] lg:gap-8">
+        <div className="grid gap-12 columns:grid-cols-[var(--grid-main-rail)] columns:gap-8">
           <Section id="h-discover" title={t("home.discover")}>
             <Suspense fallback={<PosterGridSkeleton count={18} />}>
               <DiscoverSection />

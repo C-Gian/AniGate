@@ -222,7 +222,6 @@
   --spacing-header: 3.75rem;
   --spacing-poster: 10.25rem;
   --spacing-poster-sm: 7.75rem;
-  --spacing-rail-right: 23.25rem;
 
   /* Movimento: sheen degli skeleton (spento con prefers-reduced-motion). */
   --animate-sheen: sheen 1.4s linear infinite;
@@ -239,6 +238,9 @@
  * quindi vince sul valore di base del tema.
  */
 :root {
+  --grid-main-rail: minmax(0, 1fr) clamp(15.5rem, 28%, 23.25rem);
+  --grid-anime-info: minmax(0, min(22%, 15rem)) minmax(0, 1fr) minmax(0, min(30%, 20rem));
+  --grid-settings: minmax(0, min(25%, 13.75rem)) minmax(0, 1fr);
   @media (width >= 40rem) {
     --spacing-gutter: 24px;
   }
@@ -246,6 +248,8 @@
     --spacing-gutter: 48px;
   }
 }
+
+@custom-variant columns (@media (width >= 900px));
 
 /* Vetro: solo per controlli che galleggiano sopra immagini o video. */
 @utility glass {

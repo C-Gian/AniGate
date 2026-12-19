@@ -88,12 +88,12 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
 
   return (
     <div
-      className="flex h-full max-h-[36rem] flex-col overflow-hidden rounded-lg border border-line bg-surface-100 2xl:max-h-none"
+      className="flex h-full max-h-[36rem] flex-col overflow-hidden rounded-lg border border-line bg-surface-100 columns:max-h-none"
       data-testid="episode-panel"
       data-view={view}
     >
       <div className="space-y-3 border-b border-line p-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-title-sm">
             {t("episodes.title")} <span className="text-ink-subtle">({episodes.length})</span>
           </h2>
@@ -125,7 +125,7 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
         )}
         {view === "grid" && editing && <p className="text-caption text-ink-muted">{t("episodes.editWatchedHint")}</p>}
         <form onSubmit={jump} className="flex gap-2">
-          <span className="relative flex-1">
+          <span className="relative min-w-0 flex-1">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" />
             <input
               type="search"
@@ -172,7 +172,7 @@ export function EpisodePanel({ anilistId, mediaId, episodes, current }: { anilis
         {shown.length === 0 ? (
           <p className="px-2 py-6 text-center text-body-sm text-ink-muted">{t("episodes.empty")}</p>
         ) : view === "grid" ? (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5 p-1 2xl:grid-cols-6" aria-label={t("episodes.title")}>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5 p-1 columns:grid-cols-[repeat(auto-fill,minmax(max(2.75rem,calc((100%_-_1.875rem)/6)),1fr))]" aria-label={t("episodes.title")}>
             {shown.map((e) => {
               const watched = isWatched(e);
               const cell = cn(

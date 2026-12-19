@@ -250,12 +250,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/*
-        Task 012: sotto i 1536 px (telefono, tablet, portatile piccolo) una
-        colonna sola: player a tutta larghezza, scheda, elenco episodi. Da
-        1536 px player ed episodi affiancati, scheda sotto a tutta larghezza.
-      */}
-      <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] 2xl:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] 2xl:[grid-template-areas:'player_episodes'_'info_info']">
+      <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] columns:grid-cols-[var(--grid-main-rail)] columns:[grid-template-areas:'player_episodes'_'info_info']">
         <div className="min-w-0 [grid-area:player]">
           <Suspense key={`p-${anilistId}-${episode}-${source ?? ""}-${info}`} fallback={<PlayerSkeleton />}>
             <PlayerSection {...ctx} />
@@ -263,7 +258,7 @@ export default async function WatchPage({ params, searchParams }: Props) {
         </div>
         {/* Affiancato, il pannello riempie la cella: alto quanto il player, con la lista che scorre dentro. */}
         <div className="relative min-h-80 min-w-0 [grid-area:episodes]">
-          <div className="2xl:absolute 2xl:inset-0">
+          <div className="columns:absolute columns:inset-0">
             <Suspense key={`e-${anilistId}`} fallback={<EpisodePanelSkeleton />}>
               <EpisodesSection {...ctx} />
             </Suspense>

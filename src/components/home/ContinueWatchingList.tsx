@@ -84,7 +84,7 @@ export function ContinueWatchingList({ items: all }: { items: ContinueCard[] }) 
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 columns:grid-cols-4">
       {items.map((e) => {
         const left = e.durationSeconds ? Math.max(0, e.durationSeconds - e.positionSeconds) : null;
         return (

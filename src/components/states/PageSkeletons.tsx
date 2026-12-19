@@ -81,7 +81,7 @@ export function HomePageSkeleton({ label }: { label: MessageKey }) {
           <SectionTitle />
           <PosterRowSkeleton />
         </div>
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] lg:gap-8">
+        <div className="grid gap-12 columns:grid-cols-[var(--grid-main-rail)] columns:gap-8">
           <div className="space-y-4">
             <SectionTitle />
             <Skeleton className="h-10 w-72 rounded-full" />
@@ -102,19 +102,19 @@ export function HomePageSkeleton({ label }: { label: MessageKey }) {
   );
 }
 
-/** Pagina watch (task 012): come la pagina, una colonna sotto i 1536 px, player ed episodi affiancati sopra. */
+/** Pagina watch: come la pagina, player ed episodi affiancati da 900 px. */
 export function WatchPageSkeleton({ label }: { label: MessageKey }) {
   return (
     <div role="status" aria-busy="true" className="flex flex-col gap-6">
       <span className="sr-only">
         <T k={label} />
       </span>
-      <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] 2xl:grid-cols-[minmax(0,1fr)_var(--spacing-rail-right)] 2xl:[grid-template-areas:'player_episodes'_'info_info']">
+      <div className="grid gap-x-4 gap-y-6 [grid-template-areas:'player'_'info'_'episodes'] columns:grid-cols-[var(--grid-main-rail)] columns:[grid-template-areas:'player_episodes'_'info_info']">
         <div className="min-w-0 [grid-area:player]">
           <PlayerSkeleton />
         </div>
         <div className="relative min-h-80 min-w-0 [grid-area:episodes]">
-          <div className="2xl:absolute 2xl:inset-0">
+          <div className="columns:absolute columns:inset-0">
             <EpisodePanelSkeleton />
           </div>
         </div>
@@ -129,18 +129,18 @@ export function WatchPageSkeleton({ label }: { label: MessageKey }) {
 /** Card info della scheda (task 012): copertina, titolo e generi, pannello dei dati, sinossi e stagioni, come AnimeInfo. */
 export function InfoCardSkeleton() {
   return (
-    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 [grid-template-areas:'cover_head'_'panel_panel'_'body_body'] sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-6 sm:p-6 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_minmax(0,20rem)] xl:grid-rows-[auto_1fr] xl:gap-x-8 xl:p-8 xl:[grid-template-areas:'cover_head_panel'_'cover_body_panel']">
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-5 gap-y-6 rounded-lg border border-line bg-surface-100 p-4 [grid-template-areas:'cover_head'_'panel_panel'_'body_body'] sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-6 sm:p-6 columns:grid-cols-[var(--grid-anime-info)] columns:grid-rows-[auto_1fr] columns:gap-x-8 columns:p-8 columns:[grid-template-areas:'cover_head_panel'_'cover_body_panel']">
       <Skeleton className="aspect-[2/3] w-full rounded-md [grid-area:cover]" />
-      <div className="min-w-0 space-y-3 self-center xl:self-start [grid-area:head]">
+      <div className="min-w-0 space-y-3 self-center [grid-area:head] columns:self-start">
         <Skeleton className="h-10 w-2/3 rounded-md" />
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {repeat(4).map((i) => (
             <Skeleton key={i} className="h-7 w-20 rounded-full" />
           ))}
         </div>
       </div>
       <div className="min-w-0 space-y-4 self-start rounded-lg border border-line p-4 sm:p-5 [grid-area:panel]">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Skeleton className="h-7 w-20 rounded-full" />
           <Skeleton className="h-7 w-24 rounded-full" />
         </div>
@@ -244,10 +244,10 @@ export function SettingsPageSkeleton({ label }: { label: MessageKey }) {
         <T k={label} />
       </span>
       <HeaderSkeleton description={false} />
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-        <div className="flex gap-1 lg:flex-col">
+      <div className="grid gap-6 columns:grid-cols-[var(--grid-settings)] columns:gap-8">
+        <div className="flex min-w-0 gap-1 overflow-hidden columns:flex-col">
           {repeat(6).map((i) => (
-            <Skeleton key={i} className="h-10 w-28 rounded-md lg:w-full" />
+            <Skeleton key={i} className="h-10 w-28 rounded-md columns:w-full" />
           ))}
         </div>
         <div className="space-y-6">
@@ -277,10 +277,10 @@ export function SearchPageSkeleton({ label }: { label: MessageKey }) {
       </span>
       <Skeleton className="h-10 w-64 rounded-md" />
       <div className="space-y-4 rounded-lg border border-line bg-surface-100 p-5">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 columns:grid-cols-9">
           {repeat(8).map((i) => (
-            <div key={i} className="space-y-1.5">
-              <Skeleton className="h-3 w-16 rounded-full" />
+            <div key={i} className={cn("min-w-0 space-y-1.5", i === 0 && "col-span-2")}>
+              <Skeleton className="h-3 w-16 max-w-full rounded-full" />
               <Skeleton className="h-10 w-full rounded-md" />
             </div>
           ))}
