@@ -258,19 +258,16 @@
   backdrop-filter: blur(16px);
 }
 
-/*
- * Sfumature del banner: da sinistra, dal basso verso la pagina, dall'alto
- * sotto l'header. Su telefono (task 012, testo sotto l'immagine) solo dal
- * basso e dall'alto.
- */
+/* Sfumature per il testo e per il passaggio dal banner alle sezioni della home. */
 @utility hero-shade {
   background-image:
-    linear-gradient(0deg, var(--bg-0) 0%, transparent 50%),
+    linear-gradient(0deg, var(--bg-0) 0%, rgb(10 10 14 / 0.85) 22%, transparent 88%),
+    linear-gradient(90deg, rgb(10 10 14 / 0.75), rgb(10 10 14 / 0.2)),
     linear-gradient(180deg, var(--scrim) 0%, transparent 30%);
   @media (width >= 40rem) {
     background-image:
-      linear-gradient(90deg, var(--bg-0) 0%, var(--scrim) 24%, transparent 64%),
-      linear-gradient(0deg, var(--bg-0) 0%, transparent 40%),
+      linear-gradient(90deg, rgb(10 10 14 / 0.93), rgb(10 10 14 / 0.65) 37%, transparent 88%),
+      linear-gradient(0deg, var(--bg-0) 0%, transparent 58%),
       linear-gradient(180deg, var(--scrim) 0%, transparent 24%);
   }
 }

@@ -101,15 +101,14 @@ export function RowsSkeleton({
 /** Banner del carousel. */
 export function HeroSkeleton() {
   return (
-    <Busy label="loading.hero" className="flex h-full flex-col justify-end gap-4 pb-24">
+    <Busy label="loading.hero" className="flex h-full flex-col gap-4 pt-40 sm:pt-[max(9rem,11vw)]">
       <Skeleton className="h-12 w-2/3 max-w-xl rounded-md" />
       <Skeleton className="h-3.5 w-1/3 max-w-xs rounded-full" />
       <Skeleton className="h-3.5 w-full max-w-lg rounded-full" />
       <Skeleton className="h-3.5 w-4/5 max-w-md rounded-full" />
       <div className="flex gap-3 pt-2">
-        <Skeleton className="h-12 w-36 rounded-sm" />
-        <Skeleton className="h-12 w-28 rounded-sm" />
-        <Skeleton className="size-12 rounded-sm" />
+        <Skeleton className="h-12 w-36 rounded-full" />
+        <Skeleton className="h-12 w-28 rounded-full" />
       </div>
     </Busy>
   );

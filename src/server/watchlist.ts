@@ -14,7 +14,6 @@ import {
   getExtraWatchlist,
   libraryByCatalog,
   libraryPage,
-  lookupLibrary,
   putExtraWatchlist,
   setEpisodesWatched,
   setLibraryStatus,
@@ -113,39 +112,6 @@ export async function getTitleState(user: User, anilistId: number): Promise<Titl
 export async function libraryEntryInfo(user: User, externalId: string): Promise<{ title: string; state: WatchlistState } | null> {
   const entry = await entryFor(user, externalId);
   return entry ? { title: entry.title ?? externalId, state: STATUS_TO_STATE[entry.status] } : null;
-}
-
-/**
- * Home (carousel): stato dei titoli delle slide con **una** `POST /library/lookup`,
- * usando solo le traduzioni già in cache. Le slide senza traduzione in cache
- * restano senza stato (null); quelle senza TMDB leggono la extra-watchlist.
- */
-export async function slideStates(user: User, anilistIds: number[]): Promise<Map<number, TitleState>> {
-  const out = new Map<number, TitleState>();
-  const byExternal = new Map<string, number[]>();
-  const extraIds: number[] = [];
-  for (const id of anilistIds) {
-    const m = cachedMapping(id);
-    if (!m) continue;
-    if (noTmdb(m)) extraIds.push(id);
-    else byExternal.set(m.externalId as string, [...(byExternal.get(m.externalId as string) ?? []), id]);
-  }
-  const externalIds = [...byExternal.keys()].sort();
-  if (externalIds.length > 0) {
-    const found = await cachedRead(user, `lookup:${externalIds.join(",")}`, () => lookupLibrary(callerOf(user), externalIds));
-    for (const [externalId, ids] of byExternal) {
-      const entry = found.find((e) => e.externalId === externalId && e.mediaType === "anime");
-      for (const id of ids) out.set(id, { state: entry ? STATUS_TO_STATE[entry.status] : null, extraOnly: false });
-    }
-  }
-  if (extraIds.length > 0) {
-    const extra = await extraList(user);
-    for (const id of extraIds) {
-      const e = extra.find((x) => x.anilistId === id);
-      out.set(id, { state: e && isWatchlistState(e.state) ? e.state : null, extraOnly: true });
-    }
-  }
-  return out;
 }
 
 export type StateCounts = Record<WatchlistState, number>;

@@ -15,9 +15,7 @@ import { withWideBanner } from "@/server/banner";
 import type { MediaCardData } from "@/server/anilist/types";
 import { requireUser } from "@/server/account/current";
 import { attempt } from "@/server/attempt";
-import { getMediaByAnilistId } from "@/server/media";
 import { listContinueWatching, localDay, nextEpisodeFor } from "@/server/progress";
-import { slideStates } from "@/server/watchlist";
 import { staleSince } from "@/server/totally/read-cache";
 import { TotallyStaleNotice } from "@/components/states/TotallyStaleNotice";
 import { SCHEDULE_BLOCK, SCHEDULE_DAYS, toScheduleItem, weekSchedule } from "@/server/schedule";
@@ -37,10 +35,7 @@ import { getI18n } from "@/i18n/server";
 const homeLists = cache(() => getHomeLists());
 const pick = <K extends keyof HomeLists>(key: K) => async () => (await homeLists())[key];
 
-const SYNOPSIS_CHARS = 220;
-const shortText = (text: string) => (text.length > SYNOPSIS_CHARS ? `${text.slice(0, SYNOPSIS_CHARS).trimEnd()}…` : text);
-
-/** 1. Hero carousel: trending con episodi in uscita, con stato watchlist ed episodio da cui partire. */
+/** Hero carousel con i trending in uscita e l'episodio da cui partire. */
 export async function HeroSection() {
   const user = await requireUser();
   const r = await attempt(pick("hero"));
@@ -53,40 +48,23 @@ export async function HeroSection() {
     );
   // Task 011: solo i titoli con un banner abbastanza largo da riempire l'hero nitido.
   const wide = await withWideBanner(r.value, HERO_SIZE);
-  // Task 014: stato in lista con una sola `POST /library/lookup` sulle traduzioni già in cache
-  // (mai la libreria intera); senza risposta le slide restano senza stato e si parte dall'episodio 1.
-  const states = await attempt(() => slideStates(user, wide.map((h) => h.anilistId)));
-  const slides: HeroSlide[] = (
-    await Promise.all(
-      wide.map(async (h) => {
-        const row = getMediaByAnilistId(h.anilistId);
-        if (!row) return null;
-        const next = await nextEpisodeFor(user, h.anilistId).catch(() => ({ episode: 1, resume: false }));
-        return { h, row, next };
-      }),
-    )
-  ).flatMap((x) => {
-    if (!x) return [];
-    const { h, row, next } = x;
-    return [
-      {
+  const slides: HeroSlide[] = await Promise.all(wide.map(async (h) => {
+    const next = await nextEpisodeFor(user, h.anilistId).catch(() => ({ episode: 1, resume: false }));
+    return {
         anilistId: h.anilistId,
-        mediaId: row.id,
         title: h.title,
+        status: h.status,
         format: h.format,
         year: h.seasonYear,
         score: h.score,
         episodes: airedEpisodeCount(h.status, h.nextEpisode?.episode ?? null) ?? h.episodes,
         genres: h.genres,
-        synopsis: shortText(h.description),
+        synopsis: h.description,
         bannerUrl: h.bannerUrl,
         coverUrl: h.coverUrl,
         episode: next.episode,
-        state: states.ok ? (states.value.get(h.anilistId)?.state ?? null) : null,
-        extraOnly: states.ok ? (states.value.get(h.anilistId)?.extraOnly ?? false) : false,
-      },
-    ];
-  });
+    };
+  }));
   return <HeroCarousel slides={slides} />;
 }
 

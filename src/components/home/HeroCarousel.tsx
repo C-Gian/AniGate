@@ -9,15 +9,13 @@ import { useI18n } from "@/components/i18n/I18nProvider";
 import { CONTAINER } from "@/components/layout/container";
 import { ScoreBadge } from "@/components/media/ScoreBadge";
 import { Button } from "@/components/ui/button";
-import { AddToListMenu } from "@/components/watchlist/AddToListMenu";
 import { animeHref, watchHref } from "@/lib/links";
-import type { WatchlistState } from "@/lib/watchlist-states";
 import { HERO_BLEED } from "./HeroFrame";
 
 export type HeroSlide = {
   anilistId: number;
-  mediaId: number;
   title: string;
+  status: string | null;
   format: string | null;
   year: number | null;
   score: number | null;
@@ -29,9 +27,6 @@ export type HeroSlide = {
   coverUrl: string | null;
   /** Episodio da cui parte Play. */
   episode: number;
-  state: WatchlistState | null;
-  /** Titolo solo su AniGate (senza ID TMDB): niente "On hold" (task 014). */
-  extraOnly: boolean;
 };
 
 /** Qualità delle immagini dell'hero (task 009; ammessa in next.config). */
@@ -66,12 +61,8 @@ function HeroArt({ slide, first }: { slide: HeroSlide; first: boolean }) {
   );
 }
 
-/**
- * Su telefono (task 012) l'immagine è una fascia corta in alto e il testo sta
- * sotto: queste classi limitano immagini e sfumature alla fascia; da 640 px
- * in su riempiono tutta l'hero.
- */
-const ART_BOX = "absolute inset-x-0 top-0 h-88 sm:bottom-0 sm:h-auto";
+const ART_BOX = "absolute inset-0";
+const META_PILL = "inline-flex min-h-6 items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2.5 text-caption font-semibold text-neutral-200";
 /** Scorrimento orizzontale minimo (px) per cambiare slide con lo swipe. */
 const SWIPE_PX = 48;
 
@@ -90,24 +81,17 @@ function usePrefersReducedMotion(): boolean {
   return reduce;
 }
 
-/**
- * Hero della home (task 006, aspetto task 007): banner a tutta larghezza sotto
- * l'header, contenuto in basso a sinistra (titolo, generi, dati, sinossi,
- * Play / Info / lista; task 009: niente etichetta "Inizia/Riprendi episodio N"),
- * frecce e indicatori in basso a destra.
- * Cambio slide in dissolvenza di 400 ms. Task 012: su telefono immagine
- * corta in alto, testo sotto, pulsanti grandi su una riga, niente frecce
- * (swipe a sinistra / destra) e indicatori con area di tocco di 40 px.
- */
+/** Hero a tutta larghezza con swipe, frecce e indicatori. */
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
-  const [index, setIndex] = useState(0);
+  const [position, setIndex] = useState(0);
+  const count = slides.length;
+  const index = count ? position % count : 0;
   const [paused, setPaused] = useState(false);
   // Banner da caricare (task 008): quelli già mostrati e il successivo, non tutti e 8 insieme.
   const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
   if (!shown.has(index)) setShown(new Set(shown).add(index));
   const reduceMotion = usePrefersReducedMotion();
   const { t, tn, code } = useI18n();
-  const count = slides.length;
   const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
   // Swipe (task 012): su telefono le frecce sono nascoste.
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -175,48 +159,53 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       ))}
       <div aria-hidden className={cn(ART_BOX, "hero-shade -z-10")} />
 
-      <div className={cn(CONTAINER, "relative flex pt-76 pb-24 sm:h-full sm:items-end sm:pt-0 sm:pb-24 lg:pb-28")}>
+      <div className={cn(CONTAINER, "relative flex h-full items-start pt-40 sm:pt-[max(9rem,11vw)]")}>
         <div
           key={s.anilistId}
           role="group"
           aria-roledescription="slide"
           aria-label={t("hero.slide", { n: index + 1, count, title: s.title })}
           data-testid="hero-slide"
-          className="flex w-full max-w-160 animate-in flex-col gap-3 duration-400 fade-in-0 slide-in-from-bottom-2"
+          className="flex w-full max-w-[48rem] animate-in flex-col gap-4 text-white duration-400 fade-in-0 slide-in-from-bottom-2 sm:gap-6"
         >
           <h2
-            className="line-clamp-3 max-w-145 text-display-md tracking-[-0.03em] sm:text-display-lg lg:text-display-xl"
+            className="line-clamp-2 text-display-md font-extrabold tracking-[-0.035em] sm:text-display-lg lg:text-display-xl"
             data-testid="hero-title"
           >
             {s.title}
           </h2>
-          {s.genres.length > 0 && <p className="-mt-0.5 text-body-sm text-ink-muted">{s.genres.slice(0, 4).join(" · ")}</p>}
-          <p className="flex flex-wrap items-center gap-2 text-body-sm font-semibold tabular-nums">
-            {meta.map((m) => (
-              <span key={m} className="after:ml-2 after:text-ink-subtle after:content-['·']">
-                {m}
-              </span>
-            ))}
-            <ScoreBadge score={s.score} />
-            {s.episodes ? <span className="before:mr-2 before:text-ink-subtle before:content-['·']">{tn("hero.episodes", s.episodes)}</span> : null}
-            <span className="inline-flex items-center gap-1.5 text-success before:mr-0.5 before:text-ink-subtle before:content-['·']">
-              <span aria-hidden className="size-1.5 rounded-full bg-success" />
-              {t("media.airing")}
-            </span>
-          </p>
-          {s.synopsis && <p className="line-clamp-2 max-w-155 text-body text-ink-muted sm:text-lead">{s.synopsis}</p>}
-          <div className="mt-2.5 flex items-center gap-2.5">
-            <Button asChild variant="primary" className="h-11.5 flex-1 rounded-sm px-5 text-ui sm:flex-none">
-              <Link href={watchHref(s.anilistId, s.episode)}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 tabular-nums">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ScoreBadge score={s.score} className={META_PILL} />
+              {s.status && (
+                <span className={cn(META_PILL, s.status === "RELEASING" && "border-emerald-400/40 bg-emerald-950/85 text-emerald-200")}>
+                  {s.status === "RELEASING" && <span aria-hidden className="size-1.5 rounded-full bg-emerald-300" />}
+                  {code("status", s.status)}
+                </span>
+              )}
+              {meta.map((m) => (
+                <span key={m} className={META_PILL}>{m}</span>
+              ))}
+              {s.episodes !== null && <span className={META_PILL}>{tn("hero.episodes", s.episodes)}</span>}
+            </div>
+            {s.genres.length > 0 && (
+              <ul className="flex flex-wrap items-center gap-1.5 border-l border-white/25 pl-3">
+                {s.genres.slice(0, 3).map((genre) => <li key={genre} className="rounded-full bg-neutral-700/80 px-2.5 py-0.5 text-caption font-semibold text-white">{genre}</li>)}
+              </ul>
+            )}
+          </div>
+          {s.synopsis && <p className="line-clamp-2 max-w-[720px] text-body-sm text-neutral-200 sm:line-clamp-3 sm:text-lead">{s.synopsis}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-2.5 sm:mt-4 sm:gap-3">
+            <Button asChild variant="secondary" className="h-10 rounded-full border-white bg-white px-4 text-neutral-950 hover:bg-neutral-200 sm:h-13 sm:px-7 sm:text-ui">
+              <Link href={watchHref(s.anilistId, s.episode)} data-testid="hero-watch">
                 <Play aria-hidden className="fill-current" /> {t("hero.play")}
               </Link>
             </Button>
-            <Button asChild variant="secondary" className="h-11.5 flex-1 rounded-sm px-5 text-ui sm:flex-none">
+            <Button asChild variant="secondary" className="h-10 rounded-full border-white/35 bg-neutral-900/70 px-4 text-white hover:bg-neutral-800 sm:h-13 sm:px-7 sm:text-ui">
               <Link href={animeHref(s.anilistId)} data-testid="hero-info">
                 <Info aria-hidden /> {t("hero.info")}
               </Link>
             </Button>
-            <AddToListMenu key={s.mediaId} mediaId={s.mediaId} state={s.state} extraOnly={s.extraOnly} variant="hero" />
           </div>
         </div>
       </div>
