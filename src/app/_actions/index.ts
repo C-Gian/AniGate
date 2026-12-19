@@ -19,6 +19,7 @@ import { addWatchSeconds, MAX_WATCH_SECONDS_PER_SAVE } from "@/server/watch-time
 import { setPreference } from "@/server/preferences";
 import { searchCatalog } from "@/server/totally/api";
 import { EXTERNAL_ID, reverseAnilist } from "@/server/totally/mapping";
+import { hasWriteRetry } from "@/server/totally/outbox";
 import { mappingOf, setEpisodeWatched, setManualLink, setWatchlistState, trackWatched, WATCHLIST_STATES, type WriteOutcome } from "@/server/watchlist";
 
 /**
@@ -44,7 +45,7 @@ export async function saveProgressAction(
   watchedSeconds = 0,
   flush = false,
   advance = false,
-): Promise<void> {
+): Promise<{ queued: boolean }> {
   const user = await requireUser();
   const input = z
     .object({
@@ -61,7 +62,7 @@ export async function saveProgressAction(
   if (!media) throw new Error(`media ${input.mediaId} inesistente`);
   const { anilistId } = media;
   const aired = airedEpisodeCount(media.status, media.nextEpisode);
-  if (!hasAired(input.episode, aired)) return;
+  if (!hasAired(input.episode, aired)) return { queued: false };
   const canAdvance = input.advance && hasAired(input.episode + 1, aired)
     && listEpisodes(input.mediaId).some((e) => e.number === input.episode + 1);
   // Task 015: i secondi reali contano anche per la soglia di Continue watching; al calendario vanno comunque.
@@ -71,6 +72,7 @@ export async function saveProgressAction(
   if (nowWatched) await trackWatched(user, anilistId, input.episode);
   if (input.flush || nowWatched) await flushProgress(user);
   if ((enteredContinue || nowWatched) && !canAdvance) revalidatePath(`/watch/${anilistId}/${input.episode}`);
+  return { queued: hasWriteRetry(user.id, ["playback", "watch-time", "watchlist", "watched"]) };
 }
 
 export async function refreshPlaybackAction(mediaId: number, episode: number): Promise<Playback> {
@@ -125,10 +127,11 @@ export async function setEpisodeWatchedAction(mediaId: number, episode: number, 
 const PLAYER_OPTIONS = ["autoplay", "autoplayNext", "autoSkip"] as const;
 
 /** Toggle sotto il player: Auto play, Auto next, Auto skip (preferenze sincronizzate). */
-export async function setPlayerOptionAction(key: string, enabled: boolean): Promise<void> {
+export async function setPlayerOptionAction(key: string, enabled: boolean): Promise<{ queued: boolean }> {
   const user = await requireUser();
   const input = z.object({ key: z.enum(PLAYER_OPTIONS), enabled: z.boolean() }).parse({ key, enabled });
   await setPreference(user, input.key, input.enabled);
+  return { queued: hasWriteRetry(user.id, ["setting"]) };
 }
 
 export async function retryEpisodesAction(formData: FormData): Promise<void> {

@@ -10,9 +10,11 @@ import {
   Play,
   Redo2,
   Settings,
+  TriangleAlert,
   Undo2,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
@@ -51,9 +53,13 @@ export type PlayerOptions = {
 type Props = {
   mediaId: number;
   episode: number;
-  src: string;
+  src: string | null;
   subs: PlayerSub[];
   startAt: number;
+  initialError?: string;
+  initialNotice?: string;
+  optionNotice?: { message: string };
+  onChangeServer?: () => void;
   options: PlayerOptions;
   /** Secondo dell'opening per Auto skip (salvato o arrivato dalla sync; task 008: non si impara più). */
   openingAt: number | null;
@@ -65,6 +71,23 @@ type Props = {
 };
 
 type Level = { index: number; label: string };
+type Notice = { id: number; message: string };
+
+function PlayerNotice({ notice, dismiss }: { notice: Notice; dismiss: (id: number) => void }) {
+  const { t } = useI18n();
+  useEffect(() => {
+    const timer = setTimeout(() => dismiss(notice.id), 5_000);
+    return () => clearTimeout(timer);
+  }, [notice.id, dismiss]);
+  return (
+    <div role="status" className="pointer-events-auto flex items-center gap-2 rounded-md border border-white/15 bg-neutral-950/95 px-3 py-1.5 text-caption text-white shadow-card">
+      {notice.message}
+      <Button variant="ghost" size="icon-sm" className="size-7 shrink-0 text-white hover:bg-white/15 hover:text-white" aria-label={t("player.dismiss")} onClick={() => dismiss(notice.id)}>
+        <X aria-hidden className="size-4" />
+      </Button>
+    </div>
+  );
+}
 
 /** Livello per la qualità preferita: il più alto che non supera l'altezza scelta (o il più basso). */
 function preferredLevel(levels: { height?: number }[], preferred: PlayerOptions["preferredQuality"]): number {
@@ -104,7 +127,10 @@ function isTyping(target: EventTarget | null): boolean {
  * mouse sul video o usando la tastiera; in riproduzione spariscono dopo 3 s.
  * Carica solo path locali /api/proxy.
  */
-export function Player({ mediaId, episode, src, subs, startAt, options, openingAt, intro, outro, nextHref, nextEpisode, advanceRef }: Props) {
+export function Player({
+  mediaId, episode, src: initialSrc, subs: initialSubs, startAt, options, openingAt, intro, outro,
+  nextHref, nextEpisode, advanceRef, initialError, initialNotice, optionNotice, onChangeServer,
+}: Props) {
   const { preferredQuality, autoplay, autoplayNext, autoSkip, subtitlesEnabled } = options;
   const router = useRouter();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -119,9 +145,15 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   useEffect(() => {
     autoplayNextRef.current = autoplayNext;
   }, [autoplayNext]);
-  const [error, setError] = useState<string | null>(null);
+  const [stream, setStream] = useState({ src: initialSrc, subs: initialSubs });
+  const { src, subs } = stream;
+  const resumeOnLoad = useRef<{ time: number; playing: boolean } | null>(null);
+  const retryPending = useRef(false);
+  const [retrying, setRetrying] = useState(false);
+  const [error, setError] = useState<string | null>(initialError ?? null);
   const { t } = useI18n();
   const saveFailed = t("player.saveFailed");
+  const saveQueued = t("player.writeQueued");
   const readPlaybackSetup = useEffectEvent(() => ({ startAt, t }));
   const [levels, setLevels] = useState<Level[]>([]);
   const [level, setLevel] = useState(-1);
@@ -137,7 +169,19 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   const [speed, setSpeed] = useState(1);
   const [subtitle, setSubtitle] = useState(subtitlesEnabled && subs.length > 0 ? 0 : -1);
   const [fullscreen, setFullscreen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notices, setNotices] = useState<Notice[]>(() => initialNotice ? [{ id: 0, message: initialNotice }] : []);
+  const noticeSequence = useRef(0);
+  const addNotice = useCallback((message: string) => {
+    const id = ++noticeSequence.current;
+    setNotices((current) => current.some((item) => item.message === message) ? current : [...current.slice(-3), { id, message }]);
+  }, []);
+  const dismissNotice = useCallback((id: number) => {
+    setNotices((current) => current.filter((item) => item.id !== id));
+  }, []);
+  const notifyOption = useEffectEvent(addNotice);
+  useEffect(() => {
+    if (optionNotice) notifyOption(optionNotice.message);
+  }, [optionNotice]);
   const [idle, setIdle] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -161,23 +205,49 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     setMenuOpen(open);
     wake();
   };
+  const retryPlayback = async () => {
+    const video = videoRef.current;
+    if (!video || retryPending.current) return;
+    retryPending.current = true;
+    setRetrying(true);
+    try {
+      const resume = { time: video.readyState ? video.currentTime : startAt, playing: video.readyState ? !video.paused : autoplay };
+      const fresh = await refreshPlaybackAction(mediaId, episode);
+      if (!fresh.ok) {
+        setError(t(fresh.reason));
+        return;
+      }
+      resumeOnLoad.current = resume;
+      setWaiting(true);
+      setError(null);
+      setStream({ src: fresh.src, subs: fresh.subs });
+    } catch {
+      setError(t("player.playbackError"));
+    } finally {
+      retryPending.current = false;
+      setRetrying(false);
+    }
+  };
 
   // Caricamento sorgente, ripresa e recupero da 403/410 (un solo nuovo tentativo, SPEC §8).
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !src) return;
     // Un aggiornamento della scheda durante la visione non deve riavviare il video.
     const { startAt, t } = readPlaybackSetup();
+    const resume = resumeOnLoad.current;
+    resumeOnLoad.current = null;
+    const position = resume?.time ?? startAt;
     let refreshed = false;
     let stalled = false;
     const start = () => {
-      if (autoplayRef.current) video.play().catch(() => undefined);
+      if (resume?.playing ?? autoplayRef.current) video.play().catch(() => undefined);
     };
 
     if (!Hls.isSupported()) {
       const onError = () => setError(t("player.hlsUnsupported"));
       const onMeta = () => {
-        if (startAt > 0) video.currentTime = startAt;
+        if (position > 0) video.currentTime = position;
         start();
       };
       video.addEventListener("error", onError);
@@ -192,7 +262,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     }
 
     const hls = new Hls({
-      startPosition: startAt > 0 ? startAt : -1,
+      startPosition: position > 0 ? position : -1,
       fragLoadingMaxRetry: 8,
       fragLoadingRetryDelay: 700,
       fragLoadingMaxRetryTimeout: 20_000,
@@ -237,7 +307,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
         }, 10_000);
         return;
       }
-      setError(t("player.failed", { detail: data.details }));
+      setError(t("player.playbackError"));
     });
     hls.loadSource(src);
     hls.attachMedia(video);
@@ -245,7 +315,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       hls.destroy();
       hlsRef.current = null;
     };
-  }, [src, mediaId, episode, preferredQuality]);
+  }, [src, stream, mediaId, episode, preferredQuality]);
 
   // Stato dei controlli dal <video>.
   useEffect(() => {
@@ -307,6 +377,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
     let prefetched = false;
     let advancing = false;
     let disposed = false;
+    let warnedAboutQueue = false;
     // Tempo reale di riproduzione non ancora inviato: solo mentre il video va, niente pausa, buffering né salti.
     let watched = 0;
     let lastPos = video.currentTime;
@@ -328,13 +399,18 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       const total = Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : null;
       watched -= seconds;
       try {
-        await saveProgressAction(mediaId, episode, pos, total, seconds, flush, advance);
-        if (!disposed) setLastSaved(pos);
+        const { queued } = await saveProgressAction(mediaId, episode, pos, total, seconds, flush, advance);
+        if (!disposed) {
+          setLastSaved(pos);
+          if (queued && !warnedAboutQueue) addNotice(saveQueued);
+          warnedAboutQueue = queued;
+        }
         markProgressSaved();
         return true;
       } catch {
         if (lastSent === pos) lastSent = -1;
         watched += seconds;
+        if (!disposed) addNotice(saveFailed);
         return false;
       }
     };
@@ -347,7 +423,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       if (saved) router.push(nextHref);
       else {
         advancing = false;
-        setNotice(saveFailed);
+        addNotice(saveFailed);
       }
     };
     const advance = () => { void goNext(); };
@@ -383,7 +459,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
-  }, [mediaId, episode, nextEpisode, nextHref, router, advanceRef, saveFailed]);
+  }, [mediaId, episode, nextEpisode, nextHref, router, advanceRef, saveFailed, saveQueued, addNotice]);
 
   // Auto skip: usa l'intervallo reale della sigla; senza, ricade sul secondo salvato + 85 s.
   useEffect(() => {
@@ -398,18 +474,12 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
       if (pos >= range.start && pos < range.end - 1) {
         done = true;
         video.currentTime = range.end;
-        setNotice(t("player.openingSkipped"));
+        addNotice(t("player.openingSkipped"));
       }
     };
     video.addEventListener("timeupdate", onTime);
     return () => video.removeEventListener("timeupdate", onTime);
-  }, [autoSkip, intro, openingAt, t]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 2_500);
-    return () => clearTimeout(t);
-  }, [notice]);
+  }, [autoSkip, intro, openingAt, t, addNotice]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -439,16 +509,16 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   const toggleFullscreen = useCallback(() => {
     if (!box) return;
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void box.requestFullscreen().catch(() => setError(t("player.fullscreenUnavailable")));
-  }, [box, t]);
+    else void box.requestFullscreen().catch(() => addNotice(t("player.fullscreenUnavailable")));
+  }, [box, t, addNotice]);
 
   const togglePip = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
     if (document.pictureInPictureElement) void document.exitPictureInPicture();
-    else if (document.pictureInPictureEnabled) void v.requestPictureInPicture().catch(() => setError(t("player.pipUnavailable")));
-    else setError(t("player.pipUnsupported"));
-  }, [t]);
+    else if (document.pictureInPictureEnabled) void v.requestPictureInPicture().catch(() => addNotice(t("player.pipUnavailable")));
+    else addNotice(t("player.pipUnsupported"));
+  }, [t, addNotice]);
 
   // Scorciatoie da tastiera (fuori dai campi di testo).
   useEffect(() => {
@@ -497,7 +567,6 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
   });
 
   return (
-    <div className="flex flex-col gap-2">
       <div
         ref={setBox}
         className={cn("group relative overflow-hidden bg-black", !controlsVisible && "cursor-none")}
@@ -521,23 +590,38 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
           onDoubleClick={toggleFullscreen}
         >
           {subs.map((s) => (
-            <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label} />
+            <track key={s.src} kind="subtitles" src={s.src} srcLang={s.lang} label={s.label}
+              onError={() => addNotice(t("player.subtitlesFailed"))} />
           ))}
         </video>
         {waiting && !error ? (
           <AppLoader size={88} className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
         ) : (
-          !playing && (
+          !playing && !error && (
             <span aria-hidden className="glass pointer-events-none absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full">
               <Play className="size-7 translate-x-0.5 fill-current" />
             </span>
           )
         )}
-        {notice && (
-          <p role="status" className="glass absolute top-3 right-3 rounded-full px-3 py-1.5 text-caption font-semibold">
-            {notice}
-          </p>
+        {error && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-black/80 p-2 text-center text-white">
+            <div className="flex max-w-sm flex-col items-center gap-2.5">
+              <TriangleAlert aria-hidden className="size-6 text-warning sm:size-8" />
+              <p role="alert" data-testid="player-error" className="text-body-sm font-semibold">{error}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" size="sm" onClick={retryPlayback} disabled={retrying}>
+                  {t(retrying ? "player.retrying" : "common.retry")}
+                </Button>
+                <Button type="button" size="sm" variant="outline" className="border-white/30 bg-black text-white hover:bg-white/15 hover:text-white" onClick={onChangeServer} disabled={!onChangeServer}>
+                  {t("player.changeServer")}
+                </Button>
+              </div>
+            </div>
+          </div>
         )}
+        <div className="pointer-events-none absolute top-2 right-2 z-20 flex max-w-[86%] flex-col items-end gap-1.5">
+          {notices.map((notice) => <PlayerNotice key={notice.id} notice={notice} dismiss={dismissNotice} />)}
+        </div>
         <div
           className={cn(
             "absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-b from-transparent via-black/55 to-black/85 px-3 pt-10 pb-2 transition-opacity duration-200",
@@ -545,6 +629,7 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
           )}
           role="toolbar"
           aria-label={t("player.controls")}
+          inert={!!error}
           onFocusCapture={(event) => {
             setKeyboardFocus(event.target.matches(":focus-visible"));
             wake();
@@ -658,11 +743,5 @@ export function Player({ mediaId, episode, src, subs, startAt, options, openingA
           </div>
         </div>
       </div>
-      {error && (
-        <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-body-sm text-danger">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

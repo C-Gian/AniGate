@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, lte } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { TOTALLY } from "@/config/totally";
 import { anySessionOf, callerOf, isLiveSession } from "../account/sessions";
@@ -27,6 +27,12 @@ import { PlaybackItemSchema, type PlaybackItem } from "./schemas";
 
 export type OutboxKind = "playback" | "watch-time" | "watchlist" | "watched" | "setting" | "request";
 type Who = { id: string; sessionId: string };
+
+/** Distingue il backoff dopo un errore temporaneo dal normale invio a gruppi. */
+export function hasWriteRetry(userId: string, kinds: OutboxKind[]): boolean {
+  return !!getDb().select({ id: outbox.id }).from(outbox)
+    .where(and(eq(outbox.userId, userId), gt(outbox.attempts, 0), inArray(outbox.kind, kinds))).get();
+}
 
 const PlaybackPayload = z.object({ items: z.array(PlaybackItemSchema) });
 const WatchTimePayload = z.object({ day: z.string(), seconds: z.number().int().min(1), eventId: z.uuid().nullable() });

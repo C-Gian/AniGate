@@ -2,7 +2,7 @@
 
 import { FastForward, Play, SkipBack, SkipForward, WandSparkles } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type RefObject } from "react";
 import { setPlayerOptionAction } from "@/app/_actions";
 import { Player, type PlayerOptions, type PlayerSub, type SourceLink } from "@/components/player/Player";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -23,9 +23,10 @@ type Props = {
   player: {
     mediaId: number;
     episode: number;
-    src: string;
+    src: string | null;
     subs: PlayerSub[];
     startAt: number;
+    initialError?: string;
     openingAt: number | null;
     intro: { start: number; end: number } | null;
     outro: { start: number; end: number } | null;
@@ -35,6 +36,7 @@ type Props = {
   /** Messaggio al posto del player quando l'episodio non si può riprodurre. */
   unavailable: React.ReactNode;
   episode: number;
+  initialNotice?: string;
   options: PlayerOptions;
   sources: SourceLink[];
   /** Numero e uscita (ISO UTC) del prossimo episodio secondo AniList. */
@@ -52,7 +54,7 @@ function sourceAudio(label: string) {
   return null;
 }
 
-function SourceList({ sources, episode }: { sources: SourceLink[]; episode: number }) {
+function SourceList({ sources, episode, rowRef }: { sources: SourceLink[]; episode: number; rowRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useI18n();
   const entries = sources.map((source, index) => ({ source, index, audio: sourceAudio(source.label) }));
   const sub = entries.find((entry) => entry.audio === "SUB");
@@ -60,7 +62,7 @@ function SourceList({ sources, episode }: { sources: SourceLink[]; episode: numb
   const activeAudio = entries.find(({ source }) => source.current)?.audio ?? sub?.audio;
   const visible = sub && dub ? entries.filter(({ audio }) => audio === null || audio === activeAudio) : entries;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-1 pt-1 pb-3" data-testid="source-selector" tabIndex={-1}>
+    <div ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-1 pt-1 pb-3" data-testid="source-selector" tabIndex={-1}>
       <div>
         <p className="text-body-sm font-bold">{t("player.watchingEpisode", { n: episode })}</p>
         <p className="mt-1 text-micro font-semibold tracking-wider text-ink-subtle uppercase">{t("player.trySource")}</p>
@@ -101,7 +103,7 @@ function SourceList({ sources, episode }: { sources: SourceLink[]; episode: numb
 const EPISODE_BUTTON = "h-8 rounded px-2 text-caption text-current hover:bg-white/10 hover:text-white";
 
 export function PlayerArea({
-  player, unavailable, episode, options, sources,
+  player, unavailable, episode, initialNotice, options, sources,
   nextAiring, previousHref, nextHref, suppressAutoplay = false,
 }: Props) {
   const [values, setValues] = useState<Record<ToggleKey, boolean>>({
@@ -111,16 +113,32 @@ export function PlayerArea({
   });
   const [, start] = useTransition();
   const advanceRef = useRef<(() => void) | null>(null);
+  const sourceRow = useRef<HTMLDivElement>(null);
+  const [optionNotice, setOptionNotice] = useState<{ message: string }>();
   const { t, f } = useI18n();
   const toggle = (key: ToggleKey, value: boolean) => {
     setValues((v) => ({ ...v, [key]: value }));
-    start(() => setPlayerOptionAction(key, value));
+    start(async () => {
+      try {
+        const { queued } = await setPlayerOptionAction(key, value);
+        if (queued) setOptionNotice({ message: t("player.writeQueued") });
+      } catch {
+        setOptionNotice({ message: t("player.settingFailed") });
+      }
+    });
+  };
+  const changeServer = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    const row = sourceRow.current;
+    (row?.querySelector<HTMLAnchorElement>("a:not([aria-current])") ?? row)?.focus();
   };
 
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-hidden rounded-lg border border-line bg-neutral-950 shadow-card">
-        {player ? <Player {...player} advanceRef={advanceRef} options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} /> : unavailable}
+        {player ? <Player {...player} advanceRef={advanceRef} initialNotice={initialNotice} optionNotice={optionNotice}
+          onChangeServer={sources.length > 1 ? changeServer : undefined}
+          options={{ ...options, ...values, autoplay: values.autoplay && !suppressAutoplay }} /> : unavailable}
         <div
           className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 px-2 py-1 text-neutral-300"
           data-testid="player-options"
@@ -171,7 +189,7 @@ export function PlayerArea({
           </div>
         </div>
       </div>
-      {(player || sources.length > 0) && <SourceList sources={sources} episode={episode} />}
+      {(player || sources.length > 0) && <SourceList sources={sources} episode={episode} rowRef={sourceRow} />}
     </div>
   );
 }

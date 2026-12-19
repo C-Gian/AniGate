@@ -25,6 +25,7 @@ import { getOpeningAt } from "@/server/opening";
 import { playbackSources, resolvePlayback } from "@/server/playback";
 import { DEFAULT_PREFERENCES, getPreferences } from "@/server/preferences";
 import { getResumePosition } from "@/server/progress";
+import { staleSince } from "@/server/totally/read-cache";
 import { watchedEpisodesFor } from "@/server/watchlist";
 
 type Props = {
@@ -120,46 +121,47 @@ async function PlayerSection({ user, anilistId, mediaId, episode, source, detail
       provider: preferred,
       server: sourceServer || undefined,
     });
-    if (!playback.ok) {
-      center = {
-        player: null,
-        unavailable: <Notice title={t("episode.unavailable")} message={t(playback.reason)} />,
-        sources: providerLinks,
-      };
-    } else {
+    let activeSources = providerLinks;
+    if (playback.ok) {
       const active = playback.sources.find((s) => s.key === source)?.key ?? playback.sources[0]?.key ?? playback.provider;
       const availableSources = sources.flatMap((name, index) =>
         name === playback.provider && playback.sources.length ? playback.sources : [{ key: name, label: providerLinks[index].label }],
       );
-      center = {
-        player: {
-          mediaId,
-          episode,
-          src: playback.src,
-          subs: playback.subs,
-          startAt: await getResumePosition(user, anilistId, episode).catch(() => 0),
-          openingAt: await getOpeningAt(user, anilistId).catch(() => null),
-          intro: playback.intro ?? null,
-          outro: playback.outro ?? null,
-          nextEpisode: next,
-          nextHref,
-        },
-        unavailable: null,
-        sources: availableSources.map((s) => ({
-          label: s.label,
-          href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(s.key)}`,
-          current: s.key === active,
-        })),
-      };
+      activeSources = availableSources.map((s) => ({
+        label: s.label,
+        href: `${watchHref(anilistId, episode)}?source=${encodeURIComponent(s.key)}`,
+        current: s.key === active,
+      }));
     }
+    const [startAt, openingAt] = await Promise.all([getResumePosition(user, anilistId, episode), getOpeningAt(user, anilistId).catch(() => null)]);
+    center = {
+      player: {
+        mediaId,
+        episode,
+        src: playback.ok ? playback.src : null,
+        subs: playback.ok ? playback.subs : [],
+        initialError: playback.ok ? undefined : t(playback.reason),
+        startAt,
+        openingAt,
+        intro: playback.ok ? playback.intro ?? null : null,
+        outro: playback.ok ? playback.outro ?? null : null,
+        nextEpisode: next,
+        nextHref,
+      },
+      unavailable: null,
+      sources: activeSources,
+    };
   }
   const sourceLinks = center.sources;
   // Task 013: dati da To:Tally; se non risponde il player parte comunque con i default.
-  const prefs = await getPreferences(user).catch(() => DEFAULT_PREFERENCES);
+  const preferenceResult = await attempt(() => getPreferences(user));
+  const prefs = preferenceResult.ok ? preferenceResult.value : DEFAULT_PREFERENCES;
+  const initialNotice = !preferenceResult.ok || staleSince() ? t("player.totallyUnavailable") : undefined;
   return (
     <PlayerArea
       player={center.player}
       episode={episode}
+      initialNotice={initialNotice}
       unavailable={center.unavailable}
       options={{
         preferredQuality: prefs.preferredQuality,
