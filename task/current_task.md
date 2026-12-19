@@ -120,4 +120,28 @@ parte a schermo intero, e lo stesso con Auto next a fine episodio.
 ## Test (al minimo)
 
 ## Esito
-Cosa hai fatto punto per punto, file toccati, dubbi;
+
+1. **Stato di lista.** Card, anteprime e menu usano la stessa mappa di icone e colori. Il browser chiede gli stati dei titoli visibili in blocchi da 50 e aggiorna lo store condiviso. La rotta risponde dalla cache SQLite. L'indice per utente si aggiorna in background ogni cinque minuti quando viene consultato con cache scaduta. Le traduzioni inverse mancanti passano per la coda lazy. Le letture puntuali e le scritture aggiornano la singola voce, anche quando il player passa a Watching o To:Tally ricalcola Completed.
+2. **Salti da 10 secondi.** Col focus sulla timeline, il gestore precedente saltava le frecce perché il controllo è un input. Il browser usava quindi il passo nativo di 1 secondo. Anche l'auto skip poteva sovrascrivere una posizione appena scelta dentro la sigla. Ora pulsanti, frecce, J e L applicano ogni pressione all'ultimo obiettivo di seek. Il cursore lo mostra subito e il seek resta pendente fino alla conferma del video.
+3. **Spazio e K.** Play/pausa intercetta la pressione in capture e sopprime il rilascio corrispondente. Una pressione prolungata fa un solo toggle. I campi di testo e i menu conservano i propri comandi. I clic del mouse lasciano libero il focus del pulsante, mentre il focus da tastiera resta visibile.
+4. **Navigazione episodi.** Precedente e Successivo sono accanto a play/volume. Il layout di `/watch/[anilistId]` possiede il nodo a schermo intero, che sopravvive al cambio di `[episode]`. Cambiano il video, l'URL, l'elenco degli episodi e la riga dei server. Il player salva la posizione prima di navigare e Successivo conserva il flusso di marcatura come visto.
+
+### Misure e verifiche
+
+| Apertura della home | Richieste To:Tally | Tempo del gestore degli stati |
+|---|---:|---:|
+| Cache fredda | 17, di cui 3 per l'indice | 6,81 ms |
+| Cache calda | 0 | 3,45 ms |
+
+Misura in locale con finto To:Tally, 51 voci anime e traduzioni già in cache. Le 3 richieste dell'indice sono due pagine da 50 e una lettura della extra-watchlist. Il tempo del gestore è il valore di `Server-Timing`, esclusi l'aggiornamento in background e il trasporto HTTP.
+
+- In Edge, l'icona compare prima dell'hover e si aggiorna sul posto dopo una scrittura. Verificati anche Watching automatico e Completed al superamento del 75% con il finto To:Tally.
+- Dieci pressioni rapide hanno spostato il video da 135 a 35 secondi su uno stream HLS locale temporaneo da 160 secondi e sul provider configurato. Lo smoke usa la fixture HLS da 20 secondi.
+- In Edge, verificati Spazio tenuto premuto, K con un pulsante a fuoco e le frecce sulla timeline. Successivo e Auto next avviano l'episodio seguente sullo stesso elemento a schermo intero. Indietro aggiorna l'episodio mantenendo il contenitore. Il browser ha contattato solo localhost.
+- Lint, typecheck, 25 test unitari, build e smoke esistente passati. Il primo smoke ha ricevuto un HTTP 429 da AniList durante la ricerca. Il rilancio è passato. La build segnala l'avviso preesistente di Turbopack sul file `src/server/db/legacy-file.ts`.
+
+### File toccati
+
+- Stati e icone: `src/lib/watchlist-states.ts`, `src/components/media/{PreviewCard.tsx,PreviewPanel.tsx,preview-store.ts}`, `src/components/watchlist/AddToListMenu.tsx` e la pagina `src/app/anime/[anilistId]/page.tsx`.
+- Indice e scritture: `src/app/api/watchlist/states/route.ts`, `src/server/{watchlist.ts,watchlist-index.ts}`, `src/server/totally/{client.ts,mapping.ts}`, `src/app/_actions/index.ts` e `src/components/watch/EpisodePanel.tsx`.
+- Player e layout: `src/app/watch/[anilistId]/{layout.tsx,[episode]/page.tsx}`, `src/components/player/Player.tsx`, `src/components/watch/{PlayerArea.tsx,WatchScreen.tsx}`, `src/components/anime/AnimeInfo.tsx`, `src/components/states/Skeletons.tsx` e `src/i18n/{it.ts,en.ts}`.
