@@ -123,7 +123,7 @@ export async function handleProxyRequest(
   // altrimenti la nostra scala di retry supera quella di hls.js.
   const looksLikeMedia = !isPlaylist(target, null) && !isSrt(target, null) && !isVtt(target, null);
   const fetchOptions: RetryOptions = looksLikeMedia
-    ? { ...options, retries: 0, timeoutMs: 30_000 }
+    ? { ...options, retries: 1, timeoutMs: 30_000 }
     : options;
 
   let result: FollowResult;

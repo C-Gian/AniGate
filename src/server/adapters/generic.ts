@@ -140,6 +140,9 @@ export function createGenericAdapter(name: string, base: string): Adapter {
           if (outro) score += 2;
           if (subs.length > 0) score += 3;
           if (type === "SUB" || type === "sub") score += 2;
+          // I flussi che passano dal proxy di aniflow fanno un salto in più e
+          // sotto carico rispondono 503: meglio le sorgenti dirette.
+          if (rawUrl.includes("/api/proxy/")) score -= 4;
           const serverId = pickString(obj, ["id", "server", "serverName"]) ?? `s${candidates.length}`;
           candidates.push({
             score,
@@ -171,11 +174,16 @@ export function createGenericAdapter(name: string, base: string): Adapter {
       candidates.sort((a, b) => b.score - a.score);
       const best = chosen ?? candidates[0]!;
 
+      // Sottotitoli e sigle sono indipendenti dal flusso: si prendono da
+      // qualunque server li abbia, anche se il video arriva da un altro.
+      const subsByUrl = new Map<string, Sub>();
+      for (const c of candidates) for (const s of c.subs) subsByUrl.set(s.url, s);
+
       return {
         m3u8: best.url,
-        subs: best.subs,
-        intro: best.intro,
-        outro: best.outro,
+        subs: [...subsByUrl.values()],
+        intro: best.intro ?? candidates.find((c) => c.intro)?.intro,
+        outro: best.outro ?? candidates.find((c) => c.outro)?.outro,
         sources,
       };
     },

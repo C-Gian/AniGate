@@ -402,8 +402,9 @@ export function Player({
         xhrSetup(xhr) { xhr.setRequestHeader("Cache-Control", "no-cache"); },
       }),
       lowLatencyMode: false,
-      maxBufferLength: 60,
-      maxMaxBufferLength: 180,
+      maxBufferLength: 30,
+      maxMaxBufferLength: 90,
+      maxBufferHole: 0.5,
       backBufferLength: 90,
     });
     hlsRef.current = hls;
